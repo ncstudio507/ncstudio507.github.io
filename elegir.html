@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer"><!-- Google Drive bloquea (429) las fotos si sabe de qué página vienen -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Elegir fotos · NC Studio</title>
+<meta name="theme-color" content="#222020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap">
+<!-- 29-11-2026 (Nelson): Charlie da ❤ a las fotos de «Por publicar» sin entrar al panel.
+     Link: elegir.html?p=<PB>&t=<clave>. Sus ❤ le salen a Nelson en azul (💙) en Agendar → Por publicar. -->
+<style>
+:root{--fondo:#171616;--carbon:#222020;--naranja:#F99824;--azul:#4c8fe0;--blanco:#f6efe6;--gris:#8b8580}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--blanco);font-family:Montserrat,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(23,22,22,.94);backdrop-filter:blur(6px);padding:14px 16px 10px;border-bottom:1px solid #2c2a28}
+h1{margin:0;font-size:19px}
+.sub{color:var(--gris);font-size:13px;margin:3px 0 10px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:0;border-radius:999px;padding:9px 10px;font:600 14px Montserrat,sans-serif;background:#2c2a28;color:var(--blanco);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blanco);color:var(--carbon)}
+main{padding:10px 10px 120px}
+.rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.f{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#2c2a28}
+.f img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.co{position:absolute;right:6px;bottom:6px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(34,32,32,.6);color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.co.on{background:#fff;color:var(--azul)}
+.msg{text-align:center;color:var(--gris);padding:40px 16px;line-height:1.5}
+.mas{display:block;margin:14px auto;border:1.5px solid var(--blanco);background:none;color:var(--blanco);border-radius:999px;padding:10px 20px;font:600 14px Montserrat,sans-serif}
+.pie{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(23,22,22,.96);border-top:1px solid #2c2a28;display:flex;gap:10px;align-items:center}
+.pie span{flex:1;font-size:14px}
+.listo{border:0;border-radius:999px;background:var(--naranja);color:var(--carbon);padding:13px 22px;font:700 16px Montserrat,sans-serif;cursor:pointer}
+.grande{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.grande img{max-width:100%;max-height:82vh;object-fit:contain}
+.grande .co{position:static;margin-top:14px;width:56px;height:56px;font-size:28px}
+.grande .x{position:absolute;top:12px;right:14px;background:none;border:0;color:#fff;font-size:28px}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid #555;border-top-color:var(--naranja);border-radius:50%;animation:g .8s linear infinite;vertical-align:middle}
+@keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="tit">Hola, Charlie 💙</h1>
+  <p class="sub" id="sub">Cargando las fotos…</p>
+  <div class="seg" role="group" aria-label="Fotos"><button data-s="" aria-pressed="true" id="bt">Todas</button><button data-s="charlie" aria-pressed="false" id="bm">💙 Mis ❤ (0)</button></div>
+</header>
+<main><div class="rej" id="rej"></div><div id="extra"><p class="msg"><span class="spin"></span></p></div></main>
+<div class="pie"><span id="cuenta">Toca el ♡ en las que te gusten para publicar.</span><button class="listo" id="listo">Listo ✓</button></div>
+<script>
+(function () {
+  var SCRIPT = "https://script.google.com/macros/s/AKfycbzaT3OjIAFX5CET8Opyjnehye_XOfdI_kwA0DxEDusXzCzesOtffZUwsvE2-IbEp4yvIQ/exec";
+  var q = new URLSearchParams(location.search), P = q.get("p") || "", T = q.get("t") || "", SOLO = "", N = 0, FOTOS = [];
+  function $(id) { return document.getElementById(id); }
+  function call(b) { b.id = P; b.t = T; return fetch(SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
+  function cuenta() { $("bm").textContent = "💙 Mis ❤ (" + N + ")"; $("cuenta").textContent = N ? "Te gustaron " + N + (N === 1 ? " foto." : " fotos.") : "Toca el ♡ en las que te gusten para publicar."; }
+  function corazon(f) { return '<button class="co' + (f.ch ? ' on' : '') + '" data-c="' + f.id + '" aria-pressed="' + !!f.ch + '" aria-label="Me gusta">' + (f.ch ? '♥' : '♡') + '</button>'; }
+  function dar(id, btns) {
+    var f = FOTOS.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    f.ch = !f.ch; N += f.ch ? 1 : -1; cuenta();
+    btns.forEach(function (b) { b.classList.toggle("on", f.ch); b.textContent = f.ch ? "♥" : "♡"; b.setAttribute("aria-pressed", f.ch); });
+    call({ action: "charlie_fav", f: id, on: f.ch }).then(function (r) { if (!r.ok) { alert(r.title || "No se guardó. Intenta otra vez."); } }).catch(function () { alert("Sin conexión: no se guardó ese ❤."); });
+  }
+  function ver(id) {
+    var f = FOTOS.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    var d = document.createElement("div"); d.className = "grande";
+    d.innerHTML = '<button class="x" aria-label="Cerrar">✕</button><img src="' + f.thumb + '" alt="">' + corazon(f);
+    document.body.appendChild(d);
+    d.onclick = function (e) {
+      if (e.target.classList.contains("co")) { var lista = [e.target].concat([].slice.call(document.querySelectorAll('.rej [data-c="' + id + '"]'))); dar(id, lista); return; }
+      d.remove();
+    };
+  }
+  function cargar(desde) {
+    if (!desde) { $("rej").innerHTML = ""; FOTOS = []; $("extra").innerHTML = '<p class="msg"><span class="spin"></span></p>'; }
+    call({ action: "charlie_fotos", desde: desde, solo: SOLO }).then(function (r) {
+      if (!r.ok) { $("sub").textContent = ""; $("extra").innerHTML = '<p class="msg"><b>' + (r.title || "No se pudo abrir") + '</b><br>' + (r.html || "") + '</p>'; $("listo").hidden = true; return; }
+      $("tit").textContent = "Fotos de " + r.cliente + " 💙"; N = r.nCharlie; cuenta();
+      $("sub").textContent = (r.servicio ? r.servicio + " · " : "") + r.todas + " fotos · Dale ♡ a las que te gusten para publicar";
+      FOTOS = FOTOS.concat(r.fotos);
+      $("rej").insertAdjacentHTML("beforeend", r.fotos.map(function (f) { return '<div class="f"><img src="' + f.thumb + '" alt="" loading="lazy" data-v="' + f.id + '">' + corazon(f) + '</div>'; }).join(""));
+      var mas = r.desde + r.fotos.length;
+      $("extra").innerHTML = !r.total ? '<p class="msg">' + (SOLO ? "Todavía no le has dado ❤ a ninguna." : "Esta sesión no tiene fotos todavía.") + '</p>'
+        : mas < r.total ? '<button class="mas" id="mas">Ver más fotos (' + (r.total - mas) + ')</button>' : '';
+      if ($("mas")) $("mas").onclick = function () { this.disabled = true; this.innerHTML = '<span class="spin"></span>'; cargar(mas); };
+    }).catch(function () { $("extra").innerHTML = '<p class="msg">No pudimos conectar. Revisa tu internet y recarga.</p>'; });
+  }
+  $("rej").onclick = function (e) {
+    var c = e.target.getAttribute("data-c"), v = e.target.getAttribute("data-v");
+    if (c) dar(c, [e.target]); else if (v) ver(v);
+  };
+  [].forEach.call(document.querySelectorAll("[data-s]"), function (b) {
+    b.onclick = function () { SOLO = b.getAttribute("data-s"); [].forEach.call(document.querySelectorAll("[data-s]"), function (x) { x.setAttribute("aria-pressed", x === b); }); cargar(0); };
+  });
+  $("listo").onclick = function () {
+    var b = this; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    call({ action: "charlie_listo" }).then(function (r) {
+      b.disabled = false; b.textContent = "Listo ✓";
+      $("cuenta").textContent = r.ok ? "¡Gracias! 🧡 Ya le avisé a Nelson (" + r.n + (r.n === 1 ? " foto)." : " fotos).") : (r.title || "No se pudo avisar.");
+    }).catch(function () { b.disabled = false; b.textContent = "Listo ✓"; $("cuenta").textContent = "Sin conexión: intenta otra vez."; });
+  };
+  if (!P || !T) { $("sub").textContent = ""; $("extra").innerHTML = '<p class="msg">Este link está incompleto. Pídele a Nelson que te lo mande otra vez.</p>'; $("listo").hidden = true; }
+  else cargar(0);
+})();
+</script>
+</body>
+</html>

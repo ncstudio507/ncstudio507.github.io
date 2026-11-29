@@ -134,6 +134,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 .lbx-h,.lbx-b{min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--bg);background:transparent;color:#fff;font:bold 15px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .lbx-h{background:#fff;color:#E0245E;border-color:#fff;font-size:17px}.lbx-h.on{background:#E0245E;color:#fff;border-color:#E0245E}.lbx-b.on{background:var(--accent);color:var(--fg);border-color:var(--accent)}
 .phe{position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(34,32,32,.55);color:#fff;font-size:18px;cursor:pointer;line-height:1}.phe.on{background:#fff;color:#E0245E}
+.phe.ch.on{color:#2c6fb7}.phb{position:absolute;left:4px;bottom:4px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#fff;font-size:13px;line-height:26px;text-align:center;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.3)}.phb.n{color:#E0245E}.phb.c{color:#2c6fb7}
 .pst{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(34,32,32,.55);color:#fff;font-size:15px;cursor:pointer;line-height:1}.pst.on{background:var(--accent);color:var(--fg)}
 .chk{display:flex;gap:8px;align-items:center;font-weight:normal;grid-template-columns:none}.chk input{width:20px;height:20px;accent-color:var(--accent)}
 </style>
@@ -1941,28 +1942,34 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       }).catch(function () { $("pfok").disabled = false; $("pfok").textContent = "Guardar carpeta"; $("pfe").textContent = "No pudimos conectar."; });
     };
   }
-  var FSOLO = "", ELEG = [];
+  var FSOLO = "", ELEG = [], CHL = [];
+  // 29-11-2026 (Nelson): Charlie da ❤ (azul) aparte. Quien entra como Charlie marca SUS ❤; el ♥ del otro sale como etiqueta.
+  function soyCharlie() { return /charlie/i.test(admLS("ncAdmNom")); }
   function fotosDet(x, desde, solo) {
     if (solo !== undefined) FSOLO = solo;
     call({ action: "pub_fotos", pin: PIN, id: x.id, desde: desde, solo: FSOLO }).then(function (r) {
       if (DET !== x.id) return;
       if (!r.ok) { formCarpeta(x, esc(r.title) + ". " + (r.html || "")); return; }
       if (r.sinCarpeta) { $("pfl").innerHTML = ""; formCarpeta(x, x.link ? "El link de entrega no es de Drive, así que no puedo ver las fotos. Pega aquí la carpeta de Drive donde están las editadas." : "Pega la carpeta de Drive donde están las fotos editadas y aquí te salen en miniatura."); return; }
-      ELEG = r.elegidas || [];
+      ELEG = r.elegidas || []; CHL = r.charlie || [];
+      var YOC = soyCharlie();
       if (r.carpeta && !x.carpeta) { x.carpeta = r.carpeta; pintaAccesos(x); }
-      $("pfl").innerHTML = '<a class="btn2" href="' + esc(r.carpeta) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir carpeta ↗</a><button class="btn2" id="pfcm">Cambiar</button>';
+      $("pfl").innerHTML = '<a class="btn2" href="' + esc(r.carpeta) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir carpeta ↗</a><button class="btn2" id="pfcm">Cambiar</button>' +
+        (!YOC && r.linkCharlie ? '<a class="btn2" id="pfch" target="_blank" rel="noopener" style="text-decoration:none">💙 Mandar a Charlie</a>' : '');
       $("pfcm").onclick = function () { formCarpeta(x); };
+      if ($("pfch")) $("pfch").href = "https://wa.me/507" + (r.telCharlie || "") + "?text=" + encodeURIComponent("Charlie 💙 dale ❤ a las fotos de " + x.cliente + " que te gusten para publicar:\n" + r.linkCharlie + "\nCuando termines toca «Listo» y me llega el aviso.");
       if (!r.todas) { $("pfb").innerHTML = '<p class="hint">La carpeta no tiene fotos todavía.</p>'; return; }
       var html = r.fotos.map(function (f) {
         var es = x.portada ? x.portada === f.id : (desde === 0 && !FSOLO && f === r.fotos[0]);
         return '<div class="pf" data-name="' + esc(f.name) + '" data-url="' + esc(f.url) + '"><button class="pfv" data-vw="1" aria-label="Ver en grande: ' + esc(f.name) + '">' + (f.thumb ? '<img src="' + f.thumb + '" alt="' + esc(f.name) + '" loading="lazy">' : '<span class="xall">' + esc(f.name.slice(0, 8)) + '</span>') + '</button>' +
-          '<button class="phe' + (f.fav ? ' on' : '') + '" data-fv="' + esc(f.id) + '" aria-pressed="' + !!f.fav + '" aria-label="Elegir para publicar">' + (f.fav ? '♥' : '♡') + '</button>' +
+          (YOC ? '<button class="phe ch' + (f.ch ? ' on' : '') + '" data-fv="' + esc(f.id) + '" data-quien="charlie" aria-pressed="' + !!f.ch + '" aria-label="Me gusta (Charlie)">' + (f.ch ? '♥' : '♡') + '</button>' + (f.fav ? '<span class="phb n" title="Nelson la eligió">♥</span>' : '')
+            : '<button class="phe' + (f.fav ? ' on' : '') + '" data-fv="' + esc(f.id) + '" aria-pressed="' + !!f.fav + '" aria-label="Elegir para publicar">' + (f.fav ? '♥' : '♡') + '</button>' + (f.ch ? '<span class="phb c" title="A Charlie le gustó">💙</span>' : '')) +
           '<button class="pst' + (es ? ' on' : '') + '" data-pf="' + esc(f.id) + '" aria-label="Usar de portada" title="Usar de portada">★</button></div>';
       }).join("");
       var box = desde ? $("pfg") : null;
       if (!box) {
-        $("pfb").innerHTML = '<div class="seg" role="group" aria-label="Fotos" style="margin-bottom:8px"><button data-fs="" aria-pressed="' + !FSOLO + '">Todas (' + r.todas + ')</button><button data-fs="fav" aria-pressed="' + (FSOLO === "fav") + '" id="pfnf">♥ Elegidas (' + ELEG.length + ')</button></div>' +
-          '<p class="hint" style="margin:0 0 8px">' + (FSOLO ? (ELEG.length ? "Las que eligieron para publicar." : "Todavía nadie ha elegido fotos: toca el ♡ en «Todas».") : "Toca una foto para verla en grande y pasarlas como carrusel · ♡ la elige para Instagram · ★ la pone de portada.") + '</p>' +
+        $("pfb").innerHTML = '<div class="seg" role="group" aria-label="Fotos" style="margin-bottom:8px"><button data-fs="" aria-pressed="' + !FSOLO + '">Todas (' + r.todas + ')</button><button data-fs="fav" aria-pressed="' + (FSOLO === "fav") + '" id="pfnf">♥ Elegidas (' + ELEG.length + ')</button><button data-fs="charlie" aria-pressed="' + (FSOLO === "charlie") + '" id="pfnc">💙 Charlie (' + CHL.length + ')</button></div>' +
+          '<p class="hint" style="margin:0 0 8px">' + (FSOLO === "charlie" ? (CHL.length ? "Las que le gustaron a Charlie." : "Charlie todavía no ha dado ❤ a ninguna.") : FSOLO ? (ELEG.length ? "Las que eligieron para publicar." : "Todavía nadie ha elegido fotos: toca el ♡ en «Todas».") : YOC ? "Toca una foto para verla en grande · ♡ = me gusta (Nelson lo ve en azul 💙) · ★ la pone de portada." : "Toca una foto para verla en grande y pasarlas como carrusel · ♡ la elige para Instagram · 💙 = le gustó a Charlie · ★ la pone de portada.") + '</p>' +
           '<div class="pfotos" id="pfg"></div><div id="pfm"></div><div id="pfdl"></div>';
         box = $("pfg");
         Array.prototype.forEach.call($("pfb").querySelectorAll("[data-fs]"), function (b) { b.onclick = function () { $("pfb").innerHTML = '<div class="msg" style="padding:12px"><span class="spin"></span>Cargando…</div>'; fotosDet(x, 0, b.getAttribute("data-fs")); }; });
@@ -1981,6 +1988,12 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         b.onclick = function () {
           var fid = b.getAttribute("data-fv"), on = !b.classList.contains("on");
           b.classList.toggle("on", on); b.textContent = on ? "♥" : "♡"; b.setAttribute("aria-pressed", on);
+          if (b.getAttribute("data-quien") === "charlie") {
+            CHL = CHL.filter(function (z) { return z !== fid; }); if (on) CHL.push(fid);
+            if ($("pfnc")) $("pfnc").textContent = "💙 Charlie (" + CHL.length + ")";
+            call({ action: "pub_fav", pin: PIN, id: x.id, f: fid, on: on, quien: "charlie" }).then(function (q) { if (!q.ok) { b.classList.toggle("on", !on); b.textContent = !on ? "♥" : "♡"; } });
+            return;
+          }
           ELEG = ELEG.filter(function (z) { return z !== fid; }); if (on) ELEG.push(fid);
           if ($("pfnf")) $("pfnf").textContent = "♥ Elegidas (" + ELEG.length + ")";
           PUB = PUB.map(function (y) { return y.id === x.id ? Object.assign({}, y, { elegidas: ELEG.length }) : y; });
