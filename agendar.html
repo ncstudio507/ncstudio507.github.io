@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 <nav class="tabs" id="tabs" hidden><button id="tA" aria-pressed="true">Agendar</button><button id="tK" aria-pressed="false">Compromisos</button><button id="tC" aria-pressed="false">Clientes</button><button id="tF" aria-pressed="false">Finanzas</button><button id="tP" aria-pressed="false">Publicar</button><button id="tE" aria-pressed="false">Enviar</button><a class="tlink" href="galeria-admin.html" title="Carreras y galerías de la Zona VIP">📸 Galerías</a></nav>
 <div class="bar"></div>
 <main id="app"></main>
-<script src="panel-menu.js?v=20261124"></script>
+<script src="panel-menu.js?v=20261129"></script>
 <script>
 (function () {
   var SCRIPT = "https://script.google.com/macros/s/AKfycbzaT3OjIAFX5CET8Opyjnehye_XOfdI_kwA0DxEDusXzCzesOtffZUwsvE2-IbEp4yvIQ/exec";
@@ -1624,7 +1624,17 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         zv.innerHTML = '<h2>👑 Zona VIP</h2>' + (VIPS === null ? '<p class="hint"><span class="spin"></span>Revisando…</p>' :
           '<p style="margin:0">' + (vp ? (vp.temp ? '<b>Se unió</b> · tiene la contraseña temporal; al entrar se le pide cambiarla.' : '<b class="pos">✓ Se unió a la Zona VIP</b>' + (vp.acceso ? ' · última vez que entró: ' + esc(fechaBonita(vp.acceso)) : '')) : 'Todavía no se ha unido a la Zona VIP.') + '</p>' +
           '<p class="hint" style="margin:0">Si te pide ayuda porque olvidó su contraseña, restablécela: queda <b>12345678</b> y la primera vez que entre le pedimos que la cambie.</p>' +
-          '<button class="btn2" id="vrst" style="justify-self:start">🔑 Restablecer su contraseña</button><div id="vrsr"></div>');
+          '<button class="btn2" id="vrst" style="justify-self:start">🔑 Restablecer su contraseña</button><div id="vrsr"></div>' +
+          // 29-11-2026 (Nelson): igual que con los corredores: el código para crear su usuario se lo manda Necty a Nelson para reenviar
+          (vp ? '' : '<p class="hint" style="margin:6px 0 0">Para que se una: Necty te manda a tu WhatsApp su link y su código, listos para reenviárselos.</p><button class="btn" id="vcod" style="justify-self:start">🔐 Código Zona VIP</button><div id="vcodr"></div>'));
+        if ($("vcod")) $("vcod").onclick = function () {
+          var b = this; b.disabled = true; b.innerHTML = '<span class="spin"></span>Pidiéndoselo a Necty…';
+          call({ action: "gal_admin", pin: PIN, fn: "codigoVipNecty", args: [x.phone, x.name] }).then(function (q) {
+            var r = q && q.r; b.disabled = false; b.textContent = "🔐 Código Zona VIP";
+            if (!q || !q.ok || !r || !r.ok) { $("vcodr").innerHTML = '<p class="err">' + esc((r && r.title) || (q && q.title) || "No se pudo crear el código.") + '</p>'; return; }
+            $("vcodr").innerHTML = '<div class="msg" style="display:grid;gap:8px"><b class="pos">✓ Código ' + esc(r.codigo) + '</b><span>📲 Necty te lo manda a tu WhatsApp en un momento para que se lo reenvíes.</span><a class="wa" target="_blank" rel="noopener" href="' + esc(r.wa) + '">O mándaselo tú ya</a></div>';
+          }).catch(function () { b.disabled = false; b.textContent = "🔐 Código Zona VIP"; $("vcodr").innerHTML = '<p class="err">No pudimos conectar.</p>'; });
+        };
         if (!$("vrst")) return;
         var arm = null;
         $("vrst").onclick = function () {

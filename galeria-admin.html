@@ -55,7 +55,9 @@ textarea{width:100%;min-height:110px;padding:10px}
     <button class="tab" data-t="sindueno">🔗 Sin dueño</button>
     <button class="tab" data-t="porpublicar">⏳ Por publicar</button>
     <button class="tab on" data-t="resumen">Resumen</button>
-    <button class="tab" data-t="eventos">Álbumes y links</button>
+    <button class="tab" data-t="pruebas">📷 Pruebas</button>
+    <button class="tab" data-t="finales">🎁 Finales</button>
+    <button class="tab" data-t="eventos">📰 News (eventos)</button>
     <button class="tab" data-t="cola">Cola de edición</button>
     <button class="tab" data-t="yappy">Pagos Yappy</button>
     <button class="tab" data-t="pedidos">Pedidos</button>
@@ -86,7 +88,7 @@ textarea{width:100%;min-height:110px;padding:10px}
   <section data-p="lightroom" hidden></section>
   <section data-p="entregas" hidden></section>
 </main>
-<script src="panel-menu.js?v=20261124"></script>
+<script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js"></script>
@@ -165,13 +167,15 @@ function panel() {
   }
 
   // ---------------- sesiones: galerías privadas de la Zona VIP (nunca en News)
-  function sesiones() {
-    var box = document.querySelector('[data-p=sesiones]'), L = window.NC_SESIONES || [];
+  function sesiones(cat) {
+    // 29-11-2026 (Nelson): por categoría. Pruebas = las que todavía no tienen finales; Finales = las que ya las tienen.
+    var box = document.querySelector('[data-p=sesiones]'), TODAS = window.NC_SESIONES || [], L = TODAS;
     var lk = function (s, t) { return new URL('sesion.html?s=' + encodeURIComponent(s.id) + '&v=' + t, location.href).href; };
-    box.innerHTML = '<p class="nota" style="margin-top:0">Galerías de sesiones: <b>privadas</b>, no salen en News. Reemplazan a Pixieset: el link va en los botones «Fotos de prueba» y «Fotos finales» de la Zona VIP de la clienta, y también lo puedes mandar directo.</p>' +
-      '<div class="tarjeta"><b>Cómo crear una</b><div class="lista">procesar-sesion.ps1 -Link "&lt;carpeta Drive&gt;" -Cliente "Nombre" -Sesion "Sesión de …" -Tipo pruebas -Incluidas 10 -Tel 6xxxxxxx</div>' +
-      '<p class="nota" style="margin:0">Para las finales, lo mismo con <b>-Tipo finales</b>: queda en la misma galería, con el mismo link.</p></div>' +
-      (L.length ? L.map(function (s, i) {
+    var ver = function (s) { return cat === 'pruebas' ? !!s.pruebas && !s.finales : cat === 'finales' ? !!s.finales : true; };
+    box.innerHTML = '<p class="nota" style="margin-top:0">' + (cat === 'pruebas' ? '📷 <b>Fotos de prueba</b>: sesiones esperando que la clienta elija (o que tú edites).' : cat === 'finales' ? '🎁 <b>Fotos finales</b>: sesiones ya entregadas.' : 'Galerías de sesiones.') +
+      ' Son <b>privadas</b>: no salen en News; la clienta las ve en su Zona VIP.</p>' +
+      (TODAS.length ? TODAS.map(function (s, i) {
+        if (!ver(s)) return '';
         var sel = T.selSesion(s.id), listas = T.listasSesion(s.id), otros = Object.keys(listas).filter(function (t) { return t !== s.tel && listas[t].fotos.length; });
         var notas = Object.keys(sel.notas || {}).filter(function (k) { return sel.notas[k]; });
         var plazo = T.plazoSesion(s), vencio = new Date() > plazo;
@@ -187,10 +191,13 @@ function panel() {
             : s.pruebas ? '<div class="nota">Todavía no ha enviado su selección.</div>' : '') +
           (otros.length ? '<div class="nota">💬 También dieron ♡: ' + otros.map(function (t) { return esc(listas[t].nombre || t) + ' (' + listas[t].fotos.length + ')'; }).join(' · ') + '</div>' : '') +
           (s.tel ? ' <a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(s.tel) + '">💬 WhatsApp</a>' : '') + '</div>';
-      }).join('') : '<p class="vacio">Todavía no hay galerías de sesión.</p>');
+      }).join('') + (TODAS.some(ver) ? '' : '<p class="vacio">' + (cat === 'pruebas' ? 'No hay pruebas pendientes.' : cat === 'finales' ? 'Todavía no hay finales entregadas.' : 'Todavía no hay galerías de sesión.') + '</p>')
+      : '<p class="vacio">Todavía no hay galerías de sesión.</p>') +
+      '<details class="tarjeta"><summary class="nota" style="cursor:pointer">Cómo crear una a mano</summary><div class="lista">procesar-sesion.ps1 -Link "&lt;carpeta Drive&gt;" -Cliente "Nombre" -Sesion "Sesión de …" -Tipo pruebas -Incluidas 10 -Tel 6xxxxxxx</div>' +
+      '<p class="nota" style="margin:0">Para las finales, lo mismo con <b>-Tipo finales</b>: queda en la misma galería, con el mismo link. (Normalmente lo hace solo el vigilante de carpetas.)</p></details>';
     box.querySelectorAll('[data-scop]').forEach(function (b) { b.onclick = function () { var p = b.dataset.scop.split(':'); copiar(lk(L[p[0]], p[1]), b); }; });
     box.querySelectorAll('[data-slr]').forEach(function (b) { b.onclick = function () { copiar(T.selSesion(L[b.dataset.slr].id).fotos.join(', '), b); }; });
-    box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(); }; });
+    box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(cat); }; });
   }
 
   // ---------------- capturas de "sigo a NC": la PC las lee; aquí solo las que salieron dudosas
@@ -351,10 +358,21 @@ function panel() {
   }
 
   // ---------------- eventos y links
+  // 29-11-2026 (Nelson): News = carreras, graduaciones y eventos. Por ahora la categoría sale del tipo o del nombre.
+  var EVCAT = '';
+  function catEvento(e) {
+    var t = String((e.tipo || '') + ' ' + (e.nombre || '')).toLowerCase();
+    return /gradua|promoci|kinder|k[ií]nder|colegio|escuela/.test(t) ? 'graduacion' : /carrera|run|marat|trail|\b\d+ ?k\b|km/.test(t) ? 'carrera' : 'evento';
+  }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
-    box.innerHTML = '<p class="nota" style="margin-top:0">Cada álbum tiene su link propio para Instagram, WhatsApp o un QR impreso en la carrera.</p>' +
+    var cats = [['', 'Todos'], ['carrera', '🏃 Carreras'], ['graduacion', '🎓 Graduaciones'], ['evento', '🎉 Eventos']];
+    var n = function (c) { return EV.filter(function (e) { return !c || catEvento(e) === c; }).length; };
+    box.innerHTML = '<div class="chips" role="group" aria-label="Tipo de evento" style="margin:0 0 10px">' + cats.map(function (c) { return '<button class="chip' + (EVCAT === c[0] ? ' on' : '') + '" data-evcat="' + c[0] + '">' + c[1] + ' (' + n(c[0]) + ')</button>'; }).join('') + '</div>' +
+      '<p class="nota" style="margin-top:0">Cada álbum tiene su link propio para Instagram, WhatsApp o un QR impreso en el evento.</p>' +
+      (n(EVCAT) ? '' : '<p class="vacio">Todavía no hay álbumes de este tipo.</p>') +
       EV.map(function (e, i) {
+        if (EVCAT && catEvento(e) !== EVCAT) return '';
         var u = link(e);
         return '<div class="tarjeta ev-adm"><div class="por" style="background-image:url(&quot;' + esc(e.portada) + '&quot;)"></div><div>' +
           '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + e.corredores.filter(function (c) { return !c.oculto; }).length + ' corredores' : '') + '</div>' +
@@ -370,6 +388,7 @@ function panel() {
           '</div>' + (T.liberado(e.id) ? '<p class="nota ok" style="margin:8px 0 0">🔓 Liberado' + (T.liberado(e.id).patrocinador ? ' por ' + esc(T.liberado(e.id).patrocinador) : '') + ': a color, sin marca; ' + T.precios(e.id).patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude).</p>' : '') +
           '<div data-prbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
+    box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
     // precios propios de esta carrera (los de siempre quedan por defecto)
     box.querySelectorAll('[data-precios]').forEach(function (b) {
       b.onclick = function () {
@@ -880,10 +899,12 @@ function panel() {
       else if (b.hasAttribute('data-sdupd')) { SD = null; DIR = null; sindueno(); }
     };
   }
-  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: cola, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pedidos, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes };
+  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: cola, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pedidos, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes,
+    pruebas: function () { sesiones('pruebas'); }, finales: function () { sesiones('finales'); } };   // 29-11: las de sesión, por categoría
   function ir(t) {
+    var panel = t === 'pruebas' || t === 'finales' ? 'sesiones' : t;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
-    document.querySelectorAll('[data-p]').forEach(function (s) { s.hidden = s.dataset.p !== t; });
+    document.querySelectorAll('[data-p]').forEach(function (s) { s.hidden = s.dataset.p !== panel; });
     var on = document.querySelector('.tab.on'); if (on) on.parentNode.scrollLeft = on.offsetLeft - 16;
     PINTAR[t]();
   }
@@ -891,8 +912,10 @@ function panel() {
   // menú único (fase 1, 23-11-2026): las 14 pestañas se reparten en dos secciones del menú
   var GRUPOS = {
     // 25-11-2026 (Nelson): un solo «Por publicar», el de Agendar (para Instagram). La pestaña vieja de aquí ya no sale.
-    galerias: { titulo: 'Galerías', tabs: ['sindueno', 'sesiones', 'eventos', 'preventas', 'grupales'] },
-    pedidos: { titulo: 'Pedidos de carreras', tabs: ['resumen', 'pedidos', 'cola', 'capturas', 'reclamos', 'yappy', 'entregas', 'lightroom', 'papelera'] },
+    // 29-11-2026 (Nelson): todas las galerías juntas por categoría: pruebas, finales, News (carreras, graduaciones, eventos)
+    galerias: { titulo: 'Galerías', tabs: ['pruebas', 'finales', 'eventos', 'sindueno', 'grupales'] },
+    // 29-11-2026 (Nelson): «Pedidos», no «de carreras»: puede haber pedidos de cualquier evento. Las preventas también son pedidos.
+    pedidos: { titulo: 'Pedidos', tabs: ['resumen', 'pedidos', 'cola', 'capturas', 'reclamos', 'preventas', 'yappy', 'entregas', 'lightroom', 'papelera'] },
     // 24-11-2026 (Nelson): los corredores van DENTRO de Clientes, junto a Reservas, Base e Interesados
     clientes: { titulo: 'Clientes', tabs: ['clientes'], seg: true }
   };
