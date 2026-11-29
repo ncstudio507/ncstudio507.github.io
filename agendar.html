@@ -247,9 +247,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
   function form() {
     salir.hidden = false; tab("A"); window.scrollTo(0, 0);
     app.innerHTML = (NUEVO_CONTRATO ? '<div class="msg" style="padding:14px 16px">📄 Agenda al cliente nuevo; al terminar te aparece el botón para generar su contrato.</div>' : '') +
+      '<button class="btn" id="bap" style="justify-self:stretch;padding:14px 18px;font-size:17px">⚡ Apartar cupo de apuro <small style="font-weight:400">(sin llenar nada)</small></button>' +
       '<section><div class="row" style="justify-content:space-between"><h2 style="margin:0">Agendar</h2><span class="row" style="gap:6px"><button class="btn2" id="bcod">🏷️ Códigos de descuento</button><button class="btn2" id="bpap">🗑️ Papelera</button></span></div>' +
       '<label for="agx">Experiencia<select id="agx"><option value="">— Elige la experiencia —</option>' + DATA.P.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join("") + '<option value="otro">Otro / personalizado</option></select></label></section><div id="agp" style="display:grid;gap:10px"></div>';
     $("bcod").onclick = function () { codigos(); };
+    $("bap").onclick = function () { apartar(); };
     $("bpap").onclick = function () { papelera(); };
     $("agx").onchange = function () { AGEXP = this.value; pintaPaquetes(); };
     if (AGEXP) { $("agx").value = AGEXP; pintaPaquetes(); }
@@ -1419,7 +1421,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     var k = AGDIA, d = new Date(k + "T12:00:00"), L = AG[k] || [], c = cuposDe(k), hoy = isoD(new Date()), fut = k >= hoy;
     var h = '<section><h2 style="margin:0">' + DIAN[d.getDay()].charAt(0).toUpperCase() + DIAN[d.getDay()].slice(1) + ' ' + d.getDate() + ' de ' + MESN[d.getMonth()] + '</h2>' +
       '<p class="hint" style="margin:0">' + (fut ? (c.libres ? '<b class="pos">' + c.libres + (c.libres === 1 ? " cupo libre" : " cupos libres") + '</b>' : '<b class="neg">Sin cupos</b>') + ' · horarios del día: ' + c.slots.join(" y ") : "Día pasado") + '</p>' +
-      (fut && c.libres ? '<button class="btn" id="kag" style="justify-self:start;padding:11px 18px">+ Agendar en este día</button>' : '') + '</section>';
+      (fut && c.libres ? '<div class="row" style="gap:8px"><button class="btn" id="kap" style="padding:11px 18px">⚡ Apartar cupo</button><button class="btn2" id="kag" style="padding:11px 18px">+ Agendar en este día</button></div>' : '') + '</section>';
     if (!L.length) h += '<div class="msg">No tienes compromisos este día.</div>';
     L.forEach(function (e, i) {
       var r = e.res, mismo = e.ini.slice(0, 10) === k;
@@ -1443,6 +1445,46 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     Array.prototype.forEach.call($("kdia").querySelectorAll("[data-kres]"), function (b) { b.onclick = function () { clientes(b.getAttribute("data-kres")); }; });
     Array.prototype.forEach.call($("kdia").querySelectorAll("[data-kcm]"), function (b) { b.onclick = function () { abrirCalEv(L[+b.getAttribute("data-kcm")]); }; });
     if ($("kag")) $("kag").onclick = function () { formRapido({ fecha: k }); };
+    if ($("kap")) $("kap").onclick = function () { apartar(k); };
+  }
+  /* 29-11-2026 (Nelson): «⚡ Apartar cupo» de apuro. Solo ocupa el espacio en el calendario; queda como
+     «⚠️ Requiere información» y se completa después con calma (Completar como reserva). */
+  function hora24(s) { var m = String(s).match(/(\d{1,2}):(\d{2})\s*([ap])/i); if (!m) return ""; var h = (+m[1] % 12) + (m[3].toLowerCase() === "p" ? 12 : 0); return ("0" + h).slice(-2) + ":" + m[2]; }
+  function apartar(k) {
+    tab("K"); salir.hidden = false; window.scrollTo(0, 0);
+    k = k || isoD(new Date());
+    var H = "";
+    function pinta() {
+      var d = new Date(k + "T12:00:00"), sl = slotsDia(d), ocup = ((AG && AG[k]) || []).filter(function (e) { return e.tipo === "cal"; });
+      app.innerHTML = '<button class="back" id="apb">‹ Agenda</button><section><h2>⚡ Apartar cupo</h2>' +
+        '<p class="hint">Solo ocupa el espacio. Lo demás (cliente, paquete, pago) lo llenas después con calma: te sale como «⚠️ Requiere información».</p>' +
+        '<label for="apd">Día<input id="apd" type="date" value="' + k + '" min="' + isoD(new Date()) + '"></label>' +
+        (ocup.length ? '<p class="hint" style="margin:0">Ese día ya tienes: ' + ocup.map(function (e) { return esc(e.titulo); }).join(" · ") + '</p>' : '') +
+        '<div><small class="hint">Hora</small><div class="row" style="gap:8px;margin-top:6px">' +
+        sl.map(function (s) { var v = hora24(s); return '<button class="btn2" data-aph="' + v + '" aria-pressed="' + (H === v) + '"' + (H === v ? ' style="background:#222020;color:#fff"' : '') + '>' + esc(s) + '</button>'; }).join("") +
+        '<button class="btn2" data-aph="otra"' + (H && sl.map(hora24).indexOf(H) < 0 ? ' style="background:#222020;color:#fff"' : '') + '>Otra hora</button>' +
+        '<button class="btn2" data-aph=""' + (!H ? ' style="background:#222020;color:#fff"' : '') + '>Todo el día</button></div></div>' +
+        '<label for="aph2" id="aphl"' + (H && sl.map(hora24).indexOf(H) < 0 ? '' : ' hidden') + '>¿A qué hora?<input id="aph2" type="time" value="' + esc(H) + '"></label>' +
+        '<label for="apn">Nombre o nota <small>(opcional)</small><input id="apn" maxlength="80" autocomplete="off" placeholder="Ej.: la muchacha de los 15 años"></label>' +
+        '<p class="err" id="ape"></p><button class="btn" id="apok">Apartar</button></section>';
+      $("apb").onclick = function () { compromisos(k.slice(0, 7)); };
+      $("apd").onchange = function () { if (this.value) { k = this.value; H = ""; pinta(); } };
+      Array.prototype.forEach.call(app.querySelectorAll("[data-aph]"), function (b) {
+        b.onclick = function () { var v = b.getAttribute("data-aph"); H = v === "otra" ? (H || "15:00") : v; var nota = $("apn").value; pinta(); $("apn").value = nota; if (v === "otra") $("aph2").focus(); };
+      });
+      if ($("aph2")) $("aph2").onchange = function () { H = this.value; };
+      $("apok").onclick = function () {
+        var hora = $("aphl").hidden ? H : $("aph2").value, b = this;
+        b.disabled = true; b.innerHTML = '<span class="spin"></span>Apartando…';
+        call({ action: "cal_apartar", pin: PIN, fecha: k, hora: hora, nota: $("apn").value.trim() }).then(function (r) {
+          if (!r.ok) { b.disabled = false; b.textContent = "Apartar"; $("ape").textContent = r.title || "No se pudo apartar."; return; }
+          try { localStorage.removeItem("ncAg" + k.slice(0, 7)); } catch (e) {}
+          CALM = null; AGDIA = k; compromisos(k.slice(0, 7));
+          setTimeout(function () { var s = app.querySelector("section"); if (s) s.insertAdjacentHTML("beforebegin", '<div class="msg" style="padding:14px 16px">⚡ Listo: apartaste ese cupo. Cuando tengas tiempo, tócalo y dale «Completar como reserva».</div>'); }, 50);
+        }).catch(function () { b.disabled = false; b.textContent = "Apartar"; $("ape").textContent = "No pudimos conectar. Revisa tu internet."; });
+      };
+    }
+    pinta();
   }
   /* ===================== INTERESADOS ===================== */
   var INT = null, INT_EST = ["Nuevo", "Le envié la info", "Seguimiento enviado", "Reservó", "No le interesó"], INT_FUENTES = ["Instagram", "WhatsApp", "Facebook", "TikTok", "Referido", "Página web", "En persona"];
