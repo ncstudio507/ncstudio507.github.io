@@ -125,5 +125,12 @@
     return Object.keys(s).length >= total;
   }
 
-  window.NCGuardar = { fotos: fotos, original: original, marcar: marcar, ios: ios };
+  // 29-11-2026: con los archivos ya bajados (p. ej. del panel, por el servidor): iPhone → hoja de compartir; si no, descarga
+  function archivos(files, op) {
+    op = op || {}; files = (files || []).filter(Boolean); if (!files.length) return;
+    var puede = ios && navigator.canShare && navigator.canShare({ files: files.slice(0, 1) });
+    if (puede) compartir(files, op); else descargar(files, op);
+  }
+
+  window.NCGuardar = { fotos: fotos, archivos: archivos, original: original, marcar: marcar, ios: ios };
 })();

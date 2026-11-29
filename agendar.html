@@ -140,6 +140,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
 <script src="nc-carga.js?v=20261124"></script>
+<script src="nc-guardar.js?v=20261129"></script><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
+
 </head>
 <body class="nc-principal">
 <div class="top"><img src="logo.png" alt="NC Studio"><span>Agendar reserva</span><a href="#" id="salir" hidden>Salir</a></div>
@@ -190,7 +192,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
   $("tF").onclick = function () { FE = null; finanzas(); };
   $("tP").onclick = function () { PV = null; publicar(); };
   $("tE").onclick = function () { enviar(); };
-  var QS = new URLSearchParams(location.search), REPARTO = QS.get("reparto"), PUBQ = QS.get("pub");
+  var QS = new URLSearchParams(location.search), REPARTO = QS.get("reparto"), PUBQ = QS.get("pub"), PUBVER = QS.get("ver") || "";
   function inicio() {
     if (REPARTO) { var r = REPARTO; REPARTO = null; finanzas(r); } else if (PUBQ) { var q = PUBQ; PUBQ = null; publicar(q); }
     else {
@@ -348,7 +350,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
     ver.onclick = function () { clientes(r.id); }; $("otra").after(ver);
     var con = document.createElement("button"); con.className = "btn"; con.textContent = "📄 Generar su contrato"; con.style.marginLeft = "10px";
     con.onclick = function () { LIST = null; call({ action: "clientes", pin: PIN }).then(function (q) { LIST = q.list || []; var x = LIST.filter(function (z) { return z.id === r.id; })[0]; if (x) contratoDe(x); }); };
-    if (NUEVO_CONTRATO) { NUEVO_CONTRATO = false; ver.after(con); }
+    if (NUEVO_CONTRATO) {
+      NUEVO_CONTRATO = false; ver.after(con);
+      // 29-11-2026: el contrato sale solo, sin otro paso
+      con.disabled = true; con.innerHTML = '<span class="spin"></span>Preparando su contrato…';
+      call({ action: "clientes", pin: PIN }).then(function (q) { LIST = q.list || []; var x = LIST.filter(function (z) { return z.id === r.id; })[0]; if (x) contratoDe(x, true); else { con.disabled = false; con.textContent = "📄 Generar su contrato"; } })
+        .catch(function () { con.disabled = false; con.textContent = "📄 Generar su contrato"; });
+    }
   }
   // formulario rápido (para personalizados, descuentos o las experiencias que en la página se reservan por WhatsApp)
   function formRapido(pre) {
@@ -364,7 +372,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
       '<div class="g2"><label for="ph">Teléfono / WhatsApp<input id="ph" inputmode="tel" autocomplete="off"></label><label for="em">Correo <small>(ahí le llega la cotización y el contrato)</small><input id="em" type="email" autocomplete="off"></label></div>' +
       '<div class="g2"><label for="fi">¿Quién firma el contrato? <small>(si es otra persona, ej. mamá o papá)</small><input id="fi" autocomplete="off"></label><label for="ced">Cédula de quien firma <small>(opcional; si no, se la pedimos al firmar)</small><input id="ced" autocomplete="off"></label></div></section>' +
       '<section><h2>Paquete</h2><label for="pk">Paquete<select id="pk">' + opts + '</select></label>' +
-      '<div id="otroBox" class="g2" hidden><label for="on">Nombre del servicio<input id="on" placeholder="Ej.: Sesión de pareja"></label><label for="op">Precio base ($)<input id="op" type="number" min="0" step="0.5" inputmode="decimal"></label><label for="of">Fotos editadas<input id="of" type="number" min="0" inputmode="numeric"></label><label for="oh">Duración (horas)<input id="oh" type="number" min="0" step="0.5" inputmode="decimal" value="1"></label></div>' +
+      '<div id="otroBox" class="g2" hidden><label for="otk">¿Qué es?<select id="otk"><option value="paquete">Sesión de fotos</option><option value="evento">Evento o cobertura</option></select></label><label for="on">Nombre del servicio<input id="on" placeholder="Ej.: Sesión de pareja"></label><label for="op">Precio base ($)<input id="op" type="number" min="0" step="0.5" inputmode="decimal"></label><label for="of">Fotos editadas<input id="of" type="number" min="0" inputmode="numeric"></label><label for="oh">Duración (horas)<input id="oh" type="number" min="0" step="0.5" inputmode="decimal" value="1"></label></div>' +
       '<ul class="inc" id="inc" hidden></ul></section>' +
       '<section><h2>Extras</h2><p class="hint">Escribe o elige un extra; el precio se llena solo si es uno de la página.</p><datalist id="exl"></datalist><div id="exs" style="display:grid;gap:8px"></div><button class="btn2" id="addEx" type="button">+ Agregar extra</button></section>' +
       '<section><h2>Lugar y fecha</h2><label for="tr">Traslado<select id="tr">' + tras + '</select></label><label for="pl">Lugar de las fotos<input id="pl" value="Estudio o Las Tablas"></label>' +
@@ -399,6 +407,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
       if (pre.slot) { var m = String(pre.slot).match(/(\d+):(\d+) (a|p)/); if (m) $("tm").value = ("0" + ((+m[1] % 12) + (m[3] === "p" ? 12 : 0))).slice(-2) + ":" + m[2]; if (/estudio/i.test(pre.slot)) { $("tr").value = "0"; $("tr").onchange(); } }
       if (pre.otro) { $("pk").value = "otro"; $("pk").onchange(); }
       calc(); irPaso(pre.exp && pre.fecha ? (esCumpleId(expSel()) ? 2 : 3) : pre.exp ? 1 : 0);
+    }
+    // 29-11-2026 (Nelson): «Contrato con preguntas» para sesiones, eventos y coberturas: es este mismo formulario paso a paso.
+    // Por defecto no le manda nada al cliente; al terminar se genera el contrato solo.
+    if (NUEVO_CONTRATO && !CALPRE) {
+      $("st2").closest("label").insertAdjacentHTML("afterend", '<label class="radio"><input type="radio" name="st" id="st3"><span><b>Ya pagó el abono, pero no enviar nada todavía.</b><br>Queda confirmada; el contrato te sale enseguida para mandárselo tú por WhatsApp.</span></label>');
+      $("st3").checked = true;
+      var eml2 = $("em").closest("label").querySelector("small"); if (eml2) eml2.textContent = "(opcional: el contrato se lo puedes mandar por WhatsApp)";
     }
     if (CALPRE) {
       var m = CALPRE, cli = pre.cli || {};
@@ -471,7 +486,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     $("pstop").innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap">' + (n ? '<button class="back" id="pback" type="button">‹ ' + PASOS[n - 1][0] + '</button>' : '<button class="back" id="pback0" type="button">‹ ' + (CALPRE ? "Volver" : "Experiencias") + '</button>') + '<small class="hint">Paso ' + (n + 1) + ' de ' + PASOS.length + '</small></div>' +
       '<div class="pasos">' + PASOS.map(function (p, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + '</div><h2 style="margin:4px 0 0">' + PASOS[n][0] + '</h2><p class="hint" style="margin:0">' + PASOS[n][1] + '</p>';
     if ($("pback")) $("pback").onclick = function () { irPaso(n - 1); };
-    if ($("pback0")) $("pback0").onclick = function () { if (CALPRE) calDet(CALPRE); else form(); };
+    if ($("pback0")) $("pback0").onclick = function () { if (CALPRE) calDet(CALPRE); else if (NUEVO_CONTRATO) { NUEVO_CONTRATO = false; enviar("contrato"); } else form(); };
     var go = $("go"); go.textContent = n === PASOS.length - 1 ? "Agendar y enviar" : "Siguiente ›";
     go.onclick = n === PASOS.length - 1 ? enviarReserva : function () { var e = faltaPaso(n); if (e) { avisoPaso(e); return; } irPaso(n + 1); };
     if (n === 2) calAgendar();
@@ -484,6 +499,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     if (n === 2) { if (!$("dt").value) return "Elige el día en el calendario."; if (esCumpleId(expSel()) && !$("ce").value) return "Falta la fecha de nacimiento del cumpleañero."; }
     if (n === 3) {
       var f = [], emv = $("em").value.trim(); if (!$("nm").value.trim()) f.push("nombre"); if ($("ph").value.replace(/\D/g, "").length < 7) f.push("teléfono"); if (!(CALPRE && !emv) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emv)) f.push("correo válido");
+      if (f.length && NUEVO_CONTRATO && !emv && f.length === 1 && f[0] === "correo válido") f = [];   // contrato por WhatsApp: el correo es opcional
       if (f.length) return "Falta: " + f.join(", ") + ".";
     }
     var sec = app.querySelector('[data-paso="' + n + '"] .perr'); if (sec) sec.textContent = "";
@@ -551,7 +567,8 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function base() {
     var o = sel();
     if (!o) return null;
-    if (o === "otro") return { service: $("on").value.trim(), price: num($("op").value), items: [], fotos: $("of").value.trim(), mins: Math.round(num($("oh").value) * 60) || 60, tests: 0, kind: "paquete", baseLabel: $("on").value.trim() };
+    // 29-11-2026: en «Otro / personalizado» se elige si es sesión o evento/cobertura (el contrato habla de «cobertura»)
+    if (o === "otro") return { service: $("on").value.trim(), price: num($("op").value), items: [], fotos: $("of").value.trim(), mins: Math.round(num($("oh").value) * 60) || 60, tests: 0, kind: $("otk") && $("otk").value === "evento" ? "evento" : "paquete", baseLabel: $("on").value.trim() };
     var t = o.items.join(" | "), m;
     var mins = (m = t.match(/(\d+(?:[.,]\d+)?) horas? de (?:sesión|cobertura)/i)) ? Math.round(num(m[1].replace(",", ".")) * 60) : ((m = t.match(/(\d+) minutos/i)) ? +m[1] : 60);
     var fotos = (m = t.match(/(\d+) fotos editadas/i)) ? m[1] : ((m = t.match(/(aprox\.?\s*)?(\d+\s*a\s*\d+) fotos/i)) ? "aprox. " + m[2] : "");
@@ -1780,7 +1797,8 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     if ("produccion" in x) pintaProd(x);
     if (ve) { pintaVE(x); entregables(x); }
     $("pbk").onclick = function () { DET = null; pintaPub(); };
-    fotosDet(x, 0);
+    // 29-11-2026: el aviso «Charlie ya eligió…» abre agendar.html?pub=PB-…&ver=charlie directo en sus ❤
+    if (PUBVER === "charlie") { PUBVER = ""; fotosDet(x, 0, "charlie"); } else fotosDet(x, 0);
   }
   function pintaAccesos(x) {
     var box = $("pacc"); if (!box) return;
@@ -1795,7 +1813,8 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   }
   /* «En producción» (25-11-2026, Nelson): lo que le contaste a Necty de la sesión y lo que Claude escribe con eso,
      con su pilar y pensando en FOMO: reel 3-2-1, storytelling, venta suave (2 captions cada una) e historias con fotos. */
-  var PZ = { reel: "Reel «Resultados en 3, 2, 1»", storytelling: "Storytelling", venta: "Venta suave" }, ABIERTA = {}, VISTA = {};
+  // 29-11-2026 (Nelson): + el caption del carrusel con las fotos elegidas (va primero)
+  var PZ = { carrusel: "Carrusel de fotos", reel: "Reel «Resultados en 3, 2, 1»", storytelling: "Storytelling", venta: "Venta suave" }, ABIERTA = {}, VISTA = {}, INICIADA = {};
   function prodCall(x, fn, extra, luego) {
     var b = Object.assign({ action: "pub_prod", pin: PIN, fn: fn, id: x.id }, extra || {});
     return call(b).then(function (r) {
@@ -1817,9 +1836,14 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function pintaProd(x) {
     var box = $("pprod"); if (!box) return;
     var p = x.produccion || {}, P = p.piezas || {}, h = p.historia, html = "";
-    if (!h) html += '<p class="hint" style="margin:0">' + (p.preguntada ? "⏳ Necty te preguntó por WhatsApp qué pasó en esta sesión. Contéstale a ella o escríbelo aquí:" : "Cuéntame qué pasó en esta sesión y Claude te arma el reel 3-2-1, el storytelling, la venta suave y las historias con fotos:") + '</p>' +
+    // 29-11-2026 (Nelson): «🎬 Iniciar producción» en cualquier sesión de Por publicar (no solo las que Necty preguntó)
+    if (!h && !p.preguntada && !INICIADA[x.id]) html += '<p class="hint" style="margin:0">Cuando quieras armar el contenido de esta sesión, toca el botón: me cuentas qué pasó y Claude te hace el caption del carrusel, el reel 3-2-1, el storytelling, la venta suave y las historias.</p>' +
+      '<button class="btn" id="pini" style="justify-self:start">🎬 Iniciar producción</button>';
+    else if (!h) html += '<p class="hint" style="margin:0">' + (p.preguntada ? "⏳ Necty te preguntó por WhatsApp qué pasó en esta sesión. Contéstale a ella o escríbelo aquí:" : "Cuéntame qué pasó en esta sesión y Claude te arma el caption del carrusel, el reel 3-2-1, el storytelling, la venta suave y las historias con fotos:") + '</p>' +
       '<textarea id="phist" placeholder="Cómo llegó, qué le daba pena, qué dijo al ver las fotos, algo gracioso, qué cambió…"></textarea><div class="row"><button class="btn2" id="phok">Guardar y pedir las ideas</button><span class="err" id="phe"></span></div>';
     else html += '<details class="pz"><summary><b>Lo que contaste</b> <small class="hint">(' + (h.de === "whatsapp" ? "por WhatsApp" : "aquí") + ')</small></summary><p class="pzt">' + esc(h.texto) + '</p><button class="btn2" id="phed">Cambiar y volver a pedir</button></details>';
+    // las sesiones que ya tenían ideas de antes no traen carrusel: se pide aparte
+    if (h && p.estado !== "escribiendo" && !(P.carrusel && (P.carrusel.idea || P.carrusel.pedirOtra))) html += '<button class="btn" id="pcar" style="justify-self:start">🖼 Hacer el caption del carrusel</button>';
     if (p.estado === "escribiendo") html += '<div class="msg" style="padding:10px"><span class="spin"></span>Claude está escribiendo las ideas. Tarda unos minutos y te llega el aviso por WhatsApp.</div>';
     if (p.estado === "error") html += '<p class="err" style="margin:0">No se pudieron escribir: ' + esc(p.error || "") + ' <button class="btn2" id="preint">Intentar otra vez</button></p>';
     Object.keys(PZ).forEach(function (k, n) {
@@ -1839,7 +1863,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         '<div class="row"><button class="btn2" data-potra="' + k + '">Otra idea</button></div></details>';
     });
     if (P.historias && (P.historias.lista || []).length) {
-      html += '<details class="pz"' + (ABIERTA[x.id + "historias"] ? ' open' : '') + ' data-pk="historias"><summary><b>4 · Historias con fotos</b> <small class="hint">' + P.historias.lista.length + ' historias' + (P.historias.pedirOtra ? " · ✍️ otras en camino" : "") + '</small>' + (P.historias.titulo ? '<div style="margin-top:4px">' + esc(P.historias.titulo) + '</div>' : '') + '</summary>' + (P.historias.idea ? '<div class="pzt">' + esc(P.historias.idea) + '</div>' : '') +
+      html += '<details class="pz"' + (ABIERTA[x.id + "historias"] ? ' open' : '') + ' data-pk="historias"><summary><b>' + (Object.keys(PZ).length + 1) + ' · Historias con fotos</b> <small class="hint">' + P.historias.lista.length + ' historias' + (P.historias.pedirOtra ? " · ✍️ otras en camino" : "") + '</small>' + (P.historias.titulo ? '<div style="margin-top:4px">' + esc(P.historias.titulo) + '</div>' : '') + '</summary>' + (P.historias.idea ? '<div class="pzt">' + esc(P.historias.idea) + '</div>' : '') +
         P.historias.lista.map(function (s, i) {
           return '<div class="pzc"><div class="pzt"><b>Historia ' + (i + 1) + (s.pilar ? ' · ' + esc(s.pilar) : '') + '</b>\n📷 ' + esc(s.foto || "") + '\n💬 «' + esc(s.texto || "") + '»' + (s.sticker ? '\n🔘 ' + esc(s.sticker) : '') + (s.fomo ? '\n⏳ ' + esc(s.fomo) : '') + '</div></div>';
         }).join("") + (P.historias.pedirOtra ? '<p class="hint" style="margin:0">✍️ Pediste otras: llegan en unos minutos.</p>' : '') +
@@ -1847,6 +1871,8 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     }
     box.innerHTML = html;
     Array.prototype.forEach.call(box.querySelectorAll("details[data-pk]"), function (d) { d.ontoggle = function () { ABIERTA[x.id + d.getAttribute("data-pk")] = d.open; }; });
+    if ($("pini")) $("pini").onclick = function () { INICIADA[x.id] = 1; pintaProd(x); if ($("phist")) $("phist").focus(); };
+    if ($("pcar")) $("pcar").onclick = function () { this.disabled = true; this.innerHTML = '<span class="spin"></span>Pidiéndolo…'; prodCall(x, "otra", { pieza: "carrusel", nota: "" }); };
     if ($("phok")) $("phok").onclick = function () {
       var t = $("phist").value.trim(); if (t.length < 10) { $("phe").textContent = "Cuéntame un poquito más."; return; }
       this.disabled = true; this.innerHTML = '<span class="spin"></span>Guardando…'; prodCall(x, "historia", { texto: t, de: "panel" });
@@ -2001,6 +2027,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
           if (b.getAttribute("data-quien") === "charlie") {
             CHL = CHL.filter(function (z) { return z !== fid; }); if (on) CHL.push(fid);
             if ($("pfnc")) $("pfnc").textContent = "💙 Charlie (" + CHL.length + ")";
+            barraDescarga(x);
             call({ action: "pub_fav", pin: PIN, id: x.id, f: fid, on: on, quien: "charlie" }).then(function (q) { if (!q.ok) { b.classList.toggle("on", !on); b.textContent = !on ? "♥" : "♡"; } });
             return;
           }
@@ -2081,31 +2108,44 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     pinta(); $("lbxc").focus();
   }
   var APP = window.NCApp && typeof window.NCApp.descargar === "function";
+  // 29-11-2026 (Nelson): además de tus ♥ elegidas, «💙 Guardar las de Charlie» en tu galería, en calidad completa
   function barraDescarga(x) {
-    var n = ELEG.length, el = $("pfdl"); if (!el) return;
-    if (!n) { el.innerHTML = ""; return; }
-    el.innerHTML = '<div class="card2" style="margin-top:12px"><b>♥ ' + n + (n === 1 ? ' foto elegida' : ' fotos elegidas') + '</b>' +
-      '<button class="btn" id="pdl">⬇ Descargar elegidas</button>' + (APP ? '<button class="ig" id="pig">Compartir a Instagram</button>' : '') +
-      '<p class="hint" id="pdls">' + (APP ? 'Se guardan en tu galería en su tamaño y calidad original, en el álbum «NC Studio». «Compartir» las abre directo en Instagram como carrusel.' : 'Se descargan en su tamaño y calidad original, tal cual están en Drive.') + '</p></div>';
-    $("pdl").onclick = function () { descargar(x, false); };
-    if ($("pig")) $("pig").onclick = function () { descargar(x, true); };
+    var n = ELEG.length, nc = CHL.length, el = $("pfdl"); if (!el) return;
+    if (!n && !nc) { el.innerHTML = ""; return; }
+    var nota = APP ? 'Se guardan en tu galería en su tamaño y calidad original, en el álbum «NC Studio». «Compartir» las abre directo en Instagram como carrusel.'
+      : NCGuardar_ios() ? 'En calidad original: al final toca «Guardar imágenes» y quedan en tu app Fotos.' : 'Se descargan en su tamaño y calidad original, tal cual están en Drive.';
+    el.innerHTML = '<div class="card2" style="margin-top:12px">' +
+      (n ? '<b>♥ ' + n + (n === 1 ? ' foto elegida' : ' fotos elegidas') + '</b><button class="btn" id="pdl">⬇ Guardar elegidas en mi galería</button>' + (APP ? '<button class="ig" id="pig">Compartir a Instagram</button>' : '') : '') +
+      (nc ? '<b style="margin-top:' + (n ? 8 : 0) + 'px">💙 ' + nc + (nc === 1 ? ' le gustó a Charlie' : ' le gustaron a Charlie') + '</b><button class="btn" id="pdlc" style="background:#2c6fb7;color:#fff">⬇ Guardar las de Charlie en mi galería</button>' + (APP ? '<button class="ig" id="pigc">Compartir las de Charlie a Instagram</button>' : '') : '') +
+      '<p class="hint" id="pdls">' + nota + '</p></div>';
+    if ($("pdl")) $("pdl").onclick = function () { descargar(x, false, ELEG); };
+    if ($("pig")) $("pig").onclick = function () { descargar(x, true, ELEG); };
+    if ($("pdlc")) $("pdlc").onclick = function () { descargar(x, false, CHL); };
+    if ($("pigc")) $("pigc").onclick = function () { descargar(x, true, CHL); };
   }
+  function NCGuardar_ios() { return !!(window.NCGuardar && window.NCGuardar.ios); }
+  function botonesDl(on) { ["pdl", "pig", "pdlc", "pigc"].forEach(function (k) { if ($(k)) $(k).disabled = !on; }); }
   window.ncProgreso = function (hechas, total, msg) {
     var s = $("pdls"); if (s) s.innerHTML = msg ? esc(msg) : '<span class="spin"></span>Descargando ' + hechas + ' de ' + total + '…';
-    if (hechas >= total && $("pdl")) { $("pdl").disabled = false; if ($("pig")) $("pig").disabled = false; }
+    if (hechas >= total) botonesDl(true);
   };
-  function descargar(x, compartir) {
-    var ids = ELEG.slice(); if (!ids.length) return;
-    $("pdl").disabled = true; if ($("pig")) $("pig").disabled = true;
+  function descargar(x, compartir, lista) {
+    var ids = (lista || ELEG).slice(); if (!ids.length) return;
+    botonesDl(false);
     window.ncProgreso(0, ids.length);
     if (APP) { window.NCApp.descargar(JSON.stringify({ base: SCRIPT, pin: PIN, id: x.id, fotos: ids, compartir: !!compartir })); return; }
-    var i = 0;
+    var i = 0, files = [];
     (function sig() {
-      if (i >= ids.length) { window.ncProgreso(ids.length, ids.length, "✓ Listo: " + ids.length + " fotos descargadas."); return; }
+      if (i >= ids.length) {
+        window.ncProgreso(ids.length, ids.length, "✓ Listas " + files.length + " fotos en calidad completa.");
+        if (window.NCGuardar && files.length) window.NCGuardar.archivos(files, { titulo: "Fotos de " + x.cliente });
+        return;
+      }
       call({ action: "pub_foto", pin: PIN, id: x.id, f: ids[i] }).then(function (r) {
         if (r.ok) {
           var bin = atob(r.b64), u = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
-          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: r.mime })); a.download = r.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+          if (window.NCGuardar && window.File) files.push(new File([u], r.name, { type: r.mime }));
+          else { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: r.mime })); a.download = r.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
         }
         i++; window.ncProgreso(i, ids.length); sig();
       }).catch(function () { window.ncProgreso(ids.length, ids.length, "No pudimos descargar todas. Revisa tu internet e inténtalo otra vez."); });
@@ -2341,7 +2381,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   }
   /* ===================== ENVIAR: contrato, pruebas, fotos finales, mensajes y experiencias ===================== */
   var EV2 = "";
-  var ENV_OP = [["contrato", "📄", "Contrato", "Genera el PDF y mándalo para firmar"], ["gustos", "📝", "Conocer al cliente", "Formulario de gustos y sus 3 ideas en PDF"], ["meet", "💻", "Reunión creativa", "Link de Meet y la cita en tu calendario"], ["mood", "🎨", "Moodboard", "Mandarle el moodboard de su sesión"], ["pru", "📷", "Fotos de prueba", "La galería para que elija sus favoritas"], ["fin", "🎁", "Fotos finales", "La galería final ya editada"], ["guia", "📚", "Guía para brillar", "Los 7 PDF para prepararse antes de su sesión"], ["msg", "💬", "Mensajes", "Recordatorios, saldos, gracias y más"], ["exp", "✨", "Experiencias", "Enviarle a alguien una experiencia"]];
+  var ENV_OP = [["contrato", "📄", "Contrato", "Te pregunto paso a paso (sesión, evento o cobertura) y lo genera"], ["gustos", "📝", "Conocer al cliente", "Formulario de gustos y sus 3 ideas en PDF"], ["meet", "💻", "Reunión creativa", "Link de Meet y la cita en tu calendario"], ["mood", "🎨", "Moodboard", "Mandarle el moodboard de su sesión"], ["pru", "📷", "Fotos de prueba", "La galería para que elija sus favoritas"], ["fin", "🎁", "Fotos finales", "La galería final ya editada"], ["guia", "📚", "Guía para brillar", "Los 7 PDF para prepararse antes de su sesión"], ["msg", "💬", "Mensajes", "Recordatorios, saldos, gracias y más"], ["exp", "✨", "Experiencias", "Enviarle a alguien una experiencia"]];
   function segEnv(act) { return act ? '<button class="back" data-ev="">‹ Atrás</button>' : ""; }
   function menuEnv() {
     app.innerHTML = '<section style="gap:6px"><h2>Enviar</h2><p class="hint">¿Qué quieres mandar? Todo sale por WhatsApp, Instagram o correo.</p></section><div class="fes">' +
@@ -2366,9 +2406,9 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       return;
     }
     if (EV2 === "contrato") {
-      app.innerHTML = segEnv("contrato") + '<section><h2>Contrato en PDF</h2><p class="hint">¿Para quién es el contrato?</p><div class="acts"><button class="act" id="ecx">👤 Cliente existente</button><button class="act" id="ecn">➕ Cliente nuevo</button></div></section><div id="ebox"></div>';
+      app.innerHTML = segEnv("contrato") + '<section><h2>Contrato en PDF</h2><p class="hint">¿Para quién es el contrato? Si es alguien nuevo, te pregunto paso a paso: paquete (sesión, evento o cobertura), fecha y lugar, sus datos y el pago; al final el contrato sale solo.</p><div class="acts"><button class="act" id="ecx">👤 Cliente existente</button><button class="act" id="ecn">➕ Cliente nuevo</button></div></section><div id="ebox"></div>';
       bindEnv();
-      $("ecn").onclick = function () { NUEVO_CONTRATO = true; form(); };
+      $("ecn").onclick = function () { NUEVO_CONTRATO = true; formRapido({}); };   // 29-11: paso a paso (sesión, evento o cobertura)
       $("ecx").onclick = function () { pickRes("ebox", function (x) { return x.estado !== "No disponible"; }, contratoDe); };
       return;
     }
@@ -2559,8 +2599,9 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     call({ action: "clientes", pin: PIN }).then(function (r) { LIST = r.list || []; YAPPY = r.yappy || YAPPY; pinta(); }).catch(function () { box.innerHTML = '<div class="msg">No pudimos conectar.</div>'; });
   }
   var NUEVO_CONTRATO = false;
-  function contratoDe(x) {
+  function contratoDe(x, auto) {
     tab("E"); EV2 = "contrato";
+    if (auto) setTimeout(function () { if ($("cpdf")) $("cpdf").click(); }, 0);   // 29-11: recién agendado → el contrato sale solo
     app.innerHTML = '<button class="back" id="ebk">‹ Elegir otro cliente</button><section><h2>Contrato de ' + esc(x.name) + '</h2><p class="hint">' + esc(x.id + " · " + x.service + " · " + x.fecha + " · total " + x.total) + (x.firmado ? '<br><b class="pos">✓ Ya firmó su contrato.</b>' : '') + '</p>' +
       '<div class="acts"><button class="act" id="cpdf">📄 Generar el PDF</button><button class="act" id="cmail">✉️ Enviárselo por correo</button></div><div id="cres"></div></section>';
     bindEnv(); $("ebk").onclick = function () { enviar("contrato"); };
