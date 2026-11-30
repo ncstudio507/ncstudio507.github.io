@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Doblaje · NC Studio</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@600;800&display=swap">
+<style>
+/* Estudio de doblaje (30-11-2026): Nelson ve al personaje mover la boca, lee la frase que se ilumina palabra a palabra
+   y graba su voz encima. Los clips y las frases NO están en esta página: se piden con el PIN al Apps Script
+   (dob_datos / dob_clip, carpeta privada «NC Studio · Doblajes»). La voz se envía con voz_subir, como en guion.html. */
+:root { --bg:#161413; --panel:#221f1d; --fg:#fbf7f2; --dim:#8d847c; --nar:#F99824; --rojo:#e5484d; --verde:#3fae5a;
+  --display:"Bebas Neue",Impact,"Arial Narrow",sans-serif; --text:"Montserrat","Segoe UI",Arial,sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html,body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--fg); font-family:var(--text); overflow:hidden; padding:env(safe-area-inset-top,0px) 0 0; }
+.app { height:100%; display:flex; flex-direction:column; }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:3px solid var(--nar); }
+header h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--display); font-weight:400; font-size:24px; letter-spacing:.04em; margin:0; line-height:1; }
+header h1 b { color:var(--nar); font-weight:400; }
+.estado { font-family:var(--display); font-size:22px; letter-spacing:.06em; white-space:nowrap; }
+#rec { display:none; color:var(--rojo); }
+#rec.si { display:inline; }
+#rec::before { content:"● "; animation:late 1s infinite; }
+@keyframes late { 50% { opacity:.2; } }
+.frases { display:flex; gap:8px; overflow-x:auto; padding:10px 16px; scrollbar-width:none; }
+.frases::-webkit-scrollbar { display:none; }
+.chip { flex:none; background:#35302c; color:var(--fg); border-radius:999px; padding:8px 14px; font:800 13px var(--text); border:2px solid transparent; }
+.chip.activa { border-color:var(--nar); }
+.chip.lista { background:#1f3a26; }
+.chip.lista::after { content:" ✓"; color:var(--verde); }
+.escena { position:relative; flex:1; min-height:0; display:flex; justify-content:center; background:#000; }
+video { height:100%; max-width:100%; aspect-ratio:9/16; object-fit:cover; background:#000; }
+#cuenta { position:absolute; inset:0; display:grid; place-items:center; background:rgba(22,20,19,.55); font-family:var(--display); font-size:34vh; color:var(--nar); line-height:1; }
+#cargando { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--display); font-size:26px; letter-spacing:.06em; color:var(--dim); }
+.letra { background:var(--panel); padding:12px 16px 6px; min-height:132px; }
+.quien { font-family:var(--display); font-size:20px; color:var(--nar); letter-spacing:.08em; }
+.texto { font-size:30px; font-weight:800; line-height:1.3; margin:2px 0 0; }
+.texto span { color:var(--dim); transition:color .08s; }
+.texto span.dicha { color:var(--fg); }
+.texto span.ahora { color:var(--nar); }
+.mando { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; background:var(--panel); padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px)); border-top:1px solid #332e2a; }
+button { font:inherit; cursor:pointer; border:0; }
+#grabar { width:82px; height:82px; border-radius:50%; background:var(--rojo); color:#fff; font-family:var(--display); font-size:20px; letter-spacing:.04em; line-height:1; }
+#grabar:disabled { opacity:.45; }
+.lado { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.chico { background:#35302c; color:var(--fg); border-radius:12px; padding:10px; font-weight:800; font-size:13px; }
+.chico:disabled { opacity:.4; }
+.chico.on { background:#4a3b22; color:var(--nar); }
+.ayuda { font-size:12.5px; color:var(--dim); line-height:1.4; margin:0; grid-column:1 / -1; }
+.ayuda b { color:var(--fg); }
+button:focus-visible { outline:3px solid var(--fg); outline-offset:3px; }
+.hoja { position:fixed; inset:0; background:rgba(22,20,19,.97); display:flex; flex-direction:column; justify-content:center; gap:14px; padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px)); z-index:5; }
+.hoja h2 { font-family:var(--display); font-weight:400; font-size:44px; margin:0; color:var(--nar); letter-spacing:.03em; }
+.hoja p { margin:0; font-size:17px; line-height:1.45; }
+.grande { width:100%; padding:17px; border-radius:16px; font-weight:800; font-size:18px; background:var(--nar); color:#1a1209; }
+.grande.sec { background:#35302c; color:var(--fg); }
+.grande:disabled { opacity:.5; }
+.hoja input { width:100%; padding:14px; border-radius:12px; border:2px solid #3d3733; background:#151312; color:var(--fg); font:800 22px var(--text); letter-spacing:.2em; text-align:center; }
+.msj { min-height:1.4em; font-weight:700; }
+.msj.ok { color:var(--verde); } .msj.mal { color:var(--rojo); }
+a.guardar { color:var(--nar); font-weight:800; text-align:center; }
+@media (prefers-reduced-motion:reduce) { #rec::before { animation:none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="titulo">Doblaje <b>NC</b></h1>
+    <div class="estado"><span id="rec">REC</span></div>
+  </header>
+  <div class="frases" id="frases" role="tablist" aria-label="Frases"></div>
+  <div class="escena">
+    <video id="video" playsinline preload="auto"></video>
+    <div id="cargando">Cargando…</div>
+    <div id="cuenta" hidden>3</div>
+  </div>
+  <div class="letra">
+    <div class="quien" id="quien"></div>
+    <p class="texto" id="texto"></p>
+  </div>
+  <div class="mando">
+    <button id="grabar" disabled aria-label="Grabar esta frase">● GRABAR</button>
+    <div class="lado">
+      <button class="chico" id="ver" disabled>▶ Ensayar</button>
+      <button class="chico on" id="guia" aria-pressed="true">🔉 Voz guía: sí</button>
+      <button class="chico" id="ant">◀ Frase</button>
+      <button class="chico" id="sig">Frase ▶</button>
+    </div>
+    <p class="ayuda"><b>Usa audífonos</b> para que la voz guía no se grabe. Toca <b>▶ Ensayar</b> para practicar y <b>● GRABAR</b>: cuenta 3-2-1 y graba mientras el personaje habla. Se detiene sola.</p>
+  </div>
+</div>
+
+<!-- PIN (solo la primera vez) -->
+<div class="hoja" id="hojaPin" hidden>
+  <h2>Estudio de doblaje</h2>
+  <p>Escribe el PIN de tu panel para ver los clips (solo la primera vez):</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN del panel">
+  <button class="grande" id="entrar">Entrar</button>
+  <p class="msj" id="msjPin" role="status"></p>
+</div>
+
+<!-- Después de grabar -->
+<div class="hoja" id="hoja" hidden>
+  <h2>¿Cómo quedó?</h2>
+  <p>Mírala con tu voz. Si te gusta, envíamela; si no, grábala otra vez.</p>
+  <button class="grande sec" id="oirla">▶ Ver con mi voz</button>
+  <button class="grande" id="enviar">📤 Enviar a Claude (Drive)</button>
+  <p class="msj" id="msj" role="status"></p>
+  <a class="guardar" id="guardar" hidden>⬇ Guardar en el celular</a>
+  <button class="grande sec" id="otra">↺ Grabar otra vez</button>
+  <button class="grande sec" id="siguiente">Siguiente frase ▶</button>
+</div>
+
+<script src="nc-config.js"></script>
+<script>
+(function () {
+  var clave = new URLSearchParams(location.search).get('d') || '';
+  var URLAS = (window.NC_CONFIG || {}).url;
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video'), grabar = $('grabar'), ver = $('ver'), guia = $('guia'), cuenta = $('cuenta'), cargando = $('cargando');
+  var D = null, actual = 0, clips = {}, conGuia = true, ocupado = false;
+  var flujo = null, grabador = null, trozos = [], tipo = '', vozBlob = null, vozAudio = new Audio(), raf = 0;
+
+  function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function guardarLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pedir(cuerpo) {
+    return fetch(URLAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw r; return r; });
+  }
+  function listas() { try { return JSON.parse(leerLS('dob-' + clave) || '{}'); } catch (e) { return {}; } }
+
+  // ---------- entrar ----------
+  function entrar(pin) {
+    cargando.textContent = 'Cargando…';
+    return pedir({ action: 'dob_datos', pin: pin, clave: clave }).then(function (r) {
+      guardarLS('ncPin', pin); $('hojaPin').hidden = true; D = r.datos;
+      $('titulo').innerHTML = 'Doblaje · <b>' + esc(D.titulo) + '</b>'; document.title = 'Doblaje · ' + D.titulo;
+      chips(); elegir(0);
+    });
+  }
+  function pedirPin(t) { $('hojaPin').hidden = false; $('msjPin').textContent = t || ''; $('msjPin').className = 'msj' + (t ? ' mal' : ''); }
+  $('entrar').onclick = function () {
+    var p = $('pin').value.trim(); if (!p) return pedirPin('Escribe el PIN.');
+    $('msjPin').textContent = 'Entrando…'; $('msjPin').className = 'msj';
+    entrar(p).catch(function (e) { pedirPin((e && e.title) || 'Sin conexión. Prueba otra vez.'); });
+  };
+  if (!clave || !URLAS || URLAS === 'sim') { cargando.textContent = 'Falta el doblaje en el enlace.'; }
+  else if (leerLS('ncPin')) entrar(leerLS('ncPin')).catch(function (e) { pedirPin(e && e.title === 'PIN incorrecto' ? 'El PIN cambió: escríbelo otra vez.' : ((e && e.title) || 'Sin conexión.')); });
+  else pedirPin();
+
+  // ---------- frases ----------
+  function chips() {
+    var ok = listas();
+    $('frases').innerHTML = D.frases.map(function (f, i) {
+      return '<button class="chip' + (i === actual ? ' activa' : '') + (ok[f.n] ? ' lista' : '') + '" role="tab" data-i="' + i + '">' +
+        f.n + ' · ' + esc(f.quien.split(' ')[0]) + '</button>';
+    }).join('');
+    [].forEach.call($('frases').children, function (b) { b.onclick = function () { if (!ocupado) elegir(+b.getAttribute('data-i')); }; });
+  }
+  function elegir(i) {
+    actual = Math.max(0, Math.min(D.frases.length - 1, i)); var f = D.frases[actual];
+    chips(); $('quien').textContent = f.quien;
+    $('texto').innerHTML = f.palabras.map(function (p) { return '<span>' + esc(p[1]) + '</span>'; }).join(' ');
+    grabar.disabled = ver.disabled = true; cargando.hidden = false; cargando.textContent = 'Cargando la frase ' + f.n + '…';
+    video.removeAttribute('src'); video.load();
+    var cargar = clips[f.n] ? Promise.resolve(clips[f.n]) : pedir({ action: 'dob_clip', pin: leerLS('ncPin'), clave: clave, n: f.n }).then(function (r) {
+      var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+      return (clips[f.n] = URL.createObjectURL(new Blob([arr], { type: r.tipo })));
+    });
+    cargar.then(function (u) {
+      if (D.frases[actual] !== f) return;
+      video.src = u; video.currentTime = 0; cargando.hidden = true; grabar.disabled = ver.disabled = false; pintar();
+    }, function (e) { cargando.textContent = 'No pude cargar el clip: ' + ((e && e.title) || 'sin conexión'); });
+  }
+  $('ant').onclick = function () { if (!ocupado) elegir(actual - 1); };
+  $('sig').onclick = function () { if (!ocupado) elegir(actual + 1); };
+  guia.onclick = function () {
+    conGuia = !conGuia; guia.classList.toggle('on', conGuia); guia.setAttribute('aria-pressed', conGuia);
+    guia.textContent = conGuia ? '🔉 Voz guía: sí' : '🔇 Voz guía: no';
+  };
+
+  // ---------- karaoke ----------
+  function pintar() {
+    var f = D.frases[actual], t = video.currentTime, sp = $('texto').children, cual = -1;
+    f.palabras.forEach(function (p, i) { if (t >= p[0] - 0.05) cual = i; });
+    for (var i = 0; i < sp.length; i++) { sp[i].className = i < cual ? 'dicha' : i === cual ? 'ahora' : ''; }
+  }
+  function bucle() { pintar(); if (!video.paused && !video.ended) raf = requestAnimationFrame(bucle); }
+  video.addEventListener('play', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(bucle); });
+
+  function desbloquear() {   // iPhone: el primer play() tiene que salir del toque
+    video.muted = true; var p = video.play(); if (p && p.then) p.then(function () { video.pause(); video.currentTime = 0; }, function () {});
+  }
+  function reproducir(volumen) {
+    video.pause(); video.currentTime = 0; video.muted = volumen === 0; video.volume = volumen || 0;
+    return video.play();
+  }
+  ver.onclick = function () { if (ocupado) return; reproducir(conGuia ? 1 : 0); };
+
+  // ---------- grabar ----------
+  function elegirTipo() {
+    var t = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < t.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[i])) return t[i];
+    return '';
+  }
+  function microfono() {
+    if (flujo) return Promise.resolve(flujo);
+    if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(new Error('Este navegador no deja grabar. Ábrelo en Chrome.'));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 } })
+      .then(function (s) { return (flujo = s); });
+  }
+  grabar.onclick = function () {
+    if (ocupado) return;
+    ocupado = true; grabar.disabled = ver.disabled = true; desbloquear();
+    microfono().then(function (s) {
+      trozos = []; tipo = elegirTipo();
+      grabador = tipo ? new MediaRecorder(s, { mimeType: tipo, audioBitsPerSecond: 128000 }) : new MediaRecorder(s);
+      tipo = grabador.mimeType || tipo || 'audio/webm';
+      grabador.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
+      grabador.onstop = terminado;
+      cuenta.hidden = false; var n = 3; cuenta.textContent = n;
+      var t = setInterval(function () {
+        n--; if (n > 0) { cuenta.textContent = n; return; }
+        clearInterval(t); cuenta.hidden = true;
+        grabador.start(); $('rec').classList.add('si');
+        reproducir(conGuia ? 0.15 : 0);   // voz original bajita de guía
+        video.onended = function () { video.onended = null; setTimeout(function () { if (grabador.state !== 'inactive') grabador.stop(); }, 300); };
+      }, 1000);
+    }, function (e) {
+      ocupado = false; grabar.disabled = ver.disabled = false;
+      alert('No pude usar el micrófono: ' + (e && e.name === 'NotAllowedError' ? 'toca el candado de arriba y permite el micrófono.' : (e.message || e)));
+    });
+  };
+  function terminado() {
+    $('rec').classList.remove('si'); vozBlob = new Blob(trozos, { type: tipo });
+    var u = URL.createObjectURL(vozBlob); vozAudio.src = u;
+    var f = D.frases[actual];
+    $('guardar').href = u; $('guardar').download = 'doblaje-' + clave + '-' + f.n + (/mp4/.test(tipo) ? '.m4a' : '.webm');
+    $('msj').textContent = ''; $('msj').className = 'msj'; $('enviar').disabled = false; $('guardar').hidden = true;
+    $('siguiente').hidden = actual >= D.frases.length - 1; $('hoja').hidden = false;
+  }
+  $('oirla').onclick = function () { vozAudio.currentTime = 0; reproducir(0); vozAudio.play(); };
+  $('otra').onclick = function () { vozAudio.pause(); $('hoja').hidden = true; ocupado = false; grabar.disabled = ver.disabled = false; video.pause(); video.currentTime = 0; pintar(); };
+  $('siguiente').onclick = function () { $('otra').onclick(); elegir(actual + 1); };
+  $('enviar').onclick = function () {
+    var f = D.frases[actual], pin = leerLS('ncPin');
+    $('enviar').disabled = true; $('msj').textContent = 'Enviando… (' + Math.round(vozBlob.size / 1024) + ' KB)'; $('msj').className = 'msj';
+    var fr = new FileReader();
+    fr.onload = function () {
+      pedir({ action: 'voz_subir', pin: pin, audio: String(fr.result).split(',')[1], tipo: tipo,
+        guion: 'Doblaje ' + clave + ' F' + f.n + ' ' + f.quien.split(' ')[0], seg: Math.round(f.dur) })
+        .then(function () {
+          var ok = listas(); ok[f.n] = 1; guardarLS('dob-' + clave, JSON.stringify(ok)); chips();
+          $('msj').textContent = '✅ ¡Listo! La frase ' + f.n + ' ya me llegó.'; $('msj').className = 'msj ok';
+        })
+        .catch(function (e) {
+          $('enviar').disabled = false; $('guardar').hidden = false;
+          $('msj').textContent = '⚠️ No se pudo enviar: ' + ((e && e.title) || 'sin conexión') + '. Prueba otra vez o guárdala en el celular.'; $('msj').className = 'msj mal';
+        });
+    };
+    fr.readAsDataURL(vozBlob);
+  };
+  function luz() { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') luz(); });
+  grabar.addEventListener('click', luz); ver.addEventListener('click', luz);
+})();
+</script>
+</body>
+</html>
