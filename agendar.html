@@ -140,7 +140,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
 <script src="nc-carga.js?v=20261124"></script>
-<script src="nc-guardar.js?v=20261129"></script><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
+<script src="nc-guardar.js?v=20261129b"></script><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
 
 </head>
 <body class="nc-principal">
@@ -1824,6 +1824,14 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       pintaProd(x);
     }).catch(function () { alert("No pudimos conectar."); pintaProd(x); });
   }
+  // 29-11-2026 (Nelson: «no sé qué hacer después de la idea»): qué haces tú, paso a paso, y en qué te ayudo
+  function pasosHtml(z) {
+    var pasos = (z && z.pasos) || [], ay = z && z.teAyudo;
+    if (!pasos.length && !ay) return "";
+    return (pasos.length ? '<div class="pzt" style="background:#fff7ec;border-left:4px solid #F99824;padding:8px 10px;border-radius:8px"><b>👣 Qué haces tú</b><ol style="margin:6px 0 0;padding-left:20px;line-height:1.55">' +
+        pasos.map(function (s) { return '<li>' + esc(String(s).replace(/^\s*\d+[.)-]\s*/, "")) + '</li>'; }).join("") + '</ol></div>' : '') +
+      (ay ? '<div class="pzt" style="background:#eef4fb;border-left:4px solid #2c6fb7;padding:8px 10px;border-radius:8px"><b>🤝 En qué te ayudo</b><br>' + esc(ay) + '</div>' : '');
+  }
   function prodEstado(p) {
     if (!p || (!p.preguntada && !p.historia && !p.piezas)) return "";
     if (p.estado === "escribiendo") return "✍️ Claude escribiendo";
@@ -1852,7 +1860,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       html += '<details class="pz"' + (ABIERTA[x.id + k] ? ' open' : '') + ' data-pk="' + k + '"><summary><b>' + (n + 1) + ' · ' + PZ[k] + '</b> ' + (z.pilar ? '<span class="pzp">' + esc(z.pilar) + '</span> ' : '') +
         '<small class="hint">' + (z.pedirOtra ? (typeof z.pedirOtra === "string" ? "✍️ ajustando con tu comentario" : "✍️ otra idea en camino") : eleg ? "✓ caption elegido" : "elige caption") + '</small>' + (z.titulo ? '<div style="margin-top:4px">' + esc(z.titulo) + '</div>' : '') + '</summary>' +
         (z.gancho ? '<div class="pzt"><b>Gancho:</b> ' + esc(z.gancho) + '</div>' : '') +
-        '<div class="pzt"><b>Idea:</b> ' + esc(z.idea) + '</div>' +
+        '<div class="pzt"><b>Idea:</b> ' + esc(z.idea) + '</div>' + pasosHtml(z) +
         (z.fomo ? '<div class="pzt"><b>FOMO:</b> ' + esc(z.fomo) + '</div>' : '') +
         (k === "reel" && z.storyboard ? '<a class="btn2" href="' + esc(z.storyboard) + '" target="_blank" rel="noopener" style="text-decoration:none;justify-self:start">Ver storyboard ↗</a>' : '') +
         (z.pedirOtra ? '<p class="hint" style="margin:0">' + (typeof z.pedirOtra === "string" ? '✍️ Ajustándola con tu comentario («' + esc(z.pedirOtra) + '»): llega en unos minutos.' : '✍️ Pediste otra idea: llega en unos minutos.') + '</p>' : '') +
@@ -1863,7 +1871,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         (z.comentario ? '<div class="pzt" style="opacity:.8"><b>💬 La ajusté con tu comentario:</b> «' + esc(z.comentario) + '»</div>' : '') + '</details>';
     });
     if (P.historias && (P.historias.lista || []).length) {
-      html += '<details class="pz"' + (ABIERTA[x.id + "historias"] ? ' open' : '') + ' data-pk="historias"><summary><b>' + (Object.keys(PZ).length + 1) + ' · Historias con fotos</b> <small class="hint">' + P.historias.lista.length + ' historias' + (P.historias.pedirOtra ? " · ✍️ otras en camino" : "") + '</small>' + (P.historias.titulo ? '<div style="margin-top:4px">' + esc(P.historias.titulo) + '</div>' : '') + '</summary>' + (P.historias.idea ? '<div class="pzt">' + esc(P.historias.idea) + '</div>' : '') +
+      html += '<details class="pz"' + (ABIERTA[x.id + "historias"] ? ' open' : '') + ' data-pk="historias"><summary><b>' + (Object.keys(PZ).length + 1) + ' · Historias con fotos</b> <small class="hint">' + P.historias.lista.length + ' historias' + (P.historias.pedirOtra ? " · ✍️ otras en camino" : "") + '</small>' + (P.historias.titulo ? '<div style="margin-top:4px">' + esc(P.historias.titulo) + '</div>' : '') + '</summary>' + (P.historias.idea ? '<div class="pzt">' + esc(P.historias.idea) + '</div>' : '') + pasosHtml(P.historias) +
         P.historias.lista.map(function (s, i) {
           return '<div class="pzc"><div class="pzt"><b>Historia ' + (i + 1) + (s.pilar ? ' · ' + esc(s.pilar) : '') + '</b>\n📷 ' + esc(s.foto || "") + '\n💬 «' + esc(s.texto || "") + '»' + (s.sticker ? '\n🔘 ' + esc(s.sticker) : '') + (s.fomo ? '\n⏳ ' + esc(s.fomo) : '') + '</div></div>';
         }).join("") + (P.historias.pedirOtra ? '<p class="hint" style="margin:0">✍️ Pediste otras: llegan en unos minutos.</p>' : '') +
@@ -2141,22 +2149,15 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     botonesDl(false);
     window.ncProgreso(0, ids.length);
     if (APP) { window.NCApp.descargar(JSON.stringify({ base: SCRIPT, pin: PIN, id: x.id, fotos: ids, compartir: !!compartir })); return; }
-    var i = 0, files = [];
-    (function sig() {
-      if (i >= ids.length) {
-        window.ncProgreso(ids.length, ids.length, "✓ Listas " + files.length + " fotos en calidad completa.");
-        if (window.NCGuardar && files.length) window.NCGuardar.archivos(files, { titulo: "Fotos de " + x.cliente });
-        return;
-      }
-      call({ action: "pub_foto", pin: PIN, id: x.id, f: ids[i] }).then(function (r) {
-        if (r.ok) {
-          var bin = atob(r.b64), u = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
-          if (window.NCGuardar && window.File) files.push(new File([u], r.name, { type: r.mime }));
-          else { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: r.mime })); a.download = r.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-        }
-        i++; window.ncProgreso(i, ids.length); sig();
-      }).catch(function () { window.ncProgreso(ids.length, ids.length, "No pudimos descargar todas. Revisa tu internet e inténtalo otra vez."); });
-    })();
+    // 29-11-2026 (Nelson): la misma ventanita que corredores y sesiones: «3 de 10», y si se traba, «Seguir con las que faltan»
+    window.ncProgreso(ids.length, ids.length, "Se guardan en calidad completa: mira la ventanita.");
+    window.NCGuardar.con(ids.map(function (f) { return { id: f, nombre: f }; }), function (it) {
+      return call({ action: "pub_foto", pin: PIN, id: x.id, f: it.id }).then(function (r) {
+        if (!r.ok) throw new Error(r.title || "foto");
+        var bin = atob(r.b64), u = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+        return new File([u], r.name, { type: r.mime });
+      });
+    }, { titulo: "Fotos de " + x.cliente, clave: "pub:" + x.id + ":" + (lista === CHL ? "charlie" : "elegidas") });
   }
 
 

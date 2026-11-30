@@ -64,7 +64,7 @@
 </div>
 <div class="modal" id="modal" hidden><div class="caja" id="caja"></div></div>
 
-<script src="nc-guardar.js?v=20261125"></script>
+<script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js"></script>
@@ -235,7 +235,7 @@
     function paraGuardar(f) { return { nombre: f.nombre || String(f.src).split('/').pop(), url: f.bajar || f.src }; }
     function avisarDescarga(n) { var p = function () { return A.gal('avisarDescarga', ['sesion', S.id, n]); }; (window.NC_CARGA && NC_CARGA.silencio ? NC_CARGA.silencio(p) : p()).catch(function () {}); }
     function guardarFotos(l) {
-      NCGuardar.fotos(l.map(paraGuardar), { titulo: S.sesion + ' · NC Studio', listo: function () {
+      NCGuardar.fotos(l.map(paraGuardar), { titulo: S.sesion + ' · NC Studio', clave: 'sesion:' + S.id, listo: function () {
         if (NCGuardar.marcar('sesion:' + S.id, l.map(function (f) { return f.nombre; }), fotos.length) || l.length === fotos.length) avisarDescarga(fotos.length);
       } });
     }

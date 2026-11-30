@@ -55,7 +55,7 @@
   <div class="pie"><button class="btn sec" id="gAnt" aria-label="Anterior">‹</button><button class="btn" id="gBajar">📲 Guardar</button><button class="btn sec" id="gSig" aria-label="Siguiente">›</button></div>
 </div>
 <div class="modal" id="modal" hidden><div class="caja" id="caja"></div></div>
-<script src="nc-guardar.js?v=20261125"></script>
+<script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js"></script>
@@ -114,7 +114,7 @@
   function guardarFotos(p, l) {
     var total = editadas(p).length;
     Promise.all(l.map(function (x) { return conPatrocinio(x).then(function (u) { return { nombre: x.nombre, url: u }; }); })).then(function (lista) {
-      NCGuardar.fotos(lista, { titulo: p.eventoNombre + ' · NC Studio', listo: function () {
+      NCGuardar.fotos(lista, { titulo: p.eventoNombre + ' · NC Studio', clave: 'carrera:' + p.ticket, listo: function () {
         if (NCGuardar.marcar('carrera:' + p.ticket, l.map(function (x) { return x.nombre; }), total) || l.length === total) avisarDescarga(p, total);
       } });
     });
