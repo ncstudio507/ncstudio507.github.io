@@ -1850,25 +1850,31 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       var z = P[k]; if (!z || !z.idea) return;
       var eleg = z.elegido !== null && z.elegido !== undefined;
       html += '<details class="pz"' + (ABIERTA[x.id + k] ? ' open' : '') + ' data-pk="' + k + '"><summary><b>' + (n + 1) + ' · ' + PZ[k] + '</b> ' + (z.pilar ? '<span class="pzp">' + esc(z.pilar) + '</span> ' : '') +
-        '<small class="hint">' + (z.pedirOtra ? "✍️ otra idea en camino" : eleg ? "✓ caption elegido" : "elige caption") + '</small>' + (z.titulo ? '<div style="margin-top:4px">' + esc(z.titulo) + '</div>' : '') + '</summary>' +
+        '<small class="hint">' + (z.pedirOtra ? (typeof z.pedirOtra === "string" ? "✍️ ajustando con tu comentario" : "✍️ otra idea en camino") : eleg ? "✓ caption elegido" : "elige caption") + '</small>' + (z.titulo ? '<div style="margin-top:4px">' + esc(z.titulo) + '</div>' : '') + '</summary>' +
         (z.gancho ? '<div class="pzt"><b>Gancho:</b> ' + esc(z.gancho) + '</div>' : '') +
         '<div class="pzt"><b>Idea:</b> ' + esc(z.idea) + '</div>' +
         (z.fomo ? '<div class="pzt"><b>FOMO:</b> ' + esc(z.fomo) + '</div>' : '') +
         (k === "reel" && z.storyboard ? '<a class="btn2" href="' + esc(z.storyboard) + '" target="_blank" rel="noopener" style="text-decoration:none;justify-self:start">Ver storyboard ↗</a>' : '') +
-        (z.pedirOtra ? '<p class="hint" style="margin:0">✍️ Pediste otra idea: llega en unos minutos.</p>' : '') +
+        (z.pedirOtra ? '<p class="hint" style="margin:0">' + (typeof z.pedirOtra === "string" ? '✍️ Ajustándola con tu comentario («' + esc(z.pedirOtra) + '»): llega en unos minutos.' : '✍️ Pediste otra idea: llega en unos minutos.') + '</p>' : '') +
         (z.captions || []).map(function (c, i) {
           var on = z.elegido === i;
           return '<div class="pzc' + (on ? ' on' : '') + '"><div class="pzt">' + esc(c) + '</div><div class="row"><button class="btn2" data-pel="' + k + ':' + i + '">' + (on ? "✓ Elegido" : "Elegir este") + '</button><button class="btn2" data-pcp="' + k + ':' + i + '">Copiar</button></div></div>';
         }).join("") +
-        '<div class="row"><button class="btn2" data-potra="' + k + '">Otra idea</button></div></details>';
+        (z.comentario ? '<div class="pzt" style="opacity:.8"><b>💬 La ajusté con tu comentario:</b> «' + esc(z.comentario) + '»</div>' : '') + '</details>';
     });
     if (P.historias && (P.historias.lista || []).length) {
       html += '<details class="pz"' + (ABIERTA[x.id + "historias"] ? ' open' : '') + ' data-pk="historias"><summary><b>' + (Object.keys(PZ).length + 1) + ' · Historias con fotos</b> <small class="hint">' + P.historias.lista.length + ' historias' + (P.historias.pedirOtra ? " · ✍️ otras en camino" : "") + '</small>' + (P.historias.titulo ? '<div style="margin-top:4px">' + esc(P.historias.titulo) + '</div>' : '') + '</summary>' + (P.historias.idea ? '<div class="pzt">' + esc(P.historias.idea) + '</div>' : '') +
         P.historias.lista.map(function (s, i) {
           return '<div class="pzc"><div class="pzt"><b>Historia ' + (i + 1) + (s.pilar ? ' · ' + esc(s.pilar) : '') + '</b>\n📷 ' + esc(s.foto || "") + '\n💬 «' + esc(s.texto || "") + '»' + (s.sticker ? '\n🔘 ' + esc(s.sticker) : '') + (s.fomo ? '\n⏳ ' + esc(s.fomo) : '') + '</div></div>';
         }).join("") + (P.historias.pedirOtra ? '<p class="hint" style="margin:0">✍️ Pediste otras: llegan en unos minutos.</p>' : '') +
-        '<div class="row"><button class="btn2" data-potra="historias">Otras historias</button></div></details>';
+        (P.historias.comentario ? '<div class="pzt" style="opacity:.8"><b>💬 Las ajusté con tu comentario:</b> «' + esc(P.historias.comentario) + '»</div>' : '') + '</details>';
     }
+    // 29-11-2026 (Nelson): en vez de «Otra idea», UNA cajita al final de todas las ideas para darle tu comentario a Claude
+    var hayIdeas = Object.keys(P).some(function (k) { return P[k] && (P[k].idea || (P[k].lista || []).length); });
+    if (hayIdeas) html += p.comentarioPendiente
+      ? '<div class="msg" style="padding:10px"><span class="spin"></span>Claude está ajustando las ideas con tu comentario: «' + esc(p.comentarioPendiente) + '». Te llega el aviso por WhatsApp.</div>'
+      : '<div class="card2" style="gap:6px"><b>💬 ¿Qué te parecen las ideas?</b><small class="hint">Escríbeme lo que te gusta, lo que cambiarías o lo que le falta (por ejemplo: «el gancho del reel me encanta, pero el carrusel hazlo más gracioso»). Claude ajusta las que menciones y deja igual lo demás.</small>' +
+        '<textarea id="pcomt" style="min-height:90px" placeholder="Tu comentario…"></textarea><div class="row"><button class="btn" id="pcomb">Enviar mi comentario</button><span class="err" id="pcome"></span></div></div>';
     box.innerHTML = html;
     Array.prototype.forEach.call(box.querySelectorAll("details[data-pk]"), function (d) { d.ontoggle = function () { ABIERTA[x.id + d.getAttribute("data-pk")] = d.open; }; });
     if ($("pini")) $("pini").onclick = function () { INICIADA[x.id] = 1; pintaProd(x); if ($("phist")) $("phist").focus(); };
@@ -1891,9 +1897,10 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { prompt("Copia:", t); }); else prompt("Copia:", t);
       };
     });
-    Array.prototype.forEach.call(box.querySelectorAll("[data-potra]"), function (b) {
-      b.onclick = function () { var k = b.getAttribute("data-potra"), n = prompt("¿Qué quieres distinto? (puedes dejarlo vacío)", ""); if (n === null) return; prodCall(x, "otra", { pieza: k, nota: n.trim() }); };
-    });
+    if ($("pcomb")) $("pcomb").onclick = function () {
+      var t = $("pcomt").value.trim(); if (t.length < 3) { $("pcome").textContent = "Escríbeme tu comentario."; return; }
+      this.disabled = true; this.innerHTML = '<span class="spin"></span>Enviando…'; prodCall(x, "comentario", { texto: t });
+    };
   }
   // entregables: SOLO el producto final (reel, historias graciosas, «Hola, soy… y esta es mi sesión», historias con fotos), en miniatura.
   // Las ideas, captions y storyboard viven en «En producción» (no se repiten aquí).
