@@ -47,13 +47,20 @@
   document.head.appendChild(css);
   var fondo = null;
   function caja(html) {
+    if (window.NC_CARGA && window.NC_CARGA.terminar) window.NC_CARGA.terminar();   // si estaba la camarita contando, se quita
     if (!fondo) { fondo = document.createElement('div'); fondo.className = 'ncg-fondo'; document.body.appendChild(fondo); }
     fondo.innerHTML = '<div class="ncg-caja">' + html + '</div>';
     return fondo.firstChild;
   }
   function cerrar() { if (fondo) { fondo.remove(); fondo = null; } }
-  // ventanita con «3 de 10» y la barrita
+  function finCuenta() { if (window.NC_CARGA && window.NC_CARGA.terminar) window.NC_CARGA.terminar(); }
+  // «3 de 10» con la barrita. 29-11-2026 (Nelson): si la página tiene la camarita (nc-carga.js), la cuenta sale EN la camarita
   function progreso(titulo, sub) {
+    if (window.NC_CARGA && window.NC_CARGA.progreso) {
+      cerrar();
+      var t = /^Guardando/.test(titulo) ? 'Guardando…' : 'Descargando…';
+      return function (n, total) { window.NC_CARGA.progreso(t, n, total); };
+    }
     var c = caja('<div class="ncg-ico">⬇</div><h3>' + titulo + '</h3><div class="ncg-num" id="ncgN"></div><div class="ncg-barra"><i></i></div><p style="font-size:13px">' + sub + '</p>');
     var barra = c.querySelector('i'), num = c.querySelector('#ncgN');
     return function (n, total) { barra.style.width = Math.round(100 * n / total) + '%'; num.textContent = n + ' de ' + total; };

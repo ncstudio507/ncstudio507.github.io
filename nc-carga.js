@@ -18,6 +18,7 @@
     '#ncCarga .llenar{width:190px;max-width:70vw;height:8px;border-radius:99px;background:#3D3B3E;overflow:hidden}' +
     '#ncCarga .llenar i{display:block;height:100%;width:4%;border-radius:99px;background:#F99824;transition:width 7s cubic-bezier(.15,.7,.3,1)}' +
     '#ncCarga.va .llenar i{width:92%}' +
+    '#ncCarga.fijo .llenar i{transition:width .3s}#ncCarga .cuenta{font-size:22px;font-weight:700;color:#F99824}' +
     '#ncCarga .cam{transform-origin:66px 100px;animation:ncc-salto 1.6s cubic-bezier(.3,.7,.4,1) infinite}' +
     '#ncCarga .boton{transform-origin:26px 15px;animation:ncc-boton 1.6s infinite}' +
     '#ncCarga .iris{transform-origin:76px 66px;animation:ncc-iris 1.6s infinite}' +
@@ -63,7 +64,8 @@
     return caja;
   }
   // si la página ya muestra su propia pantalla de carga (News, el álbum), no se encima otra
-  function hayPropia() { var p = document.getElementById('carga'); return p && !p.hidden; }
+  // 29-11-2026: tampoco encima de los avisos de «Guardar en mi galería» (nc-guardar.js); su cuenta sale en la camarita
+  function hayPropia() { var p = document.getElementById('carga'); return (p && !p.hidden) || !!document.querySelector('.ncg-fondo'); }
 
   function mostrar(texto) {
     if (!document.body) return;
@@ -75,7 +77,16 @@
   }
   function ocultar() {
     clearInterval(msjT); clearTimeout(temporizador); temporizador = null;
-    if (caja) caja.classList.remove('si', 'va');
+    if (caja) { caja.classList.remove('si', 'va', 'fijo'); caja.querySelector('.llenar i').style.width = ''; }
+  }
+  // 29-11-2026 (Nelson): la camarita con la cuenta real («Descargando 2 de 10») y la barra según lo que va
+  function progreso(titulo, n, total) {
+    if (!document.body) return;
+    var c = armar(); clearInterval(msjT); clearTimeout(temporizador); temporizador = null;
+    c.querySelector('b').textContent = titulo || 'Descargando…';
+    c.querySelector('small').innerHTML = '<span class="cuenta">' + n + ' de ' + total + '</span>';
+    c.classList.add('si', 'fijo'); c.classList.remove('va');
+    c.querySelector('.llenar i').style.width = Math.max(4, Math.round(100 * n / Math.max(1, total))) + '%';
   }
 
   function esServidor(u) { u = String(u && u.url || u || ''); return /script\.google(usercontent)?\.com/.test(u); }
@@ -93,6 +104,8 @@
   window.NC_CARGA = {
     mostrar: function (t) { manual = true; mostrar(t); },
     ocultar: function () { manual = false; if (!pendientes) ocultar(); },
+    progreso: function (titulo, n, total) { manual = true; progreso(titulo, n, total); },
+    terminar: function () { manual = false; ocultar(); },   // quita la cuenta aunque queden consultas por detrás
     // para consultas que corren solas por detrás (no deben tapar la pantalla)
     silencio: function (f) { callado++; try { var r = f(); return r; } finally { callado--; } }
   };
