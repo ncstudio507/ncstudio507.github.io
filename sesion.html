@@ -241,7 +241,7 @@
     }
     function bajar(f) { guardarFotos([f]); }
 
-    // ---------- visor: pruebas como carreras pero 5 s a color (cada vez); finales a color ----------
+    // ---------- visor: pruebas como carreras, 2 s a color (cada vez); finales a color ----------
     var vi = 0, reloj = null, visor = document.getElementById('visor'), marco = document.getElementById('vMarco');
     function abrir(i) {
       if (!visibles.length) return;
@@ -255,7 +255,7 @@
       document.getElementById('vNota').textContent = PRU ? (L.notas[f.nombre] ? '📝 ' + L.notas[f.nombre] : o.length ? '♡ de ' + o.join(', ') : 'Sin editar · vista previa') : 'Editada · lista para descargar';
       document.getElementById('vNotaBtn').hidden = !PRU;
       pintarAccion();
-      if (PRU) reloj = setTimeout(function () { marco.classList.add('bn'); }, 5000);
+      if (PRU) reloj = setTimeout(function () { marco.classList.add('bn'); }, 2000);   // 1-12-2026 (Nelson): 2 s, no 5
     }
     // el ♡ grande va al lado de la foto (en finales es ⬇ descargar)
     function pintarAccion() {
