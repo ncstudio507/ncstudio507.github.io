@@ -857,6 +857,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       ["cot", "💬 Cotización y abono", x.estado !== "No disponible"],
       ["pago", "💰 Marcar abono recibido", x.estado === "Cotización enviada"],
       ["con", x.firmado ? "✍️ Contrato (ya firmado)" : "✍️ Contrato para firmar", !!x.contrato],
+      ["conf", "🧾 Confirmación de reserva", x.estado === "Confirmado"],
       ["rec", "⏰ Recordatorio", x.estado === "Confirmado"],
       ["pru", "📷 Fotos de prueba", x.kind !== "evento" && x.estado === "Confirmado"],
       ["fin", "🎁 Fotos finales", x.estado === "Confirmado"],
@@ -888,6 +889,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function componer(x, k) {
     var box = $("cmp");
     if (k === "gus") { abrirGustos(x.gid); return; }
+    if (k === "conf") { confirmacionBox(x, box); return; }
     if (k === "extras") {
       var xf = x.extraFotos || {};
       box.innerHTML = '<section><h2>¿Ya llegó el pago de las fotos extra?</h2><p>' + esc(x.name) + ' pidió <b>' + xf.n + ' fotos extra</b> por <b>' + money(xf.monto) + '</b>. Si el Yappy no se reconoció solo o te pagó en efectivo, márcalo aquí: se registra en Finanzas una sola vez y le llega la confirmación por correo.</p><button class="btn" id="okx">Sí, pago recibido</button><p class="err" id="errx"></p></section>';
@@ -2389,7 +2391,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   }
   /* ===================== ENVIAR: contrato, pruebas, fotos finales, mensajes y experiencias ===================== */
   var EV2 = "";
-  var ENV_OP = [["contrato", "📄", "Contrato", "Te pregunto paso a paso (sesión, evento o cobertura) y lo genera"], ["gustos", "📝", "Conocer al cliente", "Formulario de gustos y sus 3 ideas en PDF"], ["meet", "💻", "Reunión creativa", "Link de Meet y la cita en tu calendario"], ["mood", "🎨", "Moodboard", "Mandarle el moodboard de su sesión"], ["pru", "📷", "Fotos de prueba", "La galería para que elija sus favoritas"], ["fin", "🎁", "Fotos finales", "La galería final ya editada"], ["guia", "📚", "Guía para brillar", "Los 7 PDF para prepararse antes de su sesión"], ["msg", "💬", "Mensajes", "Recordatorios, saldos, gracias y más"], ["exp", "✨", "Experiencias", "Enviarle a alguien una experiencia"]];
+  var ENV_OP = [["contrato", "📄", "Contrato", "Te pregunto paso a paso (sesión, evento o cobertura) y lo genera"], ["conf", "🧾", "Confirmación de reserva", "El PDF de «¡Tu fecha está reservada!» para quien ya abonó"],["gustos", "📝", "Conocer al cliente", "Formulario de gustos y sus 3 ideas en PDF"], ["meet", "💻", "Reunión creativa", "Link de Meet y la cita en tu calendario"], ["mood", "🎨", "Moodboard", "Mandarle el moodboard de su sesión"], ["pru", "📷", "Fotos de prueba", "La galería para que elija sus favoritas"], ["fin", "🎁", "Fotos finales", "La galería final ya editada"], ["guia", "📚", "Guía para brillar", "Los 7 PDF para prepararse antes de su sesión"], ["msg", "💬", "Mensajes", "Recordatorios, saldos, gracias y más"], ["exp", "✨", "Experiencias", "Enviarle a alguien una experiencia"]];
   function segEnv(act) { return act ? '<button class="back" data-ev="">‹ Atrás</button>' : ""; }
   function menuEnv() {
     app.innerHTML = '<section style="gap:6px"><h2>Enviar</h2><p class="hint">¿Qué quieres mandar? Todo sale por WhatsApp, Instagram o correo.</p></section><div class="fes">' +
@@ -2411,6 +2413,16 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       app.innerHTML = segEnv(EV2) + '<section><h2>' + (EV2 === "mood" ? "Enviar el moodboard" : "Reunión creativa por Meet") + '</h2><p class="hint">Elige el cliente.</p></section><div id="ebox"></div>';
       bindEnv(); var cual = EV2;
       pickRes("ebox", function (x) { return x.estado !== "No disponible"; }, function (x) { if (cual === "mood") moodDe(x); else meetDe(x); }, true);
+      return;
+    }
+    if (EV2 === "conf") {   // 01-12-2026: confirmación de reserva en PDF
+      app.innerHTML = segEnv("conf") + '<section><h2>Confirmación de reserva</h2><p class="hint">Elige el cliente. Solo salen los que ya tienen el abono recibido.</p></section><div id="ebox"></div>';
+      bindEnv();
+      pickRes("ebox", function (x) { return x.estado === "Confirmado"; }, function (x) {
+        app.innerHTML = '<button class="back" id="ebk">‹ Elegir otro cliente</button><div id="cmp"></div>';
+        bindEnv(); $("ebk").onclick = function () { enviar("conf"); };
+        confirmacionBox(x, $("cmp"));
+      });
       return;
     }
     if (EV2 === "contrato") {
@@ -2625,6 +2637,50 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       }).catch(function () { b.disabled = false; b.textContent = lb; $("cres").innerHTML = '<p class="err">No pudimos conectar.</p>'; });
     }
     $("cpdf").onclick = function () { gen(false); }; $("cmail").onclick = function () { gen(true); };
+  }
+
+  /* 01-12-2026 (Nelson): confirmación de reserva en PDF, con link de Drive o para imprimir desde aquí. No le manda nada al cliente. */
+  function confirmacionHtml(x) {
+    var ev = x.kind === "evento", e = esc;
+    var f = function (k, v) { return '<tr><td style="padding:8px 12px;color:#3D3B3E;font-size:14px">' + e(k) + '</td><td style="padding:8px 12px;text-align:right;font-weight:bold;font-size:14px">' + e(v) + '</td></tr>'; };
+    var logo = new URL("logo.png", location.href).href;
+    return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Confirmación de reserva · ' + e(x.name) + ' · NC Studio</title><style>@page{size:letter;margin:0}html,body{margin:0;background:#F2E4D2;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
+      '<div style="background:#F2E4D2;padding:24px 10px;font-family:Arial,Helvetica,sans-serif;color:#222020"><div style="max-width:600px;margin:0 auto;background:#FEFEFE;border-radius:10px;overflow:hidden">' +
+      '<div style="background:#222020;padding:18px 22px"><img src="' + logo + '" alt="NC Studio" style="height:40px;display:block"><div style="margin-top:10px;font-family:Georgia,serif;font-size:24px;color:#FEFEFE">¡Tu fecha está reservada!</div></div>' +
+      '<div style="height:5px;background:#F99824"></div><div style="padding:22px;font-size:15px;line-height:1.55">' +
+      '<p style="font-size:18px;margin-top:0">¡Hola, ' + e(first(x.name)) + '! 💛</p>' +
+      '<p>Ya recibimos tu abono de <b>' + e(x.abono) + '</b>. Tu fecha está <b>oficialmente reservada</b> 🙌🏼</p>' +
+      '<p>De corazón, <b>gracias por confiar en nosotros</b>. Para nosotros no ' + (ev ? 'son solo fotos' : 'es solo una sesión de fotos') + ': es tu historia, y nos emociona muchísimo que nos dejes ser parte de ella. Vamos a dar lo mejor para que vivas una experiencia hermosa y que tus fotos te acompañen toda la vida.</p>' +
+      '<div style="margin:20px 0;padding:18px;border-radius:8px;background:#222020;color:#FEFEFE"><div style="font-family:Georgia,serif;font-size:22px;margin-bottom:6px">Solo falta un paso: firmar tu contrato ✍️</div><div style="font-size:15px;color:#F2E4D2">Te lo enviamos junto con esta confirmación. Léelo con calma; ahí está todo lo que acordamos.</div></div>' +
+      '<table style="width:100%;border-collapse:collapse;margin:14px 0;background:#F2E4D2;border-radius:8px">' +
+      f("Servicio", x.service) + f("Fecha", x.fecha) + f("Lugar", x.place || "Por definir") + f("Total", x.total) + f("Abonado", x.abono) + f("Saldo pendiente", x.saldo) + f("Reserva", x.id) + '</table>' +
+      '<h3 style="font-family:Georgia,serif;font-weight:400;font-size:22px;margin:22px 0 8px">Para que todo salga increíble</h3><ul style="line-height:1.7;padding-left:20px;margin:0">' +
+      '<li>Te contactaremos unos días antes para afinar los detalles.</li>' + (ev ? '' : '<li>Prepara tus looks y accesorios con tiempo; déjalos listos desde la noche anterior.</li>') +
+      '<li>Llega puntual para aprovechar al máximo la luz y el tiempo.</li>' + (ev ? '' : '<li>Si llueve, nos vamos al estudio o reprogramamos, como prefieras.</li>') +
+      '<li>El saldo se paga el día de tu ' + (ev ? 'evento' : 'sesión') + ', antes de comenzar.</li></ul>' +
+      '<p style="font-size:18px;margin:22px 0 4px">¡Nos vemos el <b>' + e(x.fecha) + '</b>! 📸</p><p style="margin:0">Con mucho cariño,<br><b>Nelson y Charlie · NC Studio</b></p></div>' +
+      '<div style="padding:14px 22px;background:#222020;color:#F2E4D2;font-size:12px">NC Studio · Las Tablas, Panamá · Instagram @ncstudio507 · ncstudio507.github.io</div></div></div></body></html>';
+  }
+  function confirmacionBox(x, box) {
+    box.innerHTML = '<section><h2>Confirmación de reserva</h2><p class="hint">' + esc(x.name + " · " + x.service + " · " + x.fecha) + '<br>Abonado ' + esc(x.abono) + ' · saldo ' + esc(x.saldo) + '. No le llega nada al cliente: tú decides si se la mandas.</p>' +
+      '<div class="acts"><button class="act" id="cfpdf">📄 PDF con link (Drive)</button><button class="act" id="cfimp">🖨️ Ver e imprimir aquí</button></div><div id="cfres"></div></section>';
+    $("cfimp").onclick = function () {
+      var w = window.open("", "_blank");
+      if (!w) { $("cfres").innerHTML = '<p class="err">Tu navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo de nuevo.</p>'; return; }
+      w.document.open(); w.document.write(confirmacionHtml(x)); w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (er) {} }, 700);
+    };
+    $("cfpdf").onclick = function () {
+      var b = this, lb = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>Generando…';
+      call({ action: "confirmacion_pdf", pin: PIN, id: x.id }).then(function (r) {
+        b.disabled = false; b.textContent = lb;
+        if (!r.ok || !r.url) { $("cfres").innerHTML = '<p class="err">' + esc(r.ok || !r.title ? "El PDF con link todavía no está activo (falta publicar el Apps Script). Usa «Ver e imprimir aquí»." : r.title) + '</p>'; return; }
+        var txt = "¡Hola, " + first(x.name) + "! 💛 Ya recibimos tu abono de " + x.abono + ". ¡Tu fecha está oficialmente reservada! 🙌🏼\n\nAquí tienes tu confirmación de reserva 👇\n" + r.url + "\n\n¡Gracias por confiar en nosotros! — Nelson y Charlie · NC Studio";
+        $("cfres").innerHTML = '<div class="card2"><b class="pos">✓ ' + esc(r.title) + '</b><a class="btn2" href="' + esc(r.url) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir el PDF ↗</a>' +
+          '<label for="cfmt">Mensaje para WhatsApp<textarea id="cfmt" style="min-height:160px"></textarea></label><a class="wa" id="cfwa" target="_blank" rel="noopener">Enviar por WhatsApp a ' + esc(first(x.name)) + '</a></div>';
+        $("cfmt").value = txt; var up = function () { $("cfwa").href = "https://wa.me/" + wnum(x.phone) + "?text=" + encodeURIComponent($("cfmt").value); }; $("cfmt").oninput = up; up();
+      }).catch(function () { b.disabled = false; b.textContent = lb; $("cfres").innerHTML = '<p class="err">No pudimos conectar.</p>'; });
+    };
   }
 
   /* mensajes para distintas ocasiones (cortos: caben en Instagram) */
