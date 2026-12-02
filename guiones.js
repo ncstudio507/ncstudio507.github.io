@@ -31,6 +31,22 @@ window.NC_GUIONES = {
       { n: "CIERRE", e: "10 · CIERRE", t: "Domingo trece de diciembre, siete de la mañana. Inscríbete en soylamarca punto com… <em>y ve por esta medalla.</em>" }
     ]
   },
+  "leones-carlos": {
+    titulo: "La historia de <b>Carlos</b>",
+    nombre: "Leones historia de Carlos",
+    escenas: [
+      { n: "ENTRAS TÚ", e: "3 · ¿TE IMAGINAS?", t: "¿Te imaginas? Toda una vida sin ir al médico… y enterarte de que eres diabético <em>por un simple clavo.</em> Así empezó todo para Carlos: un mes y dieciocho días en el hospital, a punta de antibiótico." },
+      { n: "ESCENA 4", e: "4 · EL GIRO", t: "Y cuando por fin lo operan, el siete de octubre, y ya creían que lo peor había pasado… dos días después, <em>la tierra tiembla.</em>" },
+      { n: "ESCENA 5", e: "5 · LA CUÑADA", t: "Ese día, su cuñada pasó el susto de su vida. A las doce y cincuenta y tres sacó a los niños de la cama. Y a las doce y cincuenta y seis… <em>esa pared se vino abajo, justo donde dormían.</em>" },
+      { n: "ESCENA 6", e: "6 · TRES MINUTOS", t: "Tres minutos. <em>Solo tres minutos</em> los separaron de una tragedia." },
+      { n: "ESCENA 7", e: "7 · NUEVE DÍAS", t: "Y como si fuera poco, les tocó pasar <em>nueve días afuera,</em> bajo la lluvia y con los colchones mojados." },
+      { n: "ESCENA 8", e: "8 · LA GALERA", t: "¿Y sabes quién armó la galera donde viven ahora? Él solito. <em>Con un solo pie…</em> y sin ayuda de nadie." },
+      { n: "ESCENA 9", e: "9 · NO SE RINDE", t: "Y aun así, Carlos no se ha rendido. Hoy se toma sus pastillas, se cuida en la comida… y de sus nueve citas, <em>fue a todas.</em>" },
+      { n: "ESCENA 10", e: "10 · EL LLAMADO", t: "Carlos ya hizo su parte. Pero una casa <em>no se levanta con un solo pie.</em>" },
+      { n: "ESCENA 11", e: "11 · LA CARRERA", t: "Este año, la Carrera Caminata por la Diabetes, del Club de Leones, <em>también ayuda a familias como la suya.</em>" },
+      { n: "CIERRE", e: "12 · CIERRE", t: "Mira: tú corres una mañana… y ellos reciben ayuda <em>por meses.</em> Inscríbete en soylamarca punto com, y este trece de diciembre, <em>corre o camina por Carlos.</em>" }
+    ]
+  },
   "leones-arreglo": {
     titulo: "Arreglo: <b>Dr. Belisario Porras</b>",
     nombre: "Leones arreglo Belisario",
