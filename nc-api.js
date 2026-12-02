@@ -15,6 +15,11 @@
   }
   function pin() { try { return localStorage.getItem('ncPin') || ''; } catch (e) { return ''; } }
   var vaPorSrv = {};
+  // 02-12-2026 (velocidad): el panel de galerías abre al instante con lo último guardado en este equipo y se pone al día por detrás
+  var CACHE_GAL = 'ncGalCache', repintarAdmin = null, cambiosHechos = 0;
+  function tomarEstado(est) { memoria = est || {}; window.NC_SESIONES = memoria['nc-sesiones'] || []; window.NC_EVENTOS = memoria['nc-eventos'] || []; }
+  function guardarCache() { try { localStorage.setItem(CACHE_GAL, JSON.stringify(memoria)); } catch (e) { try { localStorage.removeItem(CACHE_GAL); } catch (x) {} } }
+  function callado(f) { return window.NC_CARGA ? window.NC_CARGA.silencio(f) : f(); }
 
   var A = window.NC_API = {
     real: real,
@@ -53,21 +58,38 @@
     // panel de Nelson (con su PIN, el mismo de agendar.html)
     cargarAdmin: function () {
       if (!real) return Promise.resolve();
-      return post({ action: 'gal_admin', pin: pin() }).then(function (r) { if (!r.ok) throw r; memoria = r.estado || {}; window.NC_SESIONES = memoria['nc-sesiones'] || []; window.NC_EVENTOS = memoria['nc-eventos'] || []; });
+      var previo = null; try { previo = JSON.parse(localStorage.getItem(CACHE_GAL) || 'null'); } catch (e) {}
+      if (previo && pin()) {
+        tomarEstado(previo);
+        var antes = cambiosHechos;
+        setTimeout(function () {
+          callado(function () { return post({ action: 'gal_admin', pin: pin() }); }).then(function (r) {
+            if (!r.ok) { if (r.title === 'PIN incorrecto') { try { localStorage.removeItem(CACHE_GAL); } catch (e) {} location.reload(); } return; }
+            if (cambiosHechos !== antes) return;   // hiciste un cambio mientras tanto: manda lo que el servidor confirmó
+            tomarEstado(r.estado); guardarCache(); if (repintarAdmin) repintarAdmin();
+          }).catch(function () {});
+        }, 0);
+        return Promise.resolve();
+      }
+      return post({ action: 'gal_admin', pin: pin() }).then(function (r) { if (!r.ok) throw r; tomarEstado(r.estado); guardarCache(); });
     },
     // en la página real, cada cambio del panel se hace aquí al momento y se confirma en el servidor;
     // cuando el servidor responde, la página toma su versión (así los números y fechas son los del servidor)
     envolverAdmin: function (repintar) {
       if (!real) return;
+      repintarAdmin = repintar;
       ['crear', 'actualizar', 'registrarYappy', 'confirmarPago', 'revisarCaptura', 'entregar', 'marcarGrupal', 'crearAlbum', 'cambiarAlbum', 'borrarAlbum', 'ponerEnAlbum',
         'guardarPrecios', 'liberar', 'guardarPreventa', 'asignarPreventas', 'resolverReclamo', 'borrar', 'restaurar', 'guardarGrupo', 'ponerGrupo', 'guardarContactos',
         'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto'].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           var args = [].slice.call(arguments), r = orig.apply(T, args);
-          post({ action: 'gal_admin', pin: pin(), fn: fn, args: args }).then(function (x) {
+          cambiosHechos++;
+          post({ action: 'gal_admin', pin: pin(), fn: fn, args: args, parcial: true }).then(function (x) {
             if (!x.ok) { alert('No se guardó: ' + (x.title || 'error')); return; }
-            memoria = x.estado || memoria; window.NC_SESIONES = memoria['nc-sesiones'] || []; if (repintar) repintar();
+            // el servidor nuevo manda solo lo que cambió; el viejo, todo
+            if (x.parcial) Object.keys(x.estado || {}).forEach(function (k) { memoria[k] = x.estado[k]; }); else if (x.estado) memoria = x.estado;
+            window.NC_SESIONES = memoria['nc-sesiones'] || []; window.NC_EVENTOS = memoria['nc-eventos'] || window.NC_EVENTOS; guardarCache(); if (repintar) repintar();
           }).catch(function () { alert('Sin conexión: no se guardó el último cambio.'); });
           return r;
         };

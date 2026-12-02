@@ -158,7 +158,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function num(s) { return parseFloat(String(s).replace(/[^0-9.]/g, "")) || 0; }
   function money(n) { n = Math.round(n * 100) / 100; return "$" + (n % 1 ? n.toFixed(2) : n); }
-  function call(body) { return fetch(SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  // 02-12-2026 (velocidad): lo que se actualiza por detrás, mientras ya ves lo guardado, no saca la camarita que tapa la pantalla
+  function callQuieto(body, quieto) { return quieto && window.NC_CARGA ? NC_CARGA.silencio(function () { return call(body); }) : call(body); }
+  var TOQUES = 0; document.addEventListener("pointerdown", function () { TOQUES++; }, true); document.addEventListener("keydown", function () { TOQUES++; }, true);
+  var SOLO_LEEN = /^(fin_list|fin_report|clientes|agenda|cal_manual|avatares|cod_lista|pap_lista|adm_pregunta|codigo|base|int_lista|pub_list|pub_ent|pub_fotos|pub_vista|pub_foto|pub_portadas|gustos_lista|vip_estados|perfil)$/;
+  function call(body) { if (body && !SOLO_LEEN.test(body.action)) { try { localStorage.removeItem("ncFinCache"); } catch (e) {} } return fetch(SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
   function getPin() { try { return localStorage.getItem("ncPin") || ""; } catch (e) { return ""; } }
   function setPin(v) { try { if (v) localStorage.setItem("ncPin", v); else localStorage.removeItem("ncPin"); } catch (e) {} }
   var PIN = getPin();
@@ -646,7 +650,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     var previo = admLS("ncCliCache"), ya = false;
     if (previo) try { var r0 = JSON.parse(previo); LIST = r0.list; YAPPY = r0.yappy || YAPPY; ya = true; abrirCli(abrir); } catch (e) { previo = ""; }
     if (!ya) app.innerHTML = '<div class="msg"><span class="spin"></span>Cargando clientes…</div>';
-    call({ action: "clientes", pin: PIN }).then(function (r) {
+    callQuieto({ action: "clientes", pin: PIN }, ya).then(function (r) {
       if (r.title === "PIN incorrecto") { admLS("ncCliCache", ""); setPin(""); pinView("El PIN cambió. Escríbelo de nuevo."); return; }
       if (!r.ok) { if (!ya) app.innerHTML = '<div class="msg">No pudimos cargar la lista. ¿Ya actualizaste el código de Apps Script?</div>'; return; }
       var j = JSON.stringify({ list: r.list, yappy: r.yappy }); try { admLS("ncCliCache", j); } catch (e) {}
@@ -685,7 +689,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
 
   /* ---------- reservas que agregaste a mano en tu calendario: «Requiere información» ---------- */
   function cargaCalM(cb) {
-    call({ action: "cal_manual", pin: PIN }).then(function (r) { CALM = r.ok ? r.list : []; if ($("lcal") && $("bq")) pintaCalM($("bq").value.toLowerCase().trim()); if (cb) cb(); }).catch(function () { CALM = CALM || []; if (cb) cb(); });
+    callQuieto({ action: "cal_manual", pin: PIN }, true).then(function (r) { CALM = r.ok ? r.list : []; if ($("lcal") && $("bq")) pintaCalM($("bq").value.toLowerCase().trim()); if (cb) cb(); }).catch(function () { CALM = CALM || []; if (cb) cb(); });
   }
   function calCuando(m) { return fechaBonita(m.fecha + (m.hora ? "T" + m.hora : "")) || m.fecha; }
   function pintaCalM(t) {
@@ -1027,12 +1031,19 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function hoyIso() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function finanzas(foco) {
     tab("F"); salir.hidden = false;
-    app.innerHTML = '<div class="msg"><span class="spin"></span>Cargando tus finanzas (revisando tu calendario y tus Yappy)…</div>';
-    call({ action: "fin_list", pin: PIN }).then(function (r) {
-      if (r.title === "PIN incorrecto") { setPin(""); pinView("El PIN cambió. Escríbelo de nuevo."); return; }
-      if (!r.ok) { app.innerHTML = '<div class="msg">No pudimos cargar tus finanzas. ¿Ya pegaste el código nuevo en Apps Script y ejecutaste <b>configurar</b>?</div>'; return; }
-      FD = r; if (foco) { FE = "nc"; FV = "hoy"; }  if (!FE) inicioFin(); else if (!FV) menuFin(); else if (FV === "rep" || FV === "paq") reportes(FV === "paq" ? "paq" : null); else if (FV === "edo") pintaEdo(); else pintaFin(foco);
-    }).catch(function () { app.innerHTML = '<div class="msg">No pudimos conectar. Revisa tu internet.</div>'; });
+    // 02-12-2026 (velocidad): lo último guardado en este equipo se ve al instante y se pone al día por detrás
+    var previo = admLS("ncFinCache"), ya = false, toques = TOQUES;
+    function poner(r) { FD = r; if (foco) { FE = "nc"; FV = "hoy"; }  if (!FE) inicioFin(); else if (!FV) menuFin(); else if (FV === "rep" || FV === "paq") reportes(FV === "paq" ? "paq" : null); else if (FV === "edo") pintaEdo(); else pintaFin(foco); }
+    if (previo) try { poner(JSON.parse(previo)); ya = true; } catch (e) { previo = ""; }
+    if (!ya) app.innerHTML = '<div class="msg"><span class="spin"></span>Cargando tus finanzas (revisando tu calendario y tus Yappy)…</div>';
+    callQuieto({ action: "fin_list", pin: PIN }, ya).then(function (r) {
+      if (r.title === "PIN incorrecto") { admLS("ncFinCache", ""); setPin(""); pinView("El PIN cambió. Escríbelo de nuevo."); return; }
+      if (!r.ok) { if (!ya) app.innerHTML = '<div class="msg">No pudimos cargar tus finanzas. ¿Ya pegaste el código nuevo en Apps Script y ejecutaste <b>configurar</b>?</div>'; return; }
+      var j = JSON.stringify(r); try { admLS("ncFinCache", j); } catch (e) {}
+      if (!ya) { poner(r); return; }
+      FD = r;   // los datos nuevos quedan listos; se repinta solo si sigues mirando sin haber tocado nada
+      if (j !== previo && TOQUES === toques && $("tF").getAttribute("aria-pressed") === "true") poner(r);
+    }).catch(function () { if (!ya) app.innerHTML = '<div class="msg">No pudimos conectar. Revisa tu internet.</div>'; });
   }
   function inicioFin() {
     var s = FD.resumen, n = nPend("nc"), nN = nPend("nelson"), nC = nPend("charlie"), mes = esc(s.mes.charAt(0) + s.mes.slice(1).toLowerCase());
@@ -1404,7 +1415,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     }
     if (previo) try { poner(JSON.parse(previo)); ya = true; } catch (e) { previo = ""; }
     if (!ya) app.innerHTML = '<div class="msg"><span class="spin"></span>Leyendo tu calendario…</div>';
-    call({ action: "agenda", pin: PIN, mes: mes }).then(function (r) {
+    callQuieto({ action: "agenda", pin: PIN, mes: mes }, ya).then(function (r) {
       if (!r.ok) { if (!ya) app.innerHTML = '<div class="msg">No pudimos leer tu calendario. ¿Ya pegaste el código nuevo?</div>'; return; }
       var j = JSON.stringify({ eventos: r.eventos });
       try { Object.keys(localStorage).forEach(function (k) { if (/^ncAg\d/.test(k) && k !== ck) localStorage.removeItem(k); }); } catch (e) {}
@@ -2770,10 +2781,10 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function cargaAv() {
     if (AVC) return; AVC = true;
     try { var g = JSON.parse(localStorage.getItem("ncav") || "null"); if (g && g.map) { AV = g; pintaAv(); } } catch (e) {}
-    call({ action: "avatares", pin: PIN }).then(function (r) { if (!r || !r.ok) return; AV = { map: r.map, imgs: r.imgs }; try { localStorage.setItem("ncav", JSON.stringify(AV)); } catch (e) {} pintaAv(); }).catch(function () {});
+    callQuieto({ action: "avatares", pin: PIN }, true).then(function (r) { if (!r || !r.ok) return; AV = { map: r.map, imgs: r.imgs }; try { localStorage.setItem("ncav", JSON.stringify(AV)); } catch (e) {} pintaAv(); }).catch(function () {});
   }
   if (window.MutationObserver) { var TAV = 0; new MutationObserver(function () { if (!AV) return; clearTimeout(TAV); TAV = setTimeout(function () { pintaAv(); }, 30); }).observe(app, { childList: true, subtree: true }); }
-  salir.onclick = function (e) { e.preventDefault(); admLS("ncAdmDia", ""); admLS("ncCliCache", ""); try { Object.keys(localStorage).forEach(function (k) { if (/^ncAg\d/.test(k)) localStorage.removeItem(k); }); } catch (e) {} pinView(); };
+  salir.onclick = function (e) { e.preventDefault(); admLS("ncAdmDia", ""); admLS("ncCliCache", ""); admLS("ncFinCache", ""); admLS("ncGalCache", ""); try { Object.keys(localStorage).forEach(function (k) { if (/^ncAg\d/.test(k)) localStorage.removeItem(k); }); } catch (e) {} pinView(); };
   /* botón atrás del teléfono: mientras en pantalla hay un «‹ Atrás», el atrás del teléfono lo toca en vez de salir */
   var GUARDA = false, SALTA_POP = false, TSINC = 0;
   function sincAtras() {
