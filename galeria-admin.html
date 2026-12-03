@@ -57,7 +57,7 @@ textarea{width:100%;min-height:110px;padding:10px}
     <button class="tab on" data-t="resumen">Resumen</button>
     <button class="tab" data-t="pruebas">📷 Pruebas</button>
     <button class="tab" data-t="finales">🎁 Finales</button>
-    <button class="tab" data-t="eventos">📰 News (eventos)</button>
+    <button class="tab" data-t="eventos">📸 Eventos</button>
     <button class="tab" data-t="cola">Cola de edición</button>
     <button class="tab" data-t="ediciones">✏️ Ediciones pendientes</button>
     <button class="tab" data-t="yappy">Pagos Yappy</button>
@@ -176,7 +176,7 @@ function panel() {
     var lk = function (s, t) { return new URL('sesion.html?s=' + encodeURIComponent(s.id) + '&v=' + t, location.href).href; };
     var ver = function (s) { return cat === 'pruebas' ? !!s.pruebas && !s.finales : cat === 'finales' ? !!s.finales : true; };
     box.innerHTML = '<p class="nota" style="margin-top:0">' + (cat === 'pruebas' ? '📷 <b>Fotos de prueba</b>: sesiones esperando que la clienta elija (o que tú edites).' : cat === 'finales' ? '🎁 <b>Fotos finales</b>: sesiones ya entregadas.' : 'Galerías de sesiones.') +
-      ' Son <b>privadas</b>: no salen en News; la clienta las ve en su Zona VIP.</p>' +
+      ' Son <b>privadas</b>: no salen en Eventos; la clienta las ve en su Zona VIP.</p>' +
       (TODAS.length ? TODAS.map(function (s, i) {
         if (!ver(s)) return '';
         var sel = T.selSesion(s.id), listas = T.listasSesion(s.id), otros = Object.keys(listas).filter(function (t) { return t !== s.tel && listas[t].fotos.length; });
@@ -316,6 +316,24 @@ function panel() {
 
   // ---------------- ediciones pendientes (02-12-2026, Nelson): las sesiones normales también tienen su cola.
   // Entra la sesión cuando la dueña envía su selección (Necty avisa) y sale sola cuando suben las finales (editadas).
+  // cara de la clienta (02-12-2026, Nelson: «fotos de perfil como en las carreras»): su foto de perfil del panel
+  // (la portada ⭐ de su sesión, la misma de Agendar, guardada en este celular como «ncav») → si no, la primera que eligió
+  function caraSesion(x) {
+    var nn = function (n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+    try {
+      var AV = JSON.parse(localStorage.getItem('ncav') || 'null'), t = String(x.tel || '').replace(/\D/g, '');
+      var keys = (t.length >= 7 ? ['p:' + t.slice(-8) + '|' + (nn(x.cliente).split(' ')[0] || '')] : []).concat(['n:' + nn(x.cliente)]);
+      for (var i = 0; AV && AV.map && i < keys.length; i++) { var fid = AV.map[keys[i]]; if (fid && AV.imgs && AV.imgs[fid]) return { src: AV.imgs[fid] }; }
+    } catch (e) {}
+    var S = (window.NC_SESIONES || []).filter(function (s) { return s.id === x.id; })[0], P = (S && S.pruebas) || [];
+    var f = P.filter(function (p) { return p.nombre === x.fotos[0]; })[0] || P[0];
+    return f && f.src ? { src: f.src, foto: true } : null;
+  }
+  function caraSesionHtml(x) {
+    var c = caraSesion(x);
+    return c ? '<img class="cara-ped' + (c.foto ? ' foto' : '') + '" src="' + esc(c.src) + '" alt="Cara de ' + esc(x.cliente) + '" title="' + (c.foto ? 'Su primera foto elegida (no tengo su foto de perfil)' : esc(x.cliente)) + '" loading="lazy" data-zoom="' + esc(c.src) + '">'
+      : '<div class="cara-ped" title="Sin foto">👤</div>';
+  }
   function ediciones() {
     var box = document.querySelector('[data-p=ediciones]'), l = T.edicionesPendientes();
     var dias = function (iso) { var d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'hace 1 día' : 'hace ' + d + ' días'; };
@@ -323,7 +341,7 @@ function panel() {
       'Cuando subes las finales a su carpeta, la sesión <b>sale sola</b> de aquí. Cada mañana Necty te dice cuáles te quedan.</p>' +
       (l.length ? l.map(function (x, i) {
         var notas = Object.keys(x.notas).filter(function (k) { return x.notas[k]; });
-        return '<div class="tarjeta ped"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '><div>' +
+        return '<div class="tarjeta ped con-cara"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '>' + caraSesionHtml(x) + '<div>' +
           '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> <b>' + esc(x.cliente) + '</b> · ' + esc(x.sesion) + (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
           '<div class="nota">Eligió ' + x.fotos.length + (x.fotos.length === 1 ? ' foto' : ' fotos') + ' ' + dias(x.enviada) + ' (' + new Date(x.enviada).toLocaleDateString('es-PA') + ')' +
           (x.extra ? ' · <span class="mal">' + x.extra + ' extra ($' + x.extra * 10 + ')</span>' : '') + ' · sesión del ' + esc(x.fecha) + '</div>' +
@@ -334,6 +352,7 @@ function panel() {
           (x.tel ? '<a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(x.tel) + '">💬 WhatsApp</a>' : '') + '</div></div>';
       }).join('') : '<p class="vacio">No te queda nada por editar. 🎉</p>') +
       '<p class="nota">En Lightroom Classic: Biblioteca → filtro de Texto → Nombre de archivo → Contiene → pegar.</p>';
+    box.querySelectorAll('[data-zoom]').forEach(function (im) { im.onclick = function () { window.open(im.dataset.zoom.replace(/=w\d+$/, '=w800'), '_blank'); }; });
     box.querySelectorAll('[data-elr]').forEach(function (b) { b.onclick = function () { copiar(l[b.dataset.elr].fotos.join(', '), b); }; });
     var tab = document.querySelector('.tab[data-t=ediciones]'); if (tab) tab.textContent = '✏️ Ediciones pendientes' + (l.length ? ' (' + l.length + ')' : '');
   }
@@ -385,15 +404,13 @@ function panel() {
   }
 
   // ---------------- eventos y links
-  // 29-11-2026 (Nelson): News = carreras, graduaciones y eventos. Por ahora la categoría sale del tipo o del nombre.
+  // 02-12-2026 (Nelson): «Eventos» (antes News) = coberturas (graduaciones, eventos sin dorsal; carpeta G:\Mi unidad\Eventos)
+  // y carreras (G:\Mi unidad\Carreras). La categoría la pone el procesador en e.tipo.
   var EVCAT = '';
-  function catEvento(e) {
-    var t = String((e.tipo || '') + ' ' + (e.nombre || '')).toLowerCase();
-    return /gradua|promoci|kinder|k[ií]nder|colegio|escuela/.test(t) ? 'graduacion' : /carrera|run|marat|trail|\b\d+ ?k\b|km/.test(t) ? 'carrera' : 'evento';
-  }
+  function catEvento(e) { return e.tipo === 'cobertura' ? 'cobertura' : 'carrera'; }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
-    var cats = [['', 'Todos'], ['carrera', '🏃 Carreras'], ['graduacion', '🎓 Graduaciones'], ['evento', '🎉 Eventos']];
+    var cats = [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']];
     var n = function (c) { return EV.filter(function (e) { return !c || catEvento(e) === c; }).length; };
     box.innerHTML = '<div class="chips" role="group" aria-label="Tipo de evento" style="margin:0 0 10px">' + cats.map(function (c) { return '<button class="chip' + (EVCAT === c[0] ? ' on' : '') + '" data-evcat="' + c[0] + '">' + c[1] + ' (' + n(c[0]) + ')</button>'; }).join('') + '</div>' +
       '<p class="nota" style="margin-top:0">Cada álbum tiene su link propio para Instagram, WhatsApp o un QR impreso en el evento.</p>' +
@@ -402,7 +419,7 @@ function panel() {
         if (EVCAT && catEvento(e) !== EVCAT) return '';
         var u = link(e);
         return '<div class="tarjeta ev-adm"><div class="por" style="background-image:url(&quot;' + esc(e.portada) + '&quot;)"></div><div>' +
-          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + e.corredores.filter(function (c) { return !c.oculto; }).length + ' corredores' : '') + '</div>' +
+          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + e.corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
           '<div class="link"><input readonly value="' + esc(u) + '" aria-label="Link del álbum"><button class="mini-btn na" data-copiar="' + i + '">Copiar</button></div>' +
           '<div class="acciones">' +
           (navigator.share ? '<button class="mini-btn" data-compartir="' + i + '">Compartir</button>' : '') +
@@ -439,7 +456,7 @@ function panel() {
         eventos();
       };
     });
-    box.querySelectorAll('[data-evborrar]').forEach(function (b) { b.onclick = function () { var e = EV[b.dataset.evborrar]; borrarCon('evento', e.id, 'el álbum «' + e.nombre + '» (se oculta de News)', function () { EV = window.NC_EVENTOS.filter(function (x) { return !T.eventoOculto(x.id); }); eventos(); }); }; });
+    box.querySelectorAll('[data-evborrar]').forEach(function (b) { b.onclick = function () { var e = EV[b.dataset.evborrar]; borrarCon('evento', e.id, 'el álbum «' + e.nombre + '» (se oculta de Eventos)', function () { EV = window.NC_EVENTOS.filter(function (x) { return !T.eventoOculto(x.id); }); eventos(); }); }; });
     box.querySelectorAll('[data-copiar]').forEach(function (b) { b.onclick = function () { copiar(link(EV[b.dataset.copiar]), b); }; });
     // patrocinio: SOLO Nelson, a mano
     box.querySelectorAll('[data-lib]').forEach(function (b) {
@@ -813,10 +830,10 @@ function panel() {
     box.innerHTML = '<p class="nota" style="margin-top:0">Lo que pones en <b>G:\\Mi unidad\\NC Publicar</b> (Carreras o Sesiones) tu PC lo procesa solo y queda aquí. ' +
       'Nada sale en la página ni le llega a nadie hasta que tocas <b>Publicar</b>. Las instrucciones están en el archivo LEEME de esa carpeta.</p>' +
       (L.length ? L.slice().reverse().map(function (x, i) {
-        var ses = x.tipo === 'sesion', que = ses ? (x.clase === 'finales' ? '🎁 Fotos finales' : '📸 Fotos de prueba') : '🏃 Álbum de carrera';
+        var ses = x.tipo === 'sesion', que = ses ? (x.clase === 'finales' ? '🎁 Fotos finales' : '📸 Fotos de prueba') : (x.evTipo === 'cobertura' ? '🎓 Álbum de cobertura' : '🏃 Álbum de carrera');
         return '<div class="tarjeta ped"><div><b>' + esc(x.nombre) + '</b><div class="nota">' + que + ' · ' + x.fotos + ' fotos' + (x.dudas ? ' · ⚠️ ' + x.dudas + ' cosas para revisar (hoja de revisión en tu PC)' : '') + '</div>' +
           '<div class="nota">Carpeta «' + esc(x.carpeta || '') + '» · llegó ' + esc(String(x.llego || '').slice(0, 16).replace('T', ' ')) + '</div>' +
-          '<div class="nota">' + (ses ? 'Al publicar, le llega a ella el correo y el aviso en su Zona VIP con el link de su galería.' : 'Al publicar, el álbum sale en News.') + '</div></div>' +
+          '<div class="nota">' + (ses ? 'Al publicar, le llega a ella el correo y el aviso en su Zona VIP con el link de su galería.' : 'Al publicar, el álbum sale en Eventos.') + '</div></div>' +
           '<div class="acciones"><button class="mini-btn na" data-pub="' + i + '">✅ Publicar</button>' +
           '<button class="mini-btn" data-desc="' + i + '">Descartar</button></div></div>';
       }).join('') : '<p class="vacio">No hay nada por publicar.</p>');
@@ -829,7 +846,7 @@ function panel() {
         location.hash = 'galerias'; location.reload();
       }, function (e) { b.disabled = false; alert((e && e.title) || 'Sin conexión.'); porpublicar(); });
     }
-    box.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () { var x = R[+b.dataset.pub]; if (confirm('¿Publicar «' + x.nombre + '»?' + (x.tipo === 'sesion' ? '\nLe llega el aviso a ella.' : '\nSale en News.'))) hacer('publicarPendiente', x, b); }; });
+    box.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () { var x = R[+b.dataset.pub]; if (confirm('¿Publicar «' + x.nombre + '»?' + (x.tipo === 'sesion' ? '\nLe llega el aviso a ella.' : '\nSale en Eventos.'))) hacer('publicarPendiente', x, b); }; });
     box.querySelectorAll('[data-desc]').forEach(function (b) { b.onclick = function () { var x = R[+b.dataset.desc]; if (confirm('¿Descartar «' + x.nombre + '»? No se publica' + (x.tipo === 'evento' ? ' y el álbum va a la papelera.' : '.'))) hacer('descartarPendiente', x, b); }; });
   }
   // ---------------- sin dueño (25-11-2026, Nelson): carpetas de PRUEBAS (y finales con duda) que todavía no sé de quién son.
@@ -953,7 +970,7 @@ function panel() {
     var seg = document.getElementById('segClientes');
     if (G.seg && !seg) {
       seg = document.createElement('div'); seg.id = 'segClientes'; seg.className = 'chips'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Vista de clientes'); seg.style.margin = '0 0 14px';
-      seg.innerHTML = '<a class="chip" href="agendar.html#clientes">Reservas</a><a class="chip" href="agendar.html#clientes-base">Base de clientes</a><a class="chip" href="agendar.html#clientes-int">Interesados</a><a class="chip on" aria-current="page">🏃 Carreras</a>';
+      seg.innerHTML = '<a class="chip" href="agendar.html#clientes">Reservas</a><a class="chip" href="agendar.html#clientes-base">Base de clientes</a><a class="chip" href="agendar.html#clientes-int">Interesados</a><a class="chip on" aria-current="page">📸 Eventos</a>';
       [].forEach.call(seg.querySelectorAll('a'), function (a) { a.style.display = 'inline-flex'; a.style.alignItems = 'center'; a.style.textDecoration = 'none'; });
       document.querySelector('.tabs').before(seg);
     }
