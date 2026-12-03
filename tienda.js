@@ -471,11 +471,99 @@
       var yo = this;
       return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado && !(S.finales && S.finales.length); })
         .map(function (S) {
-          var L = yo.selSesion(S.id); if (!L.enviada) return null;
+          var L = yo.selSesion(S.id); if (!L.enviada || leerK('nc-sesion-edicion', {})[S.id] === 'entregado') return null;
           var inc = S.incluidas || 0, n = (L.fotos || []).length;
           return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
             notas: L.notas || {}, incluidas: inc, extra: inc ? Math.max(0, n - inc) : 0 };
         }).filter(Boolean).sort(function (a, b) { return String(a.enviada).localeCompare(String(b.enviada)); });
+    },
+    // 03-12-2026 (Nelson): «Pedidos», «Cola de edición» y «Ediciones pendientes» en una sola pestaña, con DOS colas:
+    //   · «sesiones»: sesiones normales, ordenadas por FECHA DE ENTREGA (unas son más flexibles que otras). La fecha sale sola
+    //     de su reserva (la de Agendar: día antes del cumpleaños o «entregar para»; galeria.gs → galFechasEntrega_) y Nelson
+    //     la puede cambiar en la tarjeta. Sin fecha = flexible: va después, en el orden en que eligieron.
+    //   · «eventos»: coberturas (🎓) y carreras (🏃). Mismas reglas de pedidos y de la cola de siempre (turno por evento,
+    //     «NC va por el N», confirmar el Yappy al sacarlo de «Esperando», pasa a «En edición» al copiar para Lightroom).
+    // Estados como las carreras: ⏳ En la fila → ✏️ En edición → ✅ Entregado. Nelson (panel) o Necty (WhatsApp) pueden
+    // agregar pendientes a mano («nc-edicion-manual»); caen en la cola de su tipo.
+    TIPOS_EDICION: { sesion: '📸 Sesión', cobertura: '🎓 Cobertura', carrera: '🏃 Carrera' },
+    ESTADOS_EDICION: { pagado: '⏳ En la fila', edicion: '✏️ En edición', entregado: '✅ Entregado' },
+    tipoPedido: function (p) {
+      if (p.tipo === 'extras-sesion' || p.sesion) return 'sesion';
+      if (p.evTipo) return p.evTipo === 'cobertura' ? 'cobertura' : 'carrera';
+      var E = (this.eventos() || []).filter(function (e) { return e.id === p.evento; })[0];
+      return E && E.tipo === 'cobertura' ? 'cobertura' : 'carrera';
+    },
+    pendientesManuales: function () { return leerK('nc-edicion-manual', []); },
+    agregarPendiente: function (x) {
+      x = x || {};
+      var nombre = String(x.nombre || '').trim().slice(0, 120); if (!nombre) return { ok: false, title: 'Falta el nombre' };
+      var l = this.pendientesManuales(), n = l.reduce(function (m, p) { return Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0); }, 0) + 1;
+      var ent = /^\d{4}-\d{2}-\d{2}$/.test(String(x.entrega || '')) ? x.entrega : '';
+      var p = { id: 'E-' + ('000' + n).slice(-4), nombre: nombre, tipo: this.TIPOS_EDICION[x.tipo] ? x.tipo : 'sesion', nota: String(x.nota || '').trim().slice(0, 500),
+        estado: x.estado === 'edicion' ? 'edicion' : 'pagado', entrega: ent, creado: iso(), por: x.por === 'necty' ? 'necty' : 'panel' };
+      l.push(p); guardarK('nc-edicion-manual', l);
+      return { ok: true, pendiente: p };
+    },
+    _pendiente: function (clave) {
+      var l = this.pendientesManuales(), c = String(clave || '').trim().toUpperCase();
+      return { l: l, p: l.filter(function (z) { return z.id.toUpperCase() === c; })[0] };
+    },
+    // clave: «E-0001» (a mano) o «S:<id de la sesión>». Los pedidos de carreras/coberturas siguen con actualizar(ticket, {estado}).
+    estadoPendiente: function (clave, estado) {
+      if (!this.ESTADOS_EDICION[estado]) return { ok: false, title: 'Estado no válido (en la fila, en edición o entregado)' };
+      clave = String(clave || '').trim();
+      if (/^S:/.test(clave)) { var m = leerK('nc-sesion-edicion', {}); m[clave.slice(2)] = estado; guardarK('nc-sesion-edicion', m); return { ok: true }; }
+      var x = this._pendiente(clave); if (!x.p) return { ok: false, title: 'No encontré el pendiente ' + clave };
+      x.p.estado = estado; if (estado === 'entregado') x.p.entregado = iso(); else delete x.p.entregado;
+      guardarK('nc-edicion-manual', x.l);
+      return { ok: true, pendiente: x.p };
+    },
+    // fecha de entrega (AAAA-MM-DD; '' = flexible, sin fecha). En una sesión, lo que ponga Nelson manda sobre lo de la reserva.
+    ponerEntrega: function (clave, fecha) {
+      fecha = String(fecha || '').trim(); if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, title: 'Fecha no válida' };
+      clave = String(clave || '').trim();
+      if (/^S:/.test(clave)) { var m = leerK('nc-sesion-entrega-mano', {}); m[clave.slice(2)] = fecha || 'flexible'; guardarK('nc-sesion-entrega-mano', m); return { ok: true }; }
+      var x = this._pendiente(clave); if (!x.p) return { ok: false, title: 'No encontré el pendiente ' + clave };
+      x.p.entrega = fecha; guardarK('nc-edicion-manual', x.l);
+      return { ok: true, pendiente: x.p };
+    },
+    quitarPendiente: function (id) { guardarK('nc-edicion-manual', this.pendientesManuales().filter(function (z) { return z.id !== id; })); return { ok: true }; },
+    // fecha de entrega de una sesión: la que puso Nelson; si no, la de su reserva; si no, '' (flexible)
+    entregaSesion: function (id) {
+      var m = leerK('nc-sesion-entrega-mano', {})[id]; if (m) return { fecha: m === 'flexible' ? '' : m, de: 'tú' };
+      var a = leerK('nc-sesion-entrega', {})[id]; return a && a.fecha ? { fecha: a.fecha, de: a.motivo || 'reserva' } : { fecha: '', de: '' };
+    },
+    // sesiones que ya eligieron, con su estado de edición (entregado = ya tiene finales, o Nelson lo marcó)
+    trabajosSesion: function () {
+      var yo = this, est = leerK('nc-sesion-edicion', {});
+      return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado; }).map(function (S) {
+        var L = yo.selSesion(S.id); if (!L.enviada) return null;
+        var inc = S.incluidas || 0, n = (L.fotos || []).length, fin = !!(S.finales && S.finales.length), e = yo.entregaSesion(S.id);
+        return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
+          notas: L.notas || {}, incluidas: inc, extra: inc ? Math.max(0, n - inc) : 0, estado: fin ? 'entregado' : (est[S.id] || 'pagado'), entrega: e.fecha, entregaDe: e.de };
+      }).filter(Boolean);
+    },
+    // orden de la cola de sesiones: primero la fecha de entrega más cercana; las flexibles (sin fecha) al final, por orden de llegada
+    _ordenSesiones: function (a, b) {
+      if ((a.entrega || '') !== (b.entrega || '')) { if (!a.entrega) return 1; if (!b.entrega) return -1; return a.entrega < b.entrega ? -1 : 1; }
+      return String(a.desde).localeCompare(String(b.desde));
+    },
+    // lo que falta editar, en sus DOS colas (para Necty y la mañana; el panel pinta cada cola con más detalle)
+    porEditar: function () {
+      var yo = this, ses = [], evs = [], ev = {};
+      this.trabajosSesion().forEach(function (x) { if (x.estado !== 'entregado') ses.push({ clave: 'S:' + x.id, cola: 'sesiones', tipo: 'sesion', estado: x.estado, nombre: x.cliente, que: x.sesion, desde: x.enviada, entrega: x.entrega, fotos: x.fotos.length, extra: x.extra }); });
+      this.cola().forEach(function (p) {
+        var g = ev[p.evento] = ev[p.evento] || { clave: 'V:' + p.evento, cola: 'eventos', tipo: yo.tipoPedido(p), estado: 'pagado', nombre: p.eventoNombre, que: '', desde: p.pagado || p.creado, pedidos: 0, enEdicion: 0, fotos: 0, vaPor: yo.vaPor(p.evento) };
+        g.pedidos++; g.fotos += (p.fotos || []).length; if (p.estado === 'edicion') { g.enEdicion++; g.estado = 'edicion'; }
+        if (String(p.pagado || p.creado) < String(g.desde)) g.desde = p.pagado || p.creado;
+      });
+      Object.keys(ev).forEach(function (k) { var g = ev[k]; g.que = g.pedidos + (g.pedidos === 1 ? ' pedido' : ' pedidos') + ' en la fila · NC va por el ' + g.vaPor; evs.push(g); });
+      this.pendientesManuales().forEach(function (p) {
+        if (p.estado === 'entregado') return;
+        var x = { clave: p.id, cola: p.tipo === 'sesion' ? 'sesiones' : 'eventos', tipo: p.tipo, estado: p.estado, nombre: p.nombre, que: p.nota, desde: p.creado, entrega: p.entrega || '', aMano: true };
+        (x.cola === 'sesiones' ? ses : evs).push(x);
+      });
+      return ses.sort(this._ordenSesiones).concat(evs.sort(function (a, b) { return String(a.desde).localeCompare(String(b.desde)); }));
     },
     revisarPlazosSesiones: function () {
       var yo = this, t = ahora().getTime(), m = leerK('nc-sesion-recordatorios', {});

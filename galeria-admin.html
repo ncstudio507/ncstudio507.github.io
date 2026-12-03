@@ -36,7 +36,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 @media (max-width:560px){.ped.con-cara{grid-template-columns:52px minmax(0,1fr)}.ped.con-cara>.acciones{grid-column:2}.cara-ped{width:52px;height:52px}}
 .ped .tk{font-family:Montserrat,sans-serif;font-weight:700;color:var(--naranja)}
 .estado{display:inline-block;padding:3px 10px;border-radius:999px;font-family:Montserrat,sans-serif;font-size:12px;font-weight:700}
-.e-esperando{background:#3a2a2a;color:#ffb4a8}.e-pagado{background:#3a3128;color:#F99824}.e-edicion{background:#22324a;color:#9cc0ff}.e-entregado{background:#1f3a2a;color:#8fe0a8}
+.e-esperando{background:#3a2a2a;color:#ffb4a8}.e-pagado{background:#3a3128;color:#F99824}.e-edicion{background:#22324a;color:#9cc0ff}.e-entregado{background:#1f3a2a;color:#8fe0a8}.e-tipo{background:#2e2c2d;color:#e9e3d9;font-weight:600}
 .lista{font-family:Consolas,monospace;font-size:13px;background:#1d1c1c;border-radius:10px;padding:10px;word-break:break-all;margin:8px 0}
 .msj{white-space:pre-wrap;background:#1d1c1c;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
 .ok{color:#8fe0a8}.mal{color:#ffb4a8}
@@ -58,10 +58,8 @@ textarea{width:100%;min-height:110px;padding:10px}
     <button class="tab" data-t="pruebas">📷 Pruebas</button>
     <button class="tab" data-t="finales">🎁 Finales</button>
     <button class="tab" data-t="eventos">📸 Eventos</button>
-    <button class="tab" data-t="cola">Cola de edición</button>
-    <button class="tab" data-t="ediciones">✏️ Ediciones pendientes</button>
-    <button class="tab" data-t="yappy">Pagos Yappy</button>
-    <button class="tab" data-t="pedidos">Pedidos</button>
+   <button class="tab" data-t="yappy">Pagos Yappy</button>
+    <button class="tab" data-t="pedidos">✏️ Pedidos y ediciones</button>
     <button class="tab" data-t="capturas">Capturas</button>
     <button class="tab" data-t="reclamos">Reclamos</button>
     <button class="tab" data-t="preventas">Preventas</button>
@@ -81,9 +79,7 @@ textarea{width:100%;min-height:110px;padding:10px}
   <section data-p="sesiones" hidden></section>
   <section data-p="grupales" hidden></section>
   <section data-p="yappy" hidden></section>
-  <section data-p="cola" hidden></section>
-  <section data-p="ediciones" hidden></section>
-  <section data-p="clientes" hidden></section>
+ <section data-p="clientes" hidden></section>
   <section data-p="resumen"></section>
   <section data-p="eventos" hidden></section>
   <section data-p="pedidos" hidden></section>
@@ -93,8 +89,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261202e"></script>
-<script src="nc-api.js?v=20261202"></script>
+<script src="tienda.js?v=20261203a"></script>
+<script src="nc-api.js?v=20261203a"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -150,7 +146,7 @@ function panel() {
       (sinMatch ? '<div class="cifra"><b class="mal">' + sinMatch + '</b><span>Yappys sin match (revisar)</span></div>' : '') +
       '<div class="cifra"><b>' + cuenta('pagado') + '</b><span>en cola</span></div>' +
       '<div class="cifra"><b>' + cuenta('edicion') + '</b><span>en edición</span></div>' +
-      '<div class="cifra"><b>' + T.edicionesPendientes().length + '</b><span>sesiones por editar</span></div>' +
+      '<div class="cifra"><b>' + cuentaSes() + '</b><span>sesiones por editar</span></div>' +
       '<div class="cifra"><b>' + cuenta('entregado') + '</b><span>entregados</span></div>' +
       '<div class="cifra"><b>' + todos.filter(function (p) { return p.capturaEstado === 'revisar'; }).length + '</b><span>capturas por revisar</span></div>' +
       '<div class="cifra"><b>' + T.reclamos().filter(function (r) { return r.estado === 'pendiente'; }).length + '</b><span>reclamos por revisar</span></div></div>' +
@@ -286,36 +282,90 @@ function panel() {
     box.querySelectorAll('[data-rest]').forEach(function (b) { b.onclick = function () { T.restaurar(b.dataset.rest); papelera(); }; });
   }
 
-  // ---------------- cola de edición: se edita en el orden del ticket, uno detrás de otro
-  var coEv = '';
-  function cola() {
-    var box = document.querySelector('[data-p=cola]');
-    var conCola = EV.filter(function (e) { return T.cola(e.id).length; });
-    if (!coEv) coEv =conCola.length ? conCola[0].id : (EV[0] && EV[0].id);
-    var l = T.cola(coEv);
-    box.innerHTML = '<p class="nota" style="margin-top:0">Una fila por carrera, en orden de turno (el turno se da cuando llega el pago). El corredor ve «Tu turno: 15 · NC va por el 6». Las sesiones van en <b>✏️ Ediciones pendientes</b>.</p>' +
-      '<div class="fila"><select class="sel" id="coEv" style="max-width:320px">' + EV.filter(function (e) { return e.fotos.length; }).map(function (e) { var n = T.cola(e.id).length; return '<option value="' + esc(e.id) + '">' + esc(e.nombre) + (n ? ' · ' + n + ' en fila' : '') + '</option>'; }).join('') + '</select>' +
-      '<span class="nota">NC va por el <b>' + T.vaPor(coEv) + '</b></span></div>' +
-      (l.length ? l.map(function (p, i) {
-        return '<div class="tarjeta ped"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '><div>' +
-          '<span class="tk" style="font-size:22px">Turno ' + p.turno + '</span> <span class="tk">' + esc(p.ticket) + '</span> <span class="estado e-' + p.estado + '">' + ESTADOS[p.estado] + '</span>' +
-          (p.finisher ? ' <span class="nota">⭐ historia: ' + esc(p.finisher) + '</span>' : '') + (p.patrocinio ? ' <span class="nota">🎉 ' + (p.gratisPatrocinio || 0) + ' gratis con logo</span>' : '') +
-          (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
-          '<div style="margin-top:4px"><b>' + esc(p.nombre) + '</b> · ' + esc(p.eventoNombre) + ' · ' + p.fotos.length + (p.fotos.length === 1 ? ' foto' : ' fotos') + '</div>' +
-          '<div class="lista">' + esc(p.fotos.join(', ')) + '</div></div>' +
-          '<div class="acciones" style="flex-direction:column;align-items:stretch">' +
-          '<button class="mini-btn na" data-ccop="' + esc(p.ticket) + '">Copiar para Lightroom</button>' +
-          (p.estado === 'pagado' ? '<button class="mini-btn" data-cedit="' + esc(p.ticket) + '">✏️ Empezar a editar</button>' : '') +
-          '<a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(p.tel) + '">💬 WhatsApp</a></div></div>';
-      }).join('') + '<p class="nota">Cuando termines, súbelas a Drive y entrégalas en <b>Entregar editadas</b>: el siguiente sube solo.</p>'
-        : '<p class="vacio">La cola está vacía. 🎉</p>');
-    box.querySelectorAll('[data-ccop]').forEach(function (b) { b.onclick = function () { var p = T.pedidos().filter(function (x) { return x.ticket === b.dataset.ccop; })[0]; copiar(p.fotos.join(', '), b); if (aEdicion([p])) setTimeout(cola, 1600); }; });
-    box.querySelectorAll('[data-cedit]').forEach(function (b) { b.onclick = function () { T.actualizar(b.dataset.cedit, { estado: 'edicion' }); cola(); }; });
-    var cs = box.querySelector('#coEv'); if (cs) { cs.value = coEv; cs.onchange = function () { coEv = cs.value; cola(); }; }
+  // ---------------- 03-12-2026 (Nelson): «Pedidos», «Cola de edición» y «Ediciones pendientes» en UNA pestaña con DOS colas:
+  //   📸 Sesiones: sesiones normales, por FECHA DE ENTREGA (la sale de su reserva; la puedes cambiar; sin fecha = flexible, al final)
+  //   🎉 Eventos: coberturas y carreras, la cola por turnos de siempre
+  //   📋 Todos los pedidos: la lista de siempre, con todos los estados
+  // Las reglas de pedidos y de la cola no cambian. Se pueden agregar pendientes a mano (Necty también, por WhatsApp).
+  var vistaPed = 'sesiones', fCola = { tipo: '', ev: '' }, abiertoAgregar = false;
+  var TIPO_ED = T.TIPOS_EDICION, EST_ED = T.ESTADOS_EDICION;
+  function tipoBadge(t) { return '<span class="estado e-tipo">' + (TIPO_ED[t] || esc(t)) + '</span>'; }
+  function fechaEd(f) { return f ? new Date(f + 'T12:00:00').toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', month: 'short' }) : ''; }
+  function faltan(f) {
+    if (!f) return '<span class="nota">flexible (sin fecha)</span>';
+    var hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+    var d = Math.round((new Date(f + 'T12:00:00') - hoy) / 864e5);
+    return '<b class="' + (d <= 2 ? 'mal' : 'ok') + '">' + (d < 0 ? '¡atrasada ' + (-d) + (d === -1 ? ' día' : ' días') + '!' : d === 0 ? '¡es hoy!' : d === 1 ? 'mañana' : 'en ' + d + ' días') + '</b>';
+  }
+  function manuales(cola) { return T.pendientesManuales().filter(function (p) { return p.estado !== 'entregado' && (cola === 'sesiones' ? p.tipo === 'sesion' : p.tipo !== 'sesion'); }); }
+  function cuentaSes() { return T.trabajosSesion().filter(function (x) { return x.estado !== 'entregado'; }).length + manuales('sesiones').length; }
+  function cuentaEv() { return T.cola().length + manuales('eventos').length; }
+  function contarTab() { var tab = document.querySelector('.tab[data-t=pedidos]'), n = cuentaSes() + cuentaEv(); if (tab) tab.textContent = '✏️ Pedidos y ediciones' + (n ? ' (' + n + ')' : ''); }
+  function selEstado(attr, actual) { return '<select class="sel" ' + attr + ' aria-label="Estado">' + Object.keys(EST_ED).map(function (k) { return '<option value="' + k + '"' + (k === actual ? ' selected' : '') + '>' + EST_ED[k] + '</option>'; }).join('') + '</select>'; }
+  function entregaHtml(clave, fecha, de) {
+    return '<div class="nota" style="margin-top:6px">📅 Entregar: ' + (fecha ? '<b>' + esc(fechaEd(fecha)) + '</b> · ' : '') + faltan(fecha) +
+      (de && fecha ? ' <span class="nota">(' + (de === 'tú' ? 'la pusiste tú' : de === 'cumpleaños' ? 'antes del cumpleaños' : 'de la reserva') + ')</span>' : '') +
+      ' <input type="date" class="sel" style="max-width:165px;padding:4px 8px;display:inline-block" data-ent="' + esc(clave) + '" value="' + esc(fecha || '') + '" aria-label="Cambiar fecha de entrega">' +
+      (fecha ? ' <button class="mini-btn" data-entx="' + esc(clave) + '">Sin fecha</button>' : '') + '</div>';
+  }
+  function tarjetaManual(p, i) {
+    return '<div class="tarjeta ped"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '><div>' +
+      (i >= 0 ? '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> ' : '') + '<b>' + esc(p.nombre) + '</b> ' + tipoBadge(p.tipo) + ' <span class="estado e-' + p.estado + '">' + EST_ED[p.estado] + '</span>' +
+      (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
+      '<div class="nota">✍️ Agregado a mano' + (p.por === 'necty' ? ' por Necty' : '') + ' el ' + new Date(p.creado).toLocaleDateString('es-PA') + ' · ' + esc(p.id) + '</div>' +
+      (p.nota ? '<div class="msj">' + esc(p.nota) + '</div>' : '') + entregaHtml(p.id, p.entrega, '') + '</div>' +
+      '<div class="acciones" style="flex-direction:column;align-items:stretch">' + selEstado('data-pest="' + esc(p.id) + '"', p.estado) +
+      '<button class="mini-btn" data-mquitar="' + esc(p.id) + '">Quitar</button></div></div>';
+  }
+  function formAgregar() {
+    var t = vistaPed === 'eventos' ? 'cobertura' : 'sesion';
+    return '<div class="tarjeta" id="agForm"><b>＋ Agregar pendiente</b>' +
+      '<div class="fila" style="margin-top:8px"><input id="agN" class="buscar" placeholder="¿De quién o de qué? (ej. Graduación de Ana)" style="flex:1;min-width:220px" maxlength="120">' +
+      '<select id="agT" class="sel" style="max-width:180px">' + Object.keys(TIPO_ED).map(function (k) { return '<option value="' + k + '"' + (k === t ? ' selected' : '') + '>' + TIPO_ED[k] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fila"><input id="agNota" class="buscar" placeholder="Nota (opcional): qué falta, cuántas fotos…" style="flex:1;min-width:220px" maxlength="500">' +
+      '<label class="nota" style="display:flex;gap:6px;align-items:center">📅 Entregar para <input id="agF" type="date" class="sel" style="max-width:165px;padding:4px 8px"></label></div>' +
+      '<div class="fila"><button class="btn" id="agOk">Agregar</button><button class="mini-btn" id="agNo">Cancelar</button></div></div>';
   }
 
-  // ---------------- ediciones pendientes (02-12-2026, Nelson): las sesiones normales también tienen su cola.
-  // Entra la sesión cuando la dueña envía su selección (Necty avisa) y sale sola cuando suben las finales (editadas).
+  function pintarPed() {
+    var box = document.querySelector('[data-p=pedidos]'), nS = cuentaSes(), nE = cuentaEv();
+    box.innerHTML = '<div class="chips" role="group" aria-label="Qué cola ver" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">' +
+      [['sesiones', '📸 Sesiones' + (nS ? ' (' + nS + ')' : '')], ['eventos', '🎉 Eventos' + (nE ? ' (' + nE + ')' : '')], ['todos', '📋 Todos los pedidos']].map(function (v) {
+        return '<button class="chip' + (vistaPed === v[0] ? ' on' : '') + '" data-vista="' + v[0] + '"' + (vistaPed === v[0] ? ' aria-pressed="true"' : '') + '>' + v[1] + '</button>';
+      }).join('') + (vistaPed !== 'todos' ? '<button class="chip" data-agregar>＋ Agregar</button>' : '') + '</div>' +
+      (abiertoAgregar && vistaPed !== 'todos' ? formAgregar() : '') + '<div id="pedCuerpo"></div>';
+    var cuerpo = box.querySelector('#pedCuerpo');
+    if (vistaPed === 'sesiones') colaSesiones(cuerpo); else if (vistaPed === 'eventos') colaEventos(cuerpo); else pedidosLista(cuerpo);
+    contarTab();
+    box.querySelectorAll('[data-vista]').forEach(function (b) { b.onclick = function () { vistaPed = b.dataset.vista; abiertoAgregar = false; pintarPed(); }; });
+    var ag = box.querySelector('[data-agregar]'); if (ag) ag.onclick = function () { abiertoAgregar = !abiertoAgregar; pintarPed(); if (abiertoAgregar) box.querySelector('#agN').focus(); };
+    var ok = box.querySelector('#agOk');
+    if (ok) {
+      box.querySelector('#agNo').onclick = function () { abiertoAgregar = false; pintarPed(); };
+      ok.onclick = function () {
+        var n = box.querySelector('#agN').value.trim(); if (!n) { box.querySelector('#agN').focus(); return; }
+        var tipo = box.querySelector('#agT').value;
+        T.agregarPendiente({ nombre: n, tipo: tipo, nota: box.querySelector('#agNota').value, entrega: box.querySelector('#agF').value, por: 'panel' });
+        abiertoAgregar = false; vistaPed = tipo === 'sesion' ? 'sesiones' : 'eventos'; pintarPed();
+      };
+    }
+    // lo de las dos colas (fecha de entrega, estado de sesiones y de los agregados a mano, quitar)
+    box.onchange = function (e) {
+      var el = e.target;
+      if (el.dataset.ent) { T.ponerEntrega(el.dataset.ent, el.value); pintarPed(); }
+      else if (el.dataset.pest) {
+        if (el.value === 'entregado' && !confirm('¿Ya está entregado? Sale de la cola.')) { pintarPed(); return; }
+        T.estadoPendiente(el.dataset.pest, el.value); pintarPed();
+      }
+    };
+    box.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.entx) { T.ponerEntrega(b.dataset.entx, ''); pintarPed(); }
+      else if (b.dataset.mquitar && confirm('¿Quitar «' + b.closest('.tarjeta').querySelector('b').textContent + '» de la cola? (si ya lo entregaste, mejor márcalo «Entregado»)')) { T.quitarPendiente(b.dataset.mquitar); pintarPed(); }
+    };
+  }
+
+  // 📸 cola de sesiones: por fecha de entrega (sin fecha = flexible, al final, en el orden en que eligieron)
   // cara de la clienta (02-12-2026, Nelson: «fotos de perfil como en las carreras»): su foto de perfil del panel
   // (la portada ⭐ de su sesión, la misma de Agendar, guardada en este celular como «ncav») → si no, la primera que eligió
   function caraSesion(x) {
@@ -334,27 +384,67 @@ function panel() {
     return c ? '<img class="cara-ped' + (c.foto ? ' foto' : '') + '" src="' + esc(c.src) + '" alt="Cara de ' + esc(x.cliente) + '" title="' + (c.foto ? 'Su primera foto elegida (no tengo su foto de perfil)' : esc(x.cliente)) + '" loading="lazy" data-zoom="' + esc(c.src) + '">'
       : '<div class="cara-ped" title="Sin foto">👤</div>';
   }
-  function ediciones() {
-    var box = document.querySelector('[data-p=ediciones]'), l = T.edicionesPendientes();
+  function colaSesiones(box) {
+    var l = T.trabajosSesion().filter(function (x) { return x.estado !== 'entregado'; }).map(function (x) { return { s: x, desde: x.enviada, entrega: x.entrega }; })
+      .concat(manuales('sesiones').map(function (p) { return { m: p, desde: p.creado, entrega: p.entrega || '' }; })).sort(T._ordenSesiones);
     var dias = function (iso) { var d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'hace 1 día' : 'hace ' + d + ' días'; };
-    box.innerHTML = '<p class="nota" style="margin-top:0">Sesiones donde la clienta <b>ya eligió</b> y faltan las editadas. La primera que eligió va primero. ' +
-      'Cuando subes las finales a su carpeta, la sesión <b>sale sola</b> de aquí. Cada mañana Necty te dice cuáles te quedan.</p>' +
-      (l.length ? l.map(function (x, i) {
-        var notas = Object.keys(x.notas).filter(function (k) { return x.notas[k]; });
+    box.innerHTML = '<p class="nota" style="margin-top:0">Sesiones donde la clienta <b>ya eligió</b> (y lo que agregues a mano), por <b>fecha de entrega</b>: la más cercana primero; ' +
+      'las que no tienen fecha (flexibles) van al final. La fecha sale de su reserva (cumpleaños o «entregar para») y la puedes cambiar aquí. Cuando subes las finales, <b>sale sola</b>.</p>' +
+      (l.length ? l.map(function (o, i) {
+        if (o.m) return tarjetaManual(o.m, i);
+        var x = o.s, notas = Object.keys(x.notas).filter(function (k) { return x.notas[k]; });
         return '<div class="tarjeta ped con-cara"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '>' + caraSesionHtml(x) + '<div>' +
-          '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> <b>' + esc(x.cliente) + '</b> · ' + esc(x.sesion) + (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
+          '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> <b>' + esc(x.cliente) + '</b> · ' + esc(x.sesion) + ' <span class="estado e-' + x.estado + '">' + EST_ED[x.estado] + '</span>' + (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
           '<div class="nota">Eligió ' + x.fotos.length + (x.fotos.length === 1 ? ' foto' : ' fotos') + ' ' + dias(x.enviada) + ' (' + new Date(x.enviada).toLocaleDateString('es-PA') + ')' +
           (x.extra ? ' · <span class="mal">' + x.extra + ' extra ($' + x.extra * 10 + ')</span>' : '') + ' · sesión del ' + esc(x.fecha) + '</div>' +
+          entregaHtml('S:' + x.id, x.entrega, x.entregaDe) +
           '<div class="lista">' + esc(x.fotos.join(', ')) + '</div>' +
           (notas.length ? '<div class="msj"><b>📝 Notas de la clienta:</b>\n' + notas.map(function (k) { return '• ' + esc(k) + ': ' + esc(x.notas[k]); }).join('\n') + '</div>' : '') + '</div>' +
           '<div class="acciones" style="flex-direction:column;align-items:stretch">' +
-          '<button class="mini-btn na" data-elr="' + i + '">Copiar para Lightroom</button>' +
+          '<button class="mini-btn na" data-elr="' + esc(x.id) + '">Copiar para Lightroom</button>' + selEstado('data-pest="S:' + esc(x.id) + '"', x.estado) +
           (x.tel ? '<a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(x.tel) + '">💬 WhatsApp</a>' : '') + '</div></div>';
-      }).join('') : '<p class="vacio">No te queda nada por editar. 🎉</p>') +
+      }).join('') : '<p class="vacio">No te queda ninguna sesión por editar. 🎉</p>') +
       '<p class="nota">En Lightroom Classic: Biblioteca → filtro de Texto → Nombre de archivo → Contiene → pegar.</p>';
     box.querySelectorAll('[data-zoom]').forEach(function (im) { im.onclick = function () { window.open(im.dataset.zoom.replace(/=w\d+$/, '=w800'), '_blank'); }; });
-    box.querySelectorAll('[data-elr]').forEach(function (b) { b.onclick = function () { copiar(l[b.dataset.elr].fotos.join(', '), b); }; });
-    var tab = document.querySelector('.tab[data-t=ediciones]'); if (tab) tab.textContent = '✏️ Ediciones pendientes' + (l.length ? ' (' + l.length + ')' : '');
+    // igual que en las carreras: al copiar para Lightroom pasa sola a «✏️ En edición»
+    box.querySelectorAll('[data-elr]').forEach(function (b) { b.onclick = function () {
+      var x = l.filter(function (o) { return o.s && o.s.id === b.dataset.elr; })[0].s; copiar(x.fotos.join(', '), b);
+      if (x.estado === 'pagado') { T.estadoPendiente('S:' + x.id, 'edicion'); setTimeout(pintarPed, 1600); }
+    }; });
+  }
+
+  // 🎉 cola de eventos: coberturas y carreras, se edita en el orden del turno, uno detrás de otro (como siempre)
+  function colaEventos(box) {
+    var todos = T.cola(), evs = [];
+    todos.forEach(function (p) { var e = evs.filter(function (z) { return z.id === p.evento; })[0]; if (!e) evs.push(e = { id: p.evento, nombre: p.eventoNombre, tipo: T.tipoPedido(p), n: 0 }); e.n++; });
+    if (fCola.ev && !evs.some(function (e) { return e.id === fCola.ev; })) fCola.ev = '';
+    var l = todos.filter(function (p) { return (!fCola.tipo || T.tipoPedido(p) === fCola.tipo) && (!fCola.ev || p.evento === fCola.ev); });
+    var man = manuales('eventos').filter(function (p) { return !fCola.tipo || p.tipo === fCola.tipo; }).sort(function (a, b) { return String(a.entrega || '9').localeCompare(String(b.entrega || '9')) || String(a.creado).localeCompare(String(b.creado)); });
+    box.innerHTML = '<p class="nota" style="margin-top:0">Coberturas y carreras, en orden de turno (el turno se da cuando llega el pago). El corredor o invitado ve «Tu turno: 15 · NC va por el 6».</p>' +
+      '<div class="fila">' + [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']].map(function (c) { return '<button class="chip' + (fCola.tipo === c[0] ? ' on' : '') + '" data-ctipo="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
+      '<select class="sel" id="coEv" style="max-width:320px"><option value="">Todos los eventos</option>' + evs.filter(function (e) { return !fCola.tipo || e.tipo === fCola.tipo; }).map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.nombre) + ' · ' + e.n + ' en fila</option>'; }).join('') + '</select>' +
+      (fCola.ev ? '<span class="nota">NC va por el <b>' + T.vaPor(fCola.ev) + '</b></span>' : '') + '</div>' +
+      (l.length ? l.map(function (p) {
+        var ahora = p.turno === T.vaPor(p.evento);
+        return '<div class="tarjeta ped con-cara"' + (ahora ? ' style="border-color:var(--naranja)"' : '') + '>' + caraHtml(p) + '<div>' +
+          '<span class="tk" style="font-size:22px">Turno ' + p.turno + '</span> <span class="tk">' + esc(p.ticket) + '</span> ' + tipoBadge(T.tipoPedido(p)) + ' <span class="estado e-' + p.estado + '">' + ESTADOS[p.estado] + '</span>' +
+          (p.finisher ? ' <span class="nota">⭐ historia: ' + esc(p.finisher) + '</span>' : '') + (p.patrocinio ? ' <span class="nota">🎉 ' + (p.gratisPatrocinio || 0) + ' gratis con logo</span>' : '') +
+          (ahora ? ' <b class="ok">← ahora</b>' : '') +
+          '<div style="margin-top:4px"><b>' + esc(p.nombre) + '</b> · ' + esc(p.eventoNombre) + ' · ' + p.fotos.length + (p.fotos.length === 1 ? ' foto' : ' fotos') + '</div>' +
+          '<div class="lista">' + esc(p.fotos.join(', ')) + '</div></div>' +
+          '<div class="acciones" style="flex-direction:column;align-items:stretch">' +
+          '<button class="mini-btn na" data-ccop="' + esc(p.ticket) + '">Copiar para Lightroom</button>' +
+          (p.estado === 'pagado' ? '<button class="mini-btn" data-cedit="' + esc(p.ticket) + '">✏️ Empezar a editar</button>' : '') +
+          '<a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(p.tel) + '">💬 WhatsApp</a></div></div>';
+      }).join('') + '<p class="nota">Cuando termines, súbelas a Drive y entrégalas en <b>Entregar editadas</b>: el siguiente sube solo.</p>'
+        : (man.length ? '' : '<p class="vacio">La cola está vacía. 🎉</p>')) +
+      (man.length ? titulo('✍️ Agregados a mano') + man.map(function (p, i) { return tarjetaManual(p, l.length ? -1 : i); }).join('') : '');
+    l.forEach(function (p) { cargarPersonas(ev(p.evento), pintarPed); });
+    box.querySelectorAll('[data-zoom]').forEach(function (im) { im.onclick = function () { window.open(im.dataset.zoom.replace(/=w\d+$/, '=w800'), '_blank'); }; });
+    box.querySelectorAll('[data-ctipo]').forEach(function (b) { b.onclick = function () { fCola.tipo = b.dataset.ctipo; fCola.ev = ''; pintarPed(); }; });
+    box.querySelectorAll('[data-ccop]').forEach(function (b) { b.onclick = function () { var p = T.pedidos().filter(function (x) { return x.ticket === b.dataset.ccop; })[0]; copiar(p.fotos.join(', '), b); if (aEdicion([p])) setTimeout(pintarPed, 1600); }; });
+    box.querySelectorAll('[data-cedit]').forEach(function (b) { b.onclick = function () { T.actualizar(b.dataset.cedit, { estado: 'edicion' }); pintarPed(); }; });
+    var cs = box.querySelector('#coEv'); if (cs) { cs.value = fCola.ev; cs.onchange = function () { fCola.ev = cs.value; pintarPed(); }; }
   }
 
   // ---------------- pagos Yappy: cruce de cada Yappy que llega al correo con los pedidos que esperan pago
@@ -526,15 +616,14 @@ function panel() {
       : '<div class="cara-ped" title="Sin foto">👤</div>';
   }
   var fPed = { ev: '', estado: '' };
-  function pedidos() {
-    var box = document.querySelector('[data-p=pedidos]');
+  function pedidosLista(box) {   // 📋 «Todos los pedidos» (03-12: dentro de «Pedidos y ediciones»)
     var l = T.pedidos().filter(function (p) { return !p.borrado && (!fPed.ev || p.evento === fPed.ev) && (!fPed.estado || p.estado === fPed.estado); }).reverse();
-    l.forEach(function (p) { cargarPersonas(ev(p.evento), pedidos); });
+    l.forEach(function (p) { cargarPersonas(ev(p.evento), pintarPed); });
     box.innerHTML = '<div class="fila"><select class="sel" id="fEv" style="max-width:280px">' + opcionesEventos(true) + '</select>' +
       '<select class="sel" id="fEs" style="max-width:200px"><option value="">Todos los estados</option>' + Object.keys(ESTADOS).map(function (k) { return '<option value="' + k + '">' + ESTADOS[k] + '</option>'; }).join('') + '</select></div>' +
       (l.length ? l.map(function (p) {
         var pos = (p.turno ? ' · turno ' + p.turno : '') + (p.tipo && p.tipo !== 'carrera' ? ' · ' + ({ preventa: 'preventa ' + (p.paquete ? p.paquete.nombre : ''), impresion: 'impresiones', diferencia: 'diferencia de ' + p.de, 'extras-sesion': 'extras de sesión' }[p.tipo] || p.tipo) : '');
-        return '<div class="tarjeta ped con-cara">' + caraHtml(p) + '<div><span class="tk">' + esc(p.ticket) + '</span> <span class="estado e-' + p.estado + '">' + ESTADOS[p.estado] + '</span>' + esc(pos) +
+        return '<div class="tarjeta ped con-cara">' + caraHtml(p) + '<div><span class="tk">' + esc(p.ticket) + '</span> ' + tipoBadge(T.tipoPedido(p)) + ' <span class="estado e-' + p.estado + '">' + ESTADOS[p.estado] + '</span>' + esc(pos) +
           '<div style="margin-top:4px"><b>' + esc(p.nombre) + '</b> · <a href="https://wa.me/507' + esc(p.tel) + '" target="_blank">' + esc(p.tel) + '</a>' + (p.correo ? ' · ' + esc(p.correo) : '') + (p.dorsal ? ' · dorsal ' + esc(p.dorsal) : '') + '</div>' +
           '<div class="nota">' + esc(p.eventoNombre) + ' · ' + new Date(p.creado).toLocaleString('es-PA') + ' · ' + p.fotos.length + (p.fotos.length === 1 ? ' foto' : ' fotos') +
           ((p.gratis || []).length ? ' (' + p.gratis.length + (p.gratis.length === 1 ? ' grupal gratis)' : ' grupales gratis)') : '') + ' · ' + (Number(p.monto) ? $(p.monto) : 'GRATIS') +
@@ -546,20 +635,20 @@ function panel() {
       }).join('') : '<p class="vacio">No hay pedidos con ese filtro.</p>');
     var fe = box.querySelector('#fEv'), fs = box.querySelector('#fEs');
     fe.value = fPed.ev; fs.value = fPed.estado;
-    fe.onchange = function () { fPed.ev = fe.value; pedidos(); };
-    fs.onchange = function () { fPed.estado = fs.value; pedidos(); };
-    box.querySelectorAll('[data-cop]').forEach(function (b) { b.onclick = function () { var p = T.pedidos().filter(function (x) { return x.ticket === b.dataset.cop; })[0]; copiar(p.fotos.join(', '), b); if (aEdicion([p])) setTimeout(pedidos, 1600); }; });
-    box.querySelectorAll('[data-pborrar]').forEach(function (b) { b.onclick = function () { borrarCon('pedido', b.dataset.pborrar, 'el pedido ' + b.dataset.pborrar, pedidos); }; });
+    fe.onchange = function () { fPed.ev = fe.value; pintarPed(); };
+    fs.onchange = function () { fPed.estado = fs.value; pintarPed(); };
+    box.querySelectorAll('[data-cop]').forEach(function (b) { b.onclick = function () { var p = T.pedidos().filter(function (x) { return x.ticket === b.dataset.cop; })[0]; copiar(p.fotos.join(', '), b); if (aEdicion([p])) setTimeout(pintarPed, 1600); }; });
+    box.querySelectorAll('[data-pborrar]').forEach(function (b) { b.onclick = function () { borrarCon('pedido', b.dataset.pborrar, 'el pedido ' + b.dataset.pborrar, pintarPed); }; });
     box.querySelectorAll('[data-zoom]').forEach(function (im) { im.onclick = function () { window.open(im.dataset.zoom.replace(/=w\d+$/, '=w800'), '_blank'); }; });
     box.querySelectorAll('[data-est]').forEach(function (s) {
       s.onchange = function () {
         var p = T.pedidos().filter(function (x) { return x.ticket === s.dataset.est; })[0];
         if (p.estado === 'esperando' && s.value !== 'esperando') {
           // sacarlo de "esperando" es confirmar el pago a mano (y así Necty te avisa)
-          if (!confirm('¿Confirmas que ya te llegó el Yappy de ' + p.ticket + '?')) { pedidos(); return; }
+          if (!confirm('¿Confirmas que ya te llegó el Yappy de ' + p.ticket + '?')) { pintarPed(); return; }
           T.confirmarPago(p.ticket, null); if (s.value !== 'pagado') T.actualizar(p.ticket, { estado: s.value });
         } else T.actualizar(s.dataset.est, { estado: s.value });
-        pedidos();
+        pintarPed();
       };
     });
   }
@@ -943,7 +1032,7 @@ function panel() {
       else if (b.hasAttribute('data-sdupd')) { SD = null; DIR = null; sindueno(); }
     };
   }
-  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: cola, ediciones: ediciones, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pedidos, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes,
+  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: function () { vistaPed = 'eventos'; ir('pedidos'); }, ediciones: function () { vistaPed = 'sesiones'; ir('pedidos'); }, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pintarPed, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes,
     pruebas: function () { sesiones('pruebas'); }, finales: function () { sesiones('finales'); } };   // 29-11: las de sesión, por categoría
   function ir(t) {
     var panel = t === 'pruebas' || t === 'finales' ? 'sesiones' : t;
@@ -958,9 +1047,10 @@ function panel() {
     // 25-11-2026 (Nelson): un solo «Por publicar», el de Agendar (para Instagram). La pestaña vieja de aquí ya no sale.
     // 29-11-2026 (Nelson): todas las galerías juntas por categoría: pruebas, finales, News (carreras, graduaciones, eventos)
     // 02-12-2026 (Nelson): «✏️ Ediciones pendientes» (sesiones que ya eligieron) sale en los dos menús
-    galerias: { titulo: 'Galerías', tabs: ['pruebas', 'ediciones', 'finales', 'eventos', 'sindueno', 'grupales'] },
+    // 03-12-2026 (Nelson): Pedidos + Cola de edición + Ediciones pendientes = una sola pestaña «✏️ Pedidos y ediciones» (dos colas)
+    galerias: { titulo: 'Galerías', tabs: ['pruebas', 'pedidos', 'finales', 'eventos', 'sindueno', 'grupales'] },
     // 29-11-2026 (Nelson): «Pedidos», no «de carreras»: puede haber pedidos de cualquier evento. Las preventas también son pedidos.
-    pedidos: { titulo: 'Pedidos', tabs: ['resumen', 'pedidos', 'cola', 'ediciones', 'capturas', 'reclamos', 'preventas', 'yappy', 'entregas', 'lightroom', 'papelera'] },
+    pedidos: { titulo: 'Pedidos', tabs: ['resumen', 'pedidos', 'capturas', 'reclamos', 'preventas', 'yappy', 'entregas', 'lightroom', 'papelera'] },
     // 24-11-2026 (Nelson): los corredores van DENTRO de Clientes, junto a Reservas, Base e Interesados
     clientes: { titulo: 'Clientes', tabs: ['clientes'], seg: true }
   };
@@ -997,7 +1087,8 @@ function panel() {
   });
   grupo(location.hash === '#clientes-carreras' ? 'clientes' : window.NCPanel && NCPanel.pedido() === 'galerias' ? 'galerias' : 'pedidos');
   // 02-12-2026: el link del aviso de Necty («Ya está en tu cola») abre directo las ediciones pendientes; si no, solo el número en la pestaña
-  if (location.hash === '#ediciones') ir('ediciones'); else ediciones();
+  // 03-12: #ediciones abre la cola de sesiones y #cola la de eventos (links viejos de los avisos)
+  if (location.hash === '#ediciones' || location.hash === '#sesiones') { vistaPed = 'sesiones'; ir('pedidos'); } else if (location.hash === '#cola' || location.hash === '#eventos') { vistaPed = 'eventos'; ir('pedidos'); } else contarTab();
   // cuántas carpetas esperan dueña (en la pestaña «🔗 Sin dueño»), sin esperar a que la abras
   if (window.NC_API.real && !SD) (window.NC_CARGA ? NC_CARGA.silencio(function () { return sdCargar(false); }) : sdCargar(false)).catch(function () {});
 }

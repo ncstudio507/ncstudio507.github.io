@@ -80,7 +80,8 @@
       repintarAdmin = repintar;
       ['crear', 'actualizar', 'registrarYappy', 'confirmarPago', 'revisarCaptura', 'entregar', 'marcarGrupal', 'crearAlbum', 'cambiarAlbum', 'borrarAlbum', 'ponerEnAlbum',
         'guardarPrecios', 'liberar', 'guardarPreventa', 'asignarPreventas', 'resolverReclamo', 'borrar', 'restaurar', 'guardarGrupo', 'ponerGrupo', 'guardarContactos',
-        'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto'].forEach(function (fn) {
+        'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto',
+        'agregarPendiente', 'estadoPendiente', 'ponerEntrega', 'quitarPendiente'] /* 03-12-2026: «Pedidos y ediciones» */.forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           var args = [].slice.call(arguments), r = orig.apply(T, args);
