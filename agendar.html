@@ -1389,7 +1389,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   }
   /* ===================== BASE DE CLIENTES ===================== */
   var BASE = null, PEOPLE = false;
-  function segCli(act) { return '<div class="seg" role="group" aria-label="Vista de clientes"><button data-cv="res" aria-pressed="' + (act === "res") + '">Reservas</button><button data-cv="base" aria-pressed="' + (act === "base") + '">Base de clientes</button><button data-cv="int" aria-pressed="' + (act === "int") + '">Interesados</button><button data-cv="car" aria-pressed="false">🏃 Carreras</button></div>'; }
+  function segCli(act) { return '<div class="seg" role="group" aria-label="Vista de clientes"><button data-cv="res" aria-pressed="' + (act === "res") + '">Reservas</button><button data-cv="base" aria-pressed="' + (act === "base") + '">Base de clientes</button><button data-cv="int" aria-pressed="' + (act === "int") + '">Interesados</button><button data-cv="car" aria-pressed="false">📸 Eventos</button></div>'; }
   // 24-11-2026 (Nelson): los clientes de carreras viven dentro de Clientes (se ven con el panel de galerías)
   function bindCli() { Array.prototype.forEach.call(app.querySelectorAll("[data-cv]"), function (b) { b.onclick = function () { var v = b.getAttribute("data-cv"); if (v === "car") { location.href = "galeria-admin.html#clientes-carreras"; return; } if (v === "base") baseCli(); else if (v === "int") interesados(); else clientes(); }; }); }
   /* ===================== COMPROMISOS: calendario del mes con cupos y detalles ===================== */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer"><!-- 24-11: Google Drive bloquea (429) las fotos si sabe de qué página vienen -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>News · NC Studio</title>
+<title>Eventos · NC Studio</title>
 <meta name="theme-color" content="#222020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
@@ -16,11 +16,11 @@
 <body>
 <header class="hd">
   <a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a>
-  <nav aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html" class="on" aria-current="page">📰 News</a><a href="vip.html">👑 Zona VIP</a></nav>
+  <nav aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html" class="on" aria-current="page">📸 Eventos</a><a href="vip.html">👑 Zona VIP</a></nav>
 </header>
 <main class="wrap">
-  <h1>News</h1>
-  <p class="sub">Galerías de carreras y eventos, novedades y consejos de NC Studio.</p>
+  <h1>Eventos</h1>
+  <p class="sub">Busca tus fotos de las coberturas y carreras donde estuvimos: por tu cara o con una selfie.</p>
   <div class="filtros">
     <input id="q" class="buscar" type="search" placeholder="Buscar evento, lugar…" aria-label="Buscar evento">
     <div id="tipos" class="fila" style="margin:0"></div>
@@ -93,24 +93,27 @@
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function fecha(f) { var p = f.split('-'); return +p[2] + ' ' + MESES[+p[1] - 1] + ' ' + p[0]; }
   function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  // 02-12-2026 (Nelson): News pasa a ser «Eventos», con filtro fijo Todos · Coberturas · Carreras
+  var TIPOS = { todos: 'Todos', cobertura: '🎓 Coberturas', carrera: '🏃 Carreras' };
+  function tipoDe(e) { return e.tipo === 'cobertura' ? 'cobertura' : 'carrera'; }
   function chips(el, valores, clave) {
     el.innerHTML = '';
     valores.forEach(function (v) {
       var b = document.createElement('button');
       b.className = 'chip' + (filtro[clave] === v ? ' on' : '');
-      b.textContent = v === 'todos' ? (clave === 'tipo' ? 'Todo' : 'Todos los años') : v.charAt(0).toUpperCase() + v.slice(1) + (clave === 'tipo' ? 's' : '');
+      b.textContent = clave === 'tipo' ? TIPOS[v] : v === 'todos' ? 'Todos los años' : v;
       b.onclick = function () { filtro[clave] = v; pintar(); };
       el.appendChild(b);
     });
   }
   function pintar() {
-    var tipos = ['todos'].concat(EV.map(function (e) { return e.tipo; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
+    var tipos = ['todos', 'cobertura', 'carrera'];
     var anios = ['todos'].concat(EV.map(function (e) { return e.fecha.slice(0, 4); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().reverse());
     chips(document.getElementById('tipos'), tipos, 'tipo');
     chips(document.getElementById('anios'), anios, 'anio');
     var lista = document.getElementById('lista'); lista.innerHTML = '';
     var q = norm(filtro.q), vis = EV.filter(function (e) {
-      return (filtro.tipo === 'todos' || e.tipo === filtro.tipo) && (filtro.anio === 'todos' || e.fecha.indexOf(filtro.anio) === 0) &&
+      return (filtro.tipo === 'todos' || tipoDe(e) === filtro.tipo) && (filtro.anio === 'todos' || e.fecha.indexOf(filtro.anio) === 0) &&
         (!q || norm(e.nombre + ' ' + e.lugar).indexOf(q) >= 0);
     }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
     vis.forEach(function (e) {
@@ -118,7 +121,7 @@
       var nf = e.nfotos != null ? e.nfotos : (e.fotos || []).length, extra = nf ? ' · ' + nf + ' fotos' : '';
       a.innerHTML = '<div class="por"></div><div class="tx"><div class="tipo"></div><h2></h2><div class="meta"></div></div>';
       a.querySelector('.por').style.backgroundImage = 'url("' + e.portada + '")';
-      a.querySelector('.tipo').textContent = e.tipo;
+      a.querySelector('.tipo').textContent = tipoDe(e) === 'cobertura' ? 'Cobertura' : 'Carrera';
       a.querySelector('h2').textContent = e.nombre;
       a.querySelector('.meta').textContent = fecha(e.fecha) + ' · ' + e.lugar + extra;
       // solo si Nelson lo liberó por patrocinio; si no, no sale nada
@@ -131,7 +134,8 @@
       lista.appendChild(a);
     });
     document.getElementById('vacio').hidden = vis.length > 0;
-    document.getElementById('vacio').textContent = EV.length ? 'No hay eventos con ese filtro.' : '📸 Muy pronto aquí vas a encontrar las fotos de las carreras y eventos donde estuvimos.';
+    document.getElementById('vacio').textContent = EV.length ? (filtro.tipo === 'cobertura' ? '🎓 Muy pronto aquí vas a encontrar las fotos de nuestras coberturas.' : 'No hay eventos con ese filtro.')
+      : '📸 Muy pronto aquí vas a encontrar las fotos de las coberturas y carreras donde estuvimos.';
   }
   document.getElementById('q').addEventListener('input', function () { filtro.q = this.value; pintar(); });
   // la lista de eventos la da el servidor (en el prototipo, la tienda de este navegador)

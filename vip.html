@@ -120,7 +120,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
 <script src="nc-carga.js?v=20261129"></script>
 </head>
 <body>
-<div class="top"><a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a><span class="t">Zona VIP</span><span class="saldo" id="saldo" role="status"></span><a class="home" href="index.html" aria-label="Inicio">🏠<span> Inicio</span></a><a class="home" href="news.html" aria-label="News">📰<span> News</span></a></div>
+<div class="top"><a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a><span class="t">Zona VIP</span><span class="saldo" id="saldo" role="status"></span><a class="home" href="index.html" aria-label="Inicio">🏠<span> Inicio</span></a><a class="home" href="news.html" aria-label="Eventos">📸<span> Eventos</span></a></div>
 <div class="bar"></div>
 <main class="wrap" id="app"><div class="msg"><span class="spin" aria-hidden="true"></span>Cargando…</div></main>
 <nav class="nav" id="nav" hidden aria-label="Secciones de tu Zona VIP">
@@ -155,8 +155,8 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   /* ---------------- entrar ---------------- */
   function quien() {
     nav.hidden = true; saldoEl.style.display = "none"; if (window.NCVip) NCVip.olvidar();
-    app.innerHTML = '<section class="card"><h1>Bienvenido a tu Zona VIP 👑</h1><p class="hint">Tu espacio en NC Studio: el proceso de tu sesión, tus pagos, tus fotos de sesiones y de carreras, y nuestros consejos.</p></section>' +
-      '<div class="who"><button id="wc"><i aria-hidden="true">📸</i><span><b>Soy cliente</b><span>Sesiones y carreras · entro con mi número de WhatsApp</span></span></button>' +
+    app.innerHTML = '<section class="card"><h1>Bienvenido a tu Zona VIP 👑</h1><p class="hint">Tu espacio en NC Studio: el proceso de tu sesión, tus pagos, tus fotos de sesiones, coberturas y carreras, y nuestros consejos.</p></section>' +
+      '<div class="who"><button id="wc"><i aria-hidden="true">📸</i><span><b>Soy cliente</b><span>Sesiones, coberturas y carreras · entro con mi número de WhatsApp</span></span></button>' +
       '<button id="wa"><i aria-hidden="true">🔑</i><span><b>Soy administrador</b><span>Solo para Nelson y Charlie</span></span></button></div>';
     $("wc").onclick = function () { telefono(); };
     $("wa").onclick = function () { location.href = "agendar.html"; };
@@ -164,7 +164,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   function telefono(msg) {
     nav.hidden = true; if (window.NCVip) NCVip.olvidar();
     app.innerHTML = (VOLVER ? '<section class="card"><h2>Para elegir tus fotos 📸</h2><p class="hint">Entra con tu número. Si todavía no tienes usuario, lo creas aquí mismo en un minuto. Al terminar te regresamos a tu galería.</p></section>' : '') +
-      '<section class="card"><h2>Entra con tu número</h2><p class="hint">El mismo número de WhatsApp con el que reservaste tu sesión o pediste tus fotos de la carrera. Tu número es tu usuario.</p>' +
+      '<section class="card"><h2>Entra con tu número</h2><p class="hint">El mismo número de WhatsApp con el que reservaste tu sesión o pediste tus fotos de un evento. Tu número es tu usuario.</p>' +
       '<label for="tel">Número de WhatsApp<input id="tel" inputmode="tel" autocomplete="tel" placeholder="6000-0000" value="' + esc(TEL) + '"></label>' +
       '<p class="err" id="er">' + esc(msg || "") + '</p><button class="btn" id="go">Continuar</button><button class="lnk" id="bk">‹ Volver</button></section>';
     $("bk").onclick = quien;
@@ -261,7 +261,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
     var w = document.createElement("div"); w.className = "bien"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Bienvenido a la familia de NC Studio");
     w.innerHTML = '<div><div class="img"><img src="logo.png" alt="NC Studio">' +
       '<h2>¡Bienvenido a la familia<em>NC Studio! 🧡</em></h2>' +
-      '<div class="der"><span>Por crear tu usuario tienes derecho a</span><b>' + R.descuento + ' % de descuento</b><span>en una sesión de fotos futura</span><span class="o">— o —</span><b>' + R.fotos + ' fotos extra gratis</b><span>en tu próxima carrera a la que asistamos</span></div>' +
+      '<div class="der"><span>Por crear tu usuario tienes derecho a</span><b>' + R.descuento + ' % de descuento</b><span>en una sesión de fotos futura</span><span class="o">— o —</span><b>' + R.fotos + ' fotos extra gratis</b><span>en tu próximo evento o carrera donde estemos</span></div>' +
       '<p class="pie">PROFESIONAL · CERCANO · CREATIVO</p></div>' +
       '<button class="btn" id="bienOk">¡Gracias! Entrar a mi Zona VIP</button></div>';
     var img = w.querySelector(".img"), em = ["🎉", "✨", "🧡", "📸", "🎊"];
@@ -274,13 +274,13 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
     var R = D.regalo || { fotos: 3, descuento: 15 };
     return '<section class="regalo"><h2>🎁 Tu regalo de <em>bienvenida</em></h2><p>Elige uno de los dos. Cuando uses uno, el otro se cierra.</p><div class="opc">' +
       '<div><b>' + R.descuento + ' %</b><span>de descuento en una sesión de fotos futura</span><small>Apártalo y se lo avisamos a Nelson para tu próxima reserva.</small></div>' +
-      '<div><b>' + R.fotos + '</b><span>fotos extra gratis en tu próxima carrera a la que asistamos</span><small>Vale para carreras después de hoy' + (D.regaloDesde ? ' (' + esc(fechaHora(D.regaloDesde)) + ')' : '') + ', no para la que ya pediste. Al pedir tus fotos marca «Usar mi regalo».</small></div></div>' +
+      '<div><b>' + R.fotos + '</b><span>fotos extra gratis en tu próximo evento o carrera donde estemos</span><small>Vale para eventos y carreras después de hoy' + (D.regaloDesde ? ' (' + esc(fechaHora(D.regaloDesde)) + ')' : '') + ', no para la que ya pediste. Al pedir tus fotos marca «Usar mi regalo».</small></div></div>' +
       '<button class="btn" id="usarSes">Apartar mi ' + R.descuento + ' % para una sesión</button></section>';
   }
   function regaloBind() {
     var b = $("usarSes"); if (!b) return;
     b.onclick = function () {
-      if (!confirm("¿Apartar tu " + (D.regalo || {}).descuento + " % para tu próxima sesión? Ya no podrás usar las fotos gratis en una carrera.")) return;
+      if (!confirm("¿Apartar tu " + (D.regalo || {}).descuento + " % para tu próxima sesión? Ya no podrás usar las fotos gratis en un evento o carrera.")) return;
       cargando(b, "Apartando…");
       call({ action: "vip_regalo", tok: get("ncVipTok") }).then(function (r) {
         if (!r.ok) { listo(b); if (r.salir) { put("ncVipTok", ""); telefono("Tu sesión venció. Entra de nuevo."); return; } modal('<h2>' + esc(r.title) + '</h2>'); return; }
@@ -291,7 +291,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
     };
   }
   function carrerasHtml() {
-    return '<a class="btn dk" href="mis-fotos.html" style="min-height:64px">🏃 Mis fotos de carreras <small style="font-weight:normal;opacity:.8">(' + D.carreras + (D.carreras === 1 ? ' pedido' : ' pedidos') + ')</small></a>';
+    return '<a class="btn dk" href="mis-fotos.html" style="min-height:64px">📸 Mis fotos de eventos <small style="font-weight:normal;opacity:.8">(' + D.carreras + (D.carreras === 1 ? ' pedido' : ' pedidos') + ')</small></a>';
   }
 
   /* ---------------- mi zona ---------------- */
@@ -353,7 +353,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   }
   function inicio() {
     var x = D.reservas[SEL], n = sinLeer(), car = D.carreras || 0, rg = D.bienvenida === "disponible";
-    var h = '<section class="hello"><h1>Hola, <em>' + esc(D.primer) + '</em> 👑</h1><p>' + (x ? (x.dateIso >= new Date().toISOString().slice(0, 10) ? 'Ya falta poco para tu ' + (x.evento ? 'evento' : 'sesión') + '. Aquí tienes todo en un solo lugar.' : 'Aquí tienes todo sobre tu ' + (x.evento ? 'evento' : 'sesión') + '.') : car ? 'Aquí ves tu turno y descargas tus fotos editadas de las carreras.' : 'Todavía no tienes una reserva activa.') + '</p>' +
+    var h = '<section class="hello"><h1>Hola, <em>' + esc(D.primer) + '</em> 👑</h1><p>' + (x ? (x.dateIso >= new Date().toISOString().slice(0, 10) ? 'Ya falta poco para tu ' + (x.evento ? 'evento' : 'sesión') + '. Aquí tienes todo en un solo lugar.' : 'Aquí tienes todo sobre tu ' + (x.evento ? 'evento' : 'sesión') + '.') : car ? 'Aquí ves tu turno y descargas tus fotos editadas de tus eventos y carreras.' : 'Todavía no tienes una reserva activa.') + '</p>' +
       (n ? '<button class="btn" id="vn" style="margin-top:6px">🔔 Tienes ' + n + (n === 1 ? ' aviso nuevo' : ' avisos nuevos') + '</button>' : '') + '</section>';
     if (car) h += carrerasHtml();
     if (rg) h += regaloHtml();

@@ -9,7 +9,7 @@
   function items(d) {
     var L = [{ k: 'inicio', i: '🏠', t: 'Mi VIP', h: 'vip.html?s=inicio' }];
     if (d.sesion) L.push({ k: 'galerias', i: '📸', t: 'Mis galerías', h: 'vip.html?s=galerias' });
-    if (d.carreras) L.push({ k: 'carreras', i: '🏃', t: 'Mis carreras', h: 'mis-fotos.html' });
+    if (d.carreras) L.push({ k: 'carreras', i: '📸', t: 'Mis eventos', h: 'mis-fotos.html' });
     L.push({ k: 'avisos', i: '🔔', t: 'Avisos', h: 'vip.html?s=avisos', n: d.avisos || 0 });
     if (d.consejos) L.push({ k: 'consejos', i: '✨', t: 'Consejos', h: 'vip.html?s=consejos' });
     L.push({ k: 'perfil', i: '👤', t: 'Mi perfil', h: 'vip.html?s=perfil' });
@@ -32,7 +32,7 @@
     lado.innerHTML = '<a class="nc-marca" href="vip.html?s=inicio"><img src="logo.png" alt="NC Studio"><span>Zona VIP' + (d.nombre ? '<br><b style="color:#F99824">' + String(d.nombre).replace(/[<>&"]/g, '') + '</b>' : '') + '</span></a>' +
       (d.saldo ? '<div class="nc-saldo' + (d.pagado ? ' pag' : '') + '">' + String(d.saldo).replace(/[<>&"]/g, '') + '</div>' : '') +
       '<nav class="nc-nav">' + L.map(a).join('') + '</nav>' +
-      '<div class="nc-pie"><a href="index.html">🏠 Página de NC Studio</a><a href="news.html">📰 News</a></div>';
+      '<div class="nc-pie"><a href="index.html">🏠 Página de NC Studio</a><a href="news.html">📸 Eventos</a></div>';
     // abajo caben 5: si hay más, Perfil se queda solo en el menú lateral y se llega desde Mi VIP
     var B = L.length > 5 ? L.filter(function (x) { return x.k !== 'perfil'; }).slice(0, 5) : L;
     abajo.style.gridTemplateColumns = 'repeat(' + B.length + ',1fr)';

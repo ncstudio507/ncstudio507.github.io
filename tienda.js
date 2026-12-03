@@ -191,7 +191,7 @@
     // inv: la invitación a la Zona VIP (con el código para crear su usuario) que se agrega al final
     saludo: function (p, inv) {
       var n = p.fotos.length, g = this.grupoDe(p.tel), frase = g ? this.fraseGrupo(g) : '';
-      return '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 📸 Ya me llegó tu pedido de ' + n + (n === 1 ? ' foto' : ' fotos') + ' de la ' + p.eventoNombre +
+      return '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 📸 Ya me llegó tu pedido de ' + n + (n === 1 ? ' foto' : ' fotos') + (p.evTipo === 'cobertura' ? ' de ' : ' de la ') + p.eventoNombre +
         ' (ticket ' + p.ticket + '). ' + (this.vaPor(p.evento) >= p.turno ? '¡Ya voy con tu pedido!' : 'Tu turno es el ' + p.turno + ' y voy por el ' + this.vaPor(p.evento) + '; te aviso apenas estén listas.') + ' ' + (frase ? frase + ' ' : '') + '¡Gracias por confiar en nosotros! 🧡' +
         (inv && inv.codigo ? '\n\n🔐 Crea tu usuario en la Zona VIP de NC Studio: ahí ves tu turno y descargas tus fotos editadas.\n👉 ' + inv.link + (p.cortesia ? '&r=0' : '') + '\nTu código: ' + inv.codigo + ' (vale ' + inv.dias + ' días)' +
           (p.cortesia ? '' : '\n🎁 Al crearlo te ganas un regalo de bienvenida para la próxima vez.')   // con código de cortesía no hay regalo (Nelson 23-11)
@@ -279,7 +279,8 @@
     entregar: function (ticket, link, archivos) {
       this.actualizar(ticket, { estado: 'entregado', entrega: link, editadas: archivos, entregado: iso() });
       var p = this.pedido(ticket);
-      this._mensajeCliente(p, '¡Hola ' + primero(p.nombre) + '! 📸 Tus fotos editadas de ' + p.eventoNombre + ' ya están listas (ticket ' + p.ticket + '). Velas y descárgalas en buena calidad en tu Zona VIP: ' + sitio() + 'vip.html (Mis fotos de carreras). Quedan disponibles 90 días. ¡Gracias por confiar en nosotros! 🧡');
+      this._mensajeCliente(p, '¡Hola ' + primero(p.nombre) + '! 📸 Tus fotos editadas de ' + p.eventoNombre + ' ya están listas (ticket ' + p.ticket + '). Velas y descárgalas en buena calidad en tu Zona VIP: ' + sitio() + 'vip.html (Mis fotos de eventos). Quedan disponibles 90 días. ' +
+        (p.evTipo === 'cobertura' ? '¡Gracias por dejarnos ser parte de este día tan especial! 🧡' : '¡Gracias por confiar en nosotros! 🧡'));
     },
 
     // ================================================================ grupales y álbumes de grupo
@@ -519,7 +520,7 @@
       if (regalo.length) { var okR = false; try { okR = vip().usarRegalo(tel, ticketNuevo); } catch (e) {} if (!okR) { regalo = []; monto = this.calcular(E.id, pag.length, !!cap, !!lib, yaUso); } }
       // el uso del código se cuenta al pedir (el aviso a Nelson sale al crearlo, porque entra gratis a la fila)
       if (cort) this.usarCodigoFotos(cort.codigo);
-      var p = this.crear({ evento: E.id, eventoNombre: E.nombre, nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
+      var p = this.crear({ evento: E.id, eventoNombre: E.nombre, evTipo: E.tipo || 'carrera', nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
         dorsal: dor || (c && c.dorsal) || '', fotos: fotos, gratis: gratis, regaloFotos: regalo, monto: monto, captura: cap, capturaArchivo: d.capturaArchivo || null,
         finisher: fotos.indexOf(d.finisher) >= 0 ? d.finisher : null, patrocinio: lib && !cort ? (lib.patrocinador || 'sí') : null, cortesia: cort ? cort.codigo : null,
         gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null });

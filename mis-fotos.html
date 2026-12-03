@@ -37,11 +37,11 @@
 <body class="nc-galerias">
 <header class="hd">
   <a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a>
-  <nav aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html">📰 News</a><a href="vip.html" class="on" aria-current="page">👑 Zona VIP</a></nav>
+  <nav aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html">📸 Eventos</a><a href="vip.html" class="on" aria-current="page">👑 Zona VIP</a></nav>
 </header>
 <main class="wrap" style="max-width:620px">
   <p style="margin:0 0 6px"><a href="vip.html" style="color:var(--crema);text-decoration:none;font-family:Montserrat,sans-serif;font-size:14px">‹ Volver a mi Zona VIP</a></p>
-  <h1>Mis fotos de carreras</h1>
+  <h1>Mis fotos de eventos</h1>
   <p class="sub" id="sub">Tu turno en la fila de edición y, cuando estén listas, tus fotos editadas para ver y descargar en buena calidad.</p>
   <form id="f" class="fila" hidden>
     <input id="tel" class="buscar" type="tel" inputmode="tel" placeholder="6xxx-xxxx" aria-label="Número de celular" autocomplete="tel" style="max-width:260px">
@@ -129,7 +129,7 @@
     if (p.tipo === 'impresion') return cab(p.estado === 'esperando' ? '💳 Esperando tu Yappy' : p.estado === 'entregado' ? '✅ Entregado' : '🖼️ Impresión en proceso', p.estado) +
       '<p class="nota">' + p.items.map(function (it) { return it.cant + ' × ' + esc(it.nombre); }).join(' · ') + ' · ' + $(p.monto) + '</p>' + (p.estado === 'esperando' ? botonPago(p) : '<p class="nota">Nelson te escribe por WhatsApp para coordinar la entrega.</p>') + '</div>';
     if (p.tipo === 'preventa' && p.estado === 'pagado' && !p.asignada) return cab('🎟 Preventa pagada', 'pagado') +
-      '<p class="nota">' + esc(p.paquete.nombre) + ' · dorsal ' + esc(p.dorsal) + '. Cuando salgan las fotos de la carrera te las asignamos y te avisamos por WhatsApp.</p></div>';
+      '<p class="nota">' + esc(p.paquete.nombre) + ' · dorsal ' + esc(p.dorsal) + '. Cuando salgan las fotos del evento te las asignamos y te avisamos por WhatsApp.</p></div>';
     if (p.estado === 'elegir') return cab('🎟 Elige tus fotos', 'elegir') +
       '<p class="nota">Ya salieron las fotos. Tu paquete «' + esc(p.paquete.nombre) + '» incluye <b>' + p.porElegir + ' fotos</b>: elige las que quieras.</p>' +
       '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="evento.html?e=' + encodeURIComponent(p.evento) + '&elegir=' + encodeURIComponent(p.ticket) + '&tel=' + p.tel + '">Elegir mis ' + p.porElegir + ' fotos</a></div>';
@@ -184,7 +184,7 @@
     var res = document.getElementById('res');
     VAPOR = R.vaPor || {};
     lista = (R.pedidos || []).filter(function (p) { return p.tipo !== 'diferencia' && p.tipo !== 'extras-sesion'; });
-    if (!lista.length) { res.innerHTML = '<p class="vacio">Todavía no tienes pedidos de fotos de carreras con este número. Busca tu carrera en <a href="news.html">News</a>.</p>'; return; }
+    if (!lista.length) { res.innerHTML = '<p class="vacio">Todavía no tienes pedidos de fotos de eventos con este número. Busca tu evento o tu carrera en <a href="news.html">Eventos</a>.</p>'; return; }
     res.innerHTML = lista.slice().reverse().map(tarjeta).join('');
     try { localStorage.setItem('nc-mi-tel', tel); } catch (e) {}
     res.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { abrir(porTicket(b.dataset.ver), +b.dataset.i); }; });
