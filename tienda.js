@@ -460,8 +460,21 @@
       var inc = S.incluidas || 0, n = L.fotos.length, extra = inc ? Math.max(0, n - inc) : 0, notas = Object.keys(L.notas || {}).filter(function (k) { return L.notas[k]; }).length;
       if (extra) this.crear({ tipo: 'extras-sesion', sesion: S.id, eventoNombre: S.sesion, nombre: S.cliente, tel: S.tel, fotos: [], gratis: [], monto: extra * 10 });
       this._aviso({ tipo: 'sesion', sesion: S.id, tel: S.tel || '', saludo: '¡Hola ' + primero(S.cliente) + '! 👋 Ya me llegó tu selección (' + n + ' fotos). Empiezo a editarlas. ¡Gracias por confiar en nosotros! 🧡',
-        texto: '❤ ' + S.cliente + ' eligió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de prueba de ' + S.sesion + (inc ? ' (' + inc + ' incluidas' + (extra ? ' + ' + extra + ' extra = $' + (extra * 10) + ', cobro por Yappy enviado' : '') + ')' : '') + (notas ? ' · ' + notas + ' con nota' : '') });
+        texto: '❤ ' + S.cliente + ' eligió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de prueba de ' + S.sesion + (inc ? ' (' + inc + ' incluidas' + (extra ? ' + ' + extra + ' extra = $' + (extra * 10) + ', cobro por Yappy enviado' : '') + ')' : '') + (notas ? ' · ' + notas + ' con nota' : '') +
+          (raiz.NC_SITIO ? '\n✏️ Ya está en tu cola: ' + raiz.NC_SITIO + 'galeria-admin.html#ediciones' : '') });
       return L;
+    },
+    // 02-12-2026 (Nelson): «Ediciones pendientes» = sesiones donde la dueña YA envió su selección y todavía no tienen
+    // fotos finales. Al subir las editadas (finales) se quitan solas. La primera que eligió va primero.
+    edicionesPendientes: function () {
+      var yo = this;
+      return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado && !(S.finales && S.finales.length); })
+        .map(function (S) {
+          var L = yo.selSesion(S.id); if (!L.enviada) return null;
+          var inc = S.incluidas || 0, n = (L.fotos || []).length;
+          return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
+            notas: L.notas || {}, incluidas: inc, extra: inc ? Math.max(0, n - inc) : 0 };
+        }).filter(Boolean).sort(function (a, b) { return String(a.enviada).localeCompare(String(b.enviada)); });
     },
     revisarPlazosSesiones: function () {
       var yo = this, t = ahora().getTime(), m = leerK('nc-sesion-recordatorios', {});

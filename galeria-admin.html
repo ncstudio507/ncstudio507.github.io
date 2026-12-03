@@ -59,6 +59,7 @@ textarea{width:100%;min-height:110px;padding:10px}
     <button class="tab" data-t="finales">🎁 Finales</button>
     <button class="tab" data-t="eventos">📰 News (eventos)</button>
     <button class="tab" data-t="cola">Cola de edición</button>
+    <button class="tab" data-t="ediciones">✏️ Ediciones pendientes</button>
     <button class="tab" data-t="yappy">Pagos Yappy</button>
     <button class="tab" data-t="pedidos">Pedidos</button>
     <button class="tab" data-t="capturas">Capturas</button>
@@ -81,6 +82,7 @@ textarea{width:100%;min-height:110px;padding:10px}
   <section data-p="grupales" hidden></section>
   <section data-p="yappy" hidden></section>
   <section data-p="cola" hidden></section>
+  <section data-p="ediciones" hidden></section>
   <section data-p="clientes" hidden></section>
   <section data-p="resumen"></section>
   <section data-p="eventos" hidden></section>
@@ -91,7 +93,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js"></script>
+<script src="tienda.js?v=20261202e"></script>
 <script src="nc-api.js?v=20261202"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -148,6 +150,7 @@ function panel() {
       (sinMatch ? '<div class="cifra"><b class="mal">' + sinMatch + '</b><span>Yappys sin match (revisar)</span></div>' : '') +
       '<div class="cifra"><b>' + cuenta('pagado') + '</b><span>en cola</span></div>' +
       '<div class="cifra"><b>' + cuenta('edicion') + '</b><span>en edición</span></div>' +
+      '<div class="cifra"><b>' + T.edicionesPendientes().length + '</b><span>sesiones por editar</span></div>' +
       '<div class="cifra"><b>' + cuenta('entregado') + '</b><span>entregados</span></div>' +
       '<div class="cifra"><b>' + todos.filter(function (p) { return p.capturaEstado === 'revisar'; }).length + '</b><span>capturas por revisar</span></div>' +
       '<div class="cifra"><b>' + T.reclamos().filter(function (r) { return r.estado === 'pendiente'; }).length + '</b><span>reclamos por revisar</span></div></div>' +
@@ -290,7 +293,7 @@ function panel() {
     var conCola = EV.filter(function (e) { return T.cola(e.id).length; });
     if (!coEv) coEv =conCola.length ? conCola[0].id : (EV[0] && EV[0].id);
     var l = T.cola(coEv);
-    box.innerHTML = '<p class="nota" style="margin-top:0">Una fila por carrera, en orden de turno (el turno se da cuando llega el pago). El corredor ve «Tu turno: 15 · NC va por el 6». Las sesiones no tienen fila.</p>' +
+    box.innerHTML = '<p class="nota" style="margin-top:0">Una fila por carrera, en orden de turno (el turno se da cuando llega el pago). El corredor ve «Tu turno: 15 · NC va por el 6». Las sesiones van en <b>✏️ Ediciones pendientes</b>.</p>' +
       '<div class="fila"><select class="sel" id="coEv" style="max-width:320px">' + EV.filter(function (e) { return e.fotos.length; }).map(function (e) { var n = T.cola(e.id).length; return '<option value="' + esc(e.id) + '">' + esc(e.nombre) + (n ? ' · ' + n + ' en fila' : '') + '</option>'; }).join('') + '</select>' +
       '<span class="nota">NC va por el <b>' + T.vaPor(coEv) + '</b></span></div>' +
       (l.length ? l.map(function (p, i) {
@@ -309,6 +312,30 @@ function panel() {
     box.querySelectorAll('[data-ccop]').forEach(function (b) { b.onclick = function () { var p = T.pedidos().filter(function (x) { return x.ticket === b.dataset.ccop; })[0]; copiar(p.fotos.join(', '), b); if (aEdicion([p])) setTimeout(cola, 1600); }; });
     box.querySelectorAll('[data-cedit]').forEach(function (b) { b.onclick = function () { T.actualizar(b.dataset.cedit, { estado: 'edicion' }); cola(); }; });
     var cs = box.querySelector('#coEv'); if (cs) { cs.value = coEv; cs.onchange = function () { coEv = cs.value; cola(); }; }
+  }
+
+  // ---------------- ediciones pendientes (02-12-2026, Nelson): las sesiones normales también tienen su cola.
+  // Entra la sesión cuando la dueña envía su selección (Necty avisa) y sale sola cuando suben las finales (editadas).
+  function ediciones() {
+    var box = document.querySelector('[data-p=ediciones]'), l = T.edicionesPendientes();
+    var dias = function (iso) { var d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'hace 1 día' : 'hace ' + d + ' días'; };
+    box.innerHTML = '<p class="nota" style="margin-top:0">Sesiones donde la clienta <b>ya eligió</b> y faltan las editadas. La primera que eligió va primero. ' +
+      'Cuando subes las finales a su carpeta, la sesión <b>sale sola</b> de aquí. Cada mañana Necty te dice cuáles te quedan.</p>' +
+      (l.length ? l.map(function (x, i) {
+        var notas = Object.keys(x.notas).filter(function (k) { return x.notas[k]; });
+        return '<div class="tarjeta ped"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '><div>' +
+          '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> <b>' + esc(x.cliente) + '</b> · ' + esc(x.sesion) + (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
+          '<div class="nota">Eligió ' + x.fotos.length + (x.fotos.length === 1 ? ' foto' : ' fotos') + ' ' + dias(x.enviada) + ' (' + new Date(x.enviada).toLocaleDateString('es-PA') + ')' +
+          (x.extra ? ' · <span class="mal">' + x.extra + ' extra ($' + x.extra * 10 + ')</span>' : '') + ' · sesión del ' + esc(x.fecha) + '</div>' +
+          '<div class="lista">' + esc(x.fotos.join(', ')) + '</div>' +
+          (notas.length ? '<div class="msj"><b>📝 Notas de la clienta:</b>\n' + notas.map(function (k) { return '• ' + esc(k) + ': ' + esc(x.notas[k]); }).join('\n') + '</div>' : '') + '</div>' +
+          '<div class="acciones" style="flex-direction:column;align-items:stretch">' +
+          '<button class="mini-btn na" data-elr="' + i + '">Copiar para Lightroom</button>' +
+          (x.tel ? '<a class="mini-btn" target="_blank" rel="noopener" href="https://wa.me/507' + esc(x.tel) + '">💬 WhatsApp</a>' : '') + '</div></div>';
+      }).join('') : '<p class="vacio">No te queda nada por editar. 🎉</p>') +
+      '<p class="nota">En Lightroom Classic: Biblioteca → filtro de Texto → Nombre de archivo → Contiene → pegar.</p>';
+    box.querySelectorAll('[data-elr]').forEach(function (b) { b.onclick = function () { copiar(l[b.dataset.elr].fotos.join(', '), b); }; });
+    var tab = document.querySelector('.tab[data-t=ediciones]'); if (tab) tab.textContent = '✏️ Ediciones pendientes' + (l.length ? ' (' + l.length + ')' : '');
   }
 
   // ---------------- pagos Yappy: cruce de cada Yappy que llega al correo con los pedidos que esperan pago
@@ -899,7 +926,7 @@ function panel() {
       else if (b.hasAttribute('data-sdupd')) { SD = null; DIR = null; sindueno(); }
     };
   }
-  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: cola, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pedidos, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes,
+  var PINTAR = { sindueno: sindueno, porpublicar: porpublicar, capturas: capturas, reclamos: reclamos, preventas: preventas, papelera: papelera, sesiones: sesiones, cola: cola, ediciones: ediciones, yappy: yappy, resumen: resumen, eventos: eventos, pedidos: pedidos, lightroom: lightroom, entregas: entregas, grupales: grupales, clientes: clientes,
     pruebas: function () { sesiones('pruebas'); }, finales: function () { sesiones('finales'); } };   // 29-11: las de sesión, por categoría
   function ir(t) {
     var panel = t === 'pruebas' || t === 'finales' ? 'sesiones' : t;
@@ -913,9 +940,10 @@ function panel() {
   var GRUPOS = {
     // 25-11-2026 (Nelson): un solo «Por publicar», el de Agendar (para Instagram). La pestaña vieja de aquí ya no sale.
     // 29-11-2026 (Nelson): todas las galerías juntas por categoría: pruebas, finales, News (carreras, graduaciones, eventos)
-    galerias: { titulo: 'Galerías', tabs: ['pruebas', 'finales', 'eventos', 'sindueno', 'grupales'] },
+    // 02-12-2026 (Nelson): «✏️ Ediciones pendientes» (sesiones que ya eligieron) sale en los dos menús
+    galerias: { titulo: 'Galerías', tabs: ['pruebas', 'ediciones', 'finales', 'eventos', 'sindueno', 'grupales'] },
     // 29-11-2026 (Nelson): «Pedidos», no «de carreras»: puede haber pedidos de cualquier evento. Las preventas también son pedidos.
-    pedidos: { titulo: 'Pedidos', tabs: ['resumen', 'pedidos', 'cola', 'capturas', 'reclamos', 'preventas', 'yappy', 'entregas', 'lightroom', 'papelera'] },
+    pedidos: { titulo: 'Pedidos', tabs: ['resumen', 'pedidos', 'cola', 'ediciones', 'capturas', 'reclamos', 'preventas', 'yappy', 'entregas', 'lightroom', 'papelera'] },
     // 24-11-2026 (Nelson): los corredores van DENTRO de Clientes, junto a Reservas, Base e Interesados
     clientes: { titulo: 'Clientes', tabs: ['clientes'], seg: true }
   };
@@ -951,6 +979,8 @@ function panel() {
     var on = document.querySelector('.tab.on'); if (on && PINTAR[on.dataset.t] && !document.querySelector('[data-p]:not([hidden]) input:focus, [data-p]:not([hidden]) textarea:focus')) PINTAR[on.dataset.t]();
   });
   grupo(location.hash === '#clientes-carreras' ? 'clientes' : window.NCPanel && NCPanel.pedido() === 'galerias' ? 'galerias' : 'pedidos');
+  // 02-12-2026: el link del aviso de Necty («Ya está en tu cola») abre directo las ediciones pendientes; si no, solo el número en la pestaña
+  if (location.hash === '#ediciones') ir('ediciones'); else ediciones();
   // cuántas carpetas esperan dueña (en la pestaña «🔗 Sin dueño»), sin esperar a que la abras
   if (window.NC_API.real && !SD) (window.NC_CARGA ? NC_CARGA.silencio(function () { return sdCargar(false); }) : sdCargar(false)).catch(function () {});
 }
