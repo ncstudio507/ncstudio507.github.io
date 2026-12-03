@@ -89,5 +89,12 @@ window.NC_GUIONES = {
         "t": "Este trece de diciembre, corran o caminen juntos. Inscríbanse en <em>soylamarca.com</em>."
       }
     ]
+  },
+  "abuela-ubicacion": {
+    titulo: "La Cocina de mi Abuela · <b>¿Dónde queda?</b>",
+    nombre: "Abuela ubicacion",
+    escenas: [
+      { n: "GANCHO", e: "1 · GANCHO (dilo con calma y una sonrisa)", t: "¿Sabías que a <em>siete minutos de Las Tablas</em> hay una cocina que sabe… <em>a la de tu abuela?</em>" }
+    ]
   }
 };
