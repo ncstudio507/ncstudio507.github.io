@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#222020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
-<link rel="stylesheet" href="galeria.css?v=20261124e">
+<link rel="stylesheet" href="galeria.css?v=20261206">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
@@ -168,7 +168,7 @@
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
 <script src="tienda.js"></script>
 <script src="nc-api.js?v=20261124"></script>
-<script src="galeria-visor.js?v=20261124"></script>
+<script src="galeria-visor.js?v=20261206"></script>
 <script>
 (function () {
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), A = window.NC_API;
@@ -504,7 +504,10 @@
     vi = (i + visibles.length) % visibles.length; var f = visibles[vi];
     visor.hidden = false; document.body.style.overflow = 'hidden';
     marco.classList.remove('bn'); clearTimeout(reloj);
-    fotoSegura(document.getElementById('vFoto'), srcDe(f), respaldoDe(f, true));
+    var vf = document.getElementById('vFoto'), grande = srcDe(f);
+    NCVisor.poner(vf, grande, miniDe(f), function () { fotoSegura(vf, grande, respaldoDe(f, true)); });
+    // 06-12: las de al lado ya quedan bajadas (solo 3 para no hacer frenar a Drive)
+    NCVisor.precargar([1, 2, -1].map(function (k) { return srcDe(visibles[(vi + k + visibles.length) % visibles.length]); }));
     document.getElementById('vNombre').textContent = f.nombre;
     document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
     pintarBotones();

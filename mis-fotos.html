@@ -24,7 +24,11 @@
 .grande{position:fixed;inset:0;background:#0d0c0c;z-index:50;display:flex;flex-direction:column}
 .grande[hidden]{display:none}
 .grande .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;color:var(--crema)}
-.grande img{flex:1;min-height:0;width:100%;object-fit:contain}
+.grande .gMarco{flex:1;min-height:0;display:flex;overflow:hidden;touch-action:none}
+.grande .gMarco.zoom{cursor:move}
+.grande img{flex:1;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;transform-origin:center;transition:opacity .2s ease;-webkit-user-drag:none;user-select:none}
+.grande img.zm-anim{transition:opacity .2s ease,transform .22s ease}
+.grande img.cargando{opacity:.35}
 .grande .pie{display:flex;gap:8px;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .fin-prev{width:min(240px,60%);border-radius:14px;display:block;margin:8px 0;border:1px solid var(--gris)}
 .imp{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 8px}
@@ -51,7 +55,7 @@
 </main>
 <div class="grande" id="grande" hidden>
   <div class="top"><span id="gNom"></span><span class="nota" id="gPos"></span><button class="btn sec" id="gX" aria-label="Cerrar">✕</button></div>
-  <img id="gImg" alt="">
+  <div class="gMarco" id="gMarco"><img id="gImg" alt="" draggable="false"></div>
   <div class="pie"><button class="btn sec" id="gAnt" aria-label="Anterior">‹</button><button class="btn" id="gBajar">📲 Guardar</button><button class="btn sec" id="gSig" aria-label="Siguiente">›</button></div>
 </div>
 <div class="modal" id="modal" hidden><div class="caja" id="caja"></div></div>
@@ -60,6 +64,7 @@
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js"></script>
 <script src="nc-api.js?v=20261124"></script>
+<script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
 <script>/* Zona VIP unificada (24-11-2026): mismo menú si la clienta entró a su VIP en este celular */ window.NCVip && NCVip.usar("carreras");</script>
 <script>
@@ -225,10 +230,13 @@
 
   // ---------- visor grande ----------
   var G = { l: [], i: 0 }, gr = document.getElementById('grande');
+  NCVisor.zoom(document.getElementById('gMarco'), document.getElementById('gImg'));
   function abrir(p, i) { G.p = p; G.l = editadas(p); mostrarG(i); gr.hidden = false; document.body.style.overflow = 'hidden'; }
   function mostrarG(i) {
     G.i = (i + G.l.length) % G.l.length; var x = G.l[G.i];
-    conPatrocinio(x).then(function (u) { document.getElementById('gImg').src = u; });
+    // 06-12: las de al lado se bajan por adelantado y la foto tiene zoom (pellizcar, doble toque, rueda)
+    conPatrocinio(x).then(function (u) { NCVisor.poner(document.getElementById('gImg'), u); });
+    [1, -1].forEach(function (k) { var y = G.l[(G.i + k + G.l.length) % G.l.length]; if (!y.logo) NCVisor.precargar([y.src]); });
     document.getElementById('gNom').textContent = x.nombre; document.getElementById('gPos').textContent = (G.i + 1) + ' de ' + G.l.length;
   }
   document.getElementById('gBajar').onclick = function () { bajar(G.l[G.i], G.p); };

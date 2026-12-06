@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#222020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
-<link rel="stylesheet" href="galeria.css?v=20261124">
+<link rel="stylesheet" href="galeria.css?v=20261206">
 <style>
 .cuenta.pasado b{color:#ffb4a8}
 .mini .nota-ic{position:absolute;left:6px;bottom:6px;background:#22324a;color:#cfe0ff;border-radius:999px;padding:2px 7px;font-size:12px}
@@ -69,7 +69,7 @@
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js"></script>
 <script src="nc-api.js?v=20261124"></script>
-<script src="galeria-visor.js?v=20261124"></script>
+<script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
 <script>/* Zona VIP unificada (24-11-2026): mismo menú si la clienta entró a su VIP en este celular */ window.NCVip && NCVip.usar("galerias");</script>
 <script>
@@ -248,7 +248,8 @@
       vi = (i + visibles.length) % visibles.length; var f = visibles[vi];
       visor.hidden = false; document.body.style.overflow = 'hidden';
       marco.classList.remove('bn'); clearTimeout(reloj);
-      document.getElementById('vFoto').src = f.src;
+      NCVisor.poner(document.getElementById('vFoto'), f.src);
+      NCVisor.precargar([1, 2, -1].map(function (k) { return visibles[(vi + k + visibles.length) % visibles.length].src; }));
       document.getElementById('vNombre').textContent = f.nombre;
       document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
       var o = DUENA ? deOtros(f.nombre) : [];
