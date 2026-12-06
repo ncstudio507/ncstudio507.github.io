@@ -140,7 +140,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 .chk{display:flex;gap:8px;align-items:center;font-weight:normal;grid-template-columns:none}.chk input{width:20px;height:20px;accent-color:var(--accent)}
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
-<script src="nc-carga.js?v=20261129"></script>
+<script src="nc-carga.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261129b"></script>
 <script src="galeria-visor.js?v=20261206"></script><!-- 06-12: zoom y precarga en «Por publicar» --><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
 
@@ -2102,7 +2102,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       $("lbxn").textContent = (i + 1) + " / " + items.length + (it.name ? " · " + it.name : "");
       if (img._zoom) img._zoom.reset();
       img.src = VISTA[it.id] || it.thumb; img.alt = it.name; img.classList.toggle("lbx-low", !VISTA[it.id]);
-      $("lbxs").hidden = !!VISTA[it.id];
+      $("lbxs").hidden = true;   // 06-12 (Nelson): sin circulito de «cargando» al pasar fotos; la nítida entra sola
       var on = fav(it); $("lbxh").textContent = on ? "♥ Elegida" : "♡ Elegir"; $("lbxh").classList.toggle("on", on);
       $("lbxst").classList.toggle("on", it.el.querySelector(".pst").classList.contains("on"));
       $("lbxo").href = it.url;

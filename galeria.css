@@ -136,7 +136,7 @@ html,body{overflow-x:clip}
 .visor .marco.zoom{cursor:move}
 .visor .marco img.foto{transform-origin:center;transition:filter .8s ease,opacity .2s ease}
 .visor .marco img.foto.zm-anim{transition:filter .8s ease,opacity .2s ease,transform .22s ease}
-.visor .marco img.foto.cargando{opacity:.35}
+.visor .marco img.foto.cargando{opacity:.7}
 .visor .marco.zoom .nav{opacity:.35}
 .visor .marco img.foto{max-width:calc(100vw - 250px);max-height:calc(100dvh - 130px)}
 .visor .acciones{position:absolute;left:calc(100% + 14px);bottom:0;display:flex;flex-direction:column;gap:12px;z-index:3}

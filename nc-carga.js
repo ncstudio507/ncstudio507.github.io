@@ -65,7 +65,10 @@
   }
   // si la página ya muestra su propia pantalla de carga (News, el álbum), no se encima otra
   // 29-11-2026: tampoco encima de los avisos de «Guardar en mi galería» (nc-guardar.js); su cuenta sale en la camarita
-  function hayPropia() { var p = document.getElementById('carga'); return (p && !p.hidden) || !!document.querySelector('.ncg-fondo'); }
+  // 06-12-2026 (Nelson): «mientras están deslizando fotos, en cualquier lugar, que no muestre el cargando»:
+  // con una foto abierta en grande (galerías, Mis fotos, Por publicar) la camarita no sale; lo que pide va por detrás.
+  function visorAbierto() { return !!document.querySelector('.visor:not([hidden]), #grande:not([hidden]), #lbx'); }
+  function hayPropia() { var p = document.getElementById('carga'); return (p && !p.hidden) || !!document.querySelector('.ncg-fondo') || visorAbierto(); }
 
   function mostrar(texto) {
     if (!document.body) return;
