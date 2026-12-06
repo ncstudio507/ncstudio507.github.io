@@ -127,7 +127,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 .lbx-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--bg)}.lbx-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbx-x{flex:none;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--bg);background:transparent;color:#fff;font-size:20px;cursor:pointer}
 .lbx-mid{flex:1;min-height:0;display:flex;align-items:center;gap:8px;position:relative}.lbx-img{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
-.lbx-img img{max-width:100%;max-height:100%;object-fit:contain;transition:filter .2s}.lbx-img img.lbx-low{filter:blur(2px)}.lbx-img .spin{position:absolute}
+.lbx-img{touch-action:none;overflow:hidden}.lbx-img.zoom{cursor:move}
+.lbx-img img{max-width:100%;max-height:100%;object-fit:contain;transition:filter .2s;transform-origin:center;-webkit-user-drag:none;user-select:none}.lbx-img img.zm-anim{transition:filter .2s,transform .22s ease}.lbx-img img.lbx-low{filter:blur(2px)}.lbx-img .spin{position:absolute}
 .lbx-a{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--fg);font-size:28px;line-height:1;cursor:pointer}
 @media (max-width:560px){.lbx-a{position:absolute;top:50%;transform:translateY(-50%);z-index:2;opacity:.85}#lbxp{left:4px}#lbxs2{right:4px}}
 .lbx-bot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:10px}
@@ -140,7 +141,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
 <script src="nc-carga.js?v=20261129"></script>
-<script src="nc-guardar.js?v=20261129b"></script><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
+<script src="nc-guardar.js?v=20261129b"></script>
+<script src="galeria-visor.js?v=20261206"></script><!-- 06-12: zoom y precarga en «Por publicar» --><!-- 29-11: «Guardar en mi galería» igual que corredores y sesiones -->
 
 </head>
 <body class="nc-principal">
@@ -2098,17 +2100,22 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     function pinta() {
       var it = items[i], img = $("lbxi");
       $("lbxn").textContent = (i + 1) + " / " + items.length + (it.name ? " · " + it.name : "");
+      if (img._zoom) img._zoom.reset();
       img.src = VISTA[it.id] || it.thumb; img.alt = it.name; img.classList.toggle("lbx-low", !VISTA[it.id]);
       $("lbxs").hidden = !!VISTA[it.id];
       var on = fav(it); $("lbxh").textContent = on ? "♥ Elegida" : "♡ Elegir"; $("lbxh").classList.toggle("on", on);
       $("lbxst").classList.toggle("on", it.el.querySelector(".pst").classList.contains("on"));
       $("lbxo").href = it.url;
-      cargar(it, true); if (items[i + 1]) cargar(items[i + 1]); if (items[i - 1]) cargar(items[i - 1]);
+      // 06-12-2026 (Nelson): pasar de foto sin espera. Se piden por adelantado las 3 siguientes y la anterior,
+      // y la foto grande se baja de una vez (antes solo se pedía el link y la foto bajaba al llegar a ella).
+      cargar(it, true); [1, 2, 3, -1].forEach(function (k) { var o = items[(i + k + items.length) % items.length]; if (o !== it) cargar(o); });
     }
     function cargar(it, actual) {
-      if (VISTA[it.id] || it.cargando) return; it.cargando = true;
+      if (VISTA[it.id]) { if (window.NCVisor) NCVisor.precargar([VISTA[it.id]]); return; }
+      if (it.cargando) return; it.cargando = true;
       call({ action: "pub_vista", pin: PIN, id: x.id, f: it.id }).then(function (r) {
         it.cargando = false; if (!r.ok || !r.src) return; VISTA[it.id] = r.src;
+        if (window.NCVisor) NCVisor.precargar([r.src]);
         if (LBX && items[i] === it) { $("lbxi").src = r.src; $("lbxi").classList.remove("lbx-low"); $("lbxs").hidden = true; }
       }).catch(function () { it.cargando = false; });
     }
@@ -2127,10 +2134,14 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     $("lbxh").onclick = function () { items[i].el.querySelector("[data-fv]").click(); pinta(); };
     $("lbxst").onclick = function () { items[i].el.querySelector(".pst").click(); pinta(); };
     d.querySelector(".lbx-mid").addEventListener("click", function (e) { if (e.target.classList.contains("lbx-mid")) cerrar(); });
+    // 06-12-2026: zoom (pellizcar, doble toque, rueda, doble clic); con zoom el dedo mueve la foto y no la pasa
+    var marcoZ = d.querySelector(".lbx-img");
+    if (window.NCVisor) NCVisor.zoom(marcoZ, $("lbxi"));
+    function conZoom() { return marcoZ.classList.contains("zoom") || marcoZ.classList.contains("pellizco"); }
     var sx = null, sy = 0;
-    d.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    d.addEventListener("touchstart", function (e) { if (e.touches.length > 1 || conZoom()) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
     d.addEventListener("touchend", function (e) {
-      if (sx === null) return; var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+      if (sx === null || conZoom()) { sx = null; return; } var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) mover(dx < 0 ? 1 : -1); else if (dy > 120 && Math.abs(dy) > Math.abs(dx) * 1.5) cerrar();
     }, { passive: true });
     pinta(); $("lbxc").focus();
