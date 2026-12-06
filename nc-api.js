@@ -81,7 +81,8 @@
       ['crear', 'actualizar', 'registrarYappy', 'confirmarPago', 'revisarCaptura', 'entregar', 'marcarGrupal', 'crearAlbum', 'cambiarAlbum', 'borrarAlbum', 'ponerEnAlbum',
         'guardarPrecios', 'liberar', 'guardarPreventa', 'asignarPreventas', 'resolverReclamo', 'borrar', 'restaurar', 'guardarGrupo', 'ponerGrupo', 'guardarContactos',
         'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto',
-        'agregarPendiente', 'estadoPendiente', 'ponerEntrega', 'quitarPendiente'] /* 03-12-2026: «Pedidos y ediciones» */.forEach(function (fn) {
+        'agregarPendiente', 'estadoPendiente', 'ponerEntrega', 'quitarPendiente' /* 03-12-2026: «Pedidos y ediciones» */,
+        'ponerFotosSesion' /* 06-12-2026: fotos incluidas, ilimitada y precio de extras por sesión */].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           var args = [].slice.call(arguments), r = orig.apply(T, args);

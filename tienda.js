@@ -456,12 +456,72 @@
       return new Date(desde.getTime() + (3 + ext) * DIA);
     },
     extenderSesion: function (id, dias) { var m = leerK('nc-sesion-extension', {}); m[id] = (m[id] || 0) + dias; guardarK('nc-sesion-extension', m); },
+    // 06-12-2026 (Nelson): fotos incluidas, «ilimitada» y precio propio de las extras, sesión por sesión.
+    // Lo que pone Nelson (panel o Necty) manda sobre lo que trae la reserva.
+    fotosSesion: function (S) {
+      var a = leerK('nc-sesion-fotos', {})[S.id] || {};
+      return { incluidas: Number(a.incluidas != null ? a.incluidas : S.incluidas) || 0, ilimitada: !!(a.ilimitada || S.ilimitada), precio: Number(a.precio) || 0 };
+    },
+    ponerFotosSesion: function (id, c) {
+      c = c || {}; var m = leerK('nc-sesion-fotos', {}), a = m[id] || {};
+      if ('ilimitada' in c) a.ilimitada = !!c.ilimitada;
+      if ('incluidas' in c) { var n = Math.floor(Number(c.incluidas)); if (n > 0) { a.incluidas = n; a.ilimitada = false; } else delete a.incluidas; }
+      if ('precio' in c) { var p = Number(c.precio); if (p > 0) a.precio = Math.round(p * 100) / 100; else delete a.precio; }
+      m[id] = a; guardarK('nc-sesion-fotos', m);
+      // si ya envió su selección y espera pagar, el cobro se ajusta al cambio (o se anula si ya no hay extras)
+      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], L = S ? this.selSesion(id) : null;
+      if (S && L.enviada) {
+        var x = this.extrasSesion(S, (L.fotos || []).length), cb = this.cobroExtras(id), falta = Math.max(0, x.monto - cb.pagado);
+        if (cb.espera) { if (falta) this.actualizar(cb.espera.ticket, { monto: falta, extras: x.n }); else this.actualizar(cb.espera.ticket, { estado: 'vencido', borrado: iso() }); }
+      }
+      return { ok: true, fotos: a };
+    },
+    // 06-12-2026 (Nelson): cada foto suma $15 (desde la 33, $9.50), pero el total nunca pasa de la oferta del tramo:
+    // hasta 6 = $75, hasta 12 = $130, hasta 19 = $220 (18 + 1 de regalo), hasta 25 = $250, hasta 32 = $300.
+    // Al llegar al tope, las que faltan para completar la oferta salen gratis.
+    OFERTAS_FOTOS: [[6, 75], [12, 130], [19, 220], [25, 250], [32, 300]],
+    totalFotos: function (k) {
+      var t = 0, o = this.OFERTAS_FOTOS;
+      for (var i = 1; i <= k; i++) {
+        t += i > 32 ? 9.5 : 15;
+        for (var j = 0; j < o.length; j++) if (i <= o[j][0]) { t = Math.min(t, o[j][1]); break; }
+      }
+      return Math.round(t * 100) / 100;
+    },
+    // precio de la foto número k (contando las incluidas): el propio de la sesión o el de la escala
+    precioFoto: function (f, k) { return f.precio || Math.round((this.totalFotos(k) - this.totalFotos(k - 1)) * 100) / 100; },
+    // precio de n fotos extra (con la escala de ofertas; con precio propio, n × precio)
+    precioExtras: function (f, n) {
+      n = Math.max(0, Math.floor(Number(n) || 0)); if (!n || f.ilimitada) return 0;
+      if (f.precio) return Math.round(n * f.precio * 100) / 100;
+      return Math.round((this.totalFotos(f.incluidas + n) - this.totalFotos(f.incluidas)) * 100) / 100;
+    },
+    extrasSesion: function (S, n) {
+      var f = this.fotosSesion(S), x = f.incluidas && !f.ilimitada ? Math.max(0, n - f.incluidas) : 0;
+      return { n: x, monto: this.precioExtras(f, x), fotos: f };
+    },
+    // cobros de extras de una sesión: lo pagado y el que espera Yappy
+    cobroExtras: function (id) {
+      var r = { pagado: 0, espera: null };
+      leer().forEach(function (q) {
+        if (q.tipo !== 'extras-sesion' || q.sesion !== id || q.borrado || q.estado === 'vencido') return;
+        if (q.estado === 'esperando') r.espera = q; else r.pagado += Number(q.monto) || 0;
+      });
+      return r;
+    },
     enviarSelSesion: function (S, tel) {
       var L = this.listaSesion(S.id, tel); L.enviada = iso(); this.guardarListaSesion(S.id, tel, L);
-      var inc = S.incluidas || 0, n = L.fotos.length, extra = inc ? Math.max(0, n - inc) : 0, notas = Object.keys(L.notas || {}).filter(function (k) { return L.notas[k]; }).length;
-      if (extra) this.crear({ tipo: 'extras-sesion', sesion: S.id, eventoNombre: S.sesion, nombre: S.cliente, tel: S.tel, fotos: [], gratis: [], monto: extra * 10 });
-      this._aviso({ tipo: 'sesion', sesion: S.id, tel: S.tel || '', saludo: '¡Hola ' + primero(S.cliente) + '! 👋 Ya me llegó tu selección (' + n + ' fotos). Empiezo a editarlas. ¡Gracias por confiar en nosotros! 🧡',
-        texto: '❤ ' + S.cliente + ' eligió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de prueba de ' + S.sesion + (inc ? ' (' + inc + ' incluidas' + (extra ? ' + ' + extra + ' extra = $' + (extra * 10) + ', cobro por Yappy enviado' : '') + ')' : '') + (notas ? ' · ' + notas + ' con nota' : '') +
+      var n = L.fotos.length, x = this.extrasSesion(S, n), inc = x.fotos.incluidas, notas = Object.keys(L.notas || {}).filter(function (k) { return L.notas[k]; }).length;
+      // 06-12-2026: si vuelve a enviar, se ajusta el MISMO cobro (antes se creaba otro); si ya pagó una parte, solo se cobra la diferencia
+      var c = this.cobroExtras(S.id), falta = Math.max(0, x.monto - c.pagado);
+      if (c.espera) { if (falta) this.actualizar(c.espera.ticket, { monto: falta, extras: x.n }); else this.actualizar(c.espera.ticket, { estado: 'vencido', borrado: iso() }); }
+      else if (falta) this.crear({ tipo: 'extras-sesion', sesion: S.id, eventoNombre: S.sesion, nombre: S.cliente, tel: S.tel, fotos: [], gratis: [], monto: falta, extras: x.n });
+      var yappy = (typeof CFG !== 'undefined' && CFG.YAPPY) || '';
+      var cobro = falta ? '\n\n📸 Elegiste ' + x.n + (x.n === 1 ? ' foto extra' : ' fotos extra') + ': ' + dinero(falta) + '. Para que te las edite, envíalo por Yappy' + (yappy ? ' al ' + yappy : '') + ' o con el botón de Yappy de tu galería. 💛' : '';
+      this._aviso({ tipo: 'sesion', sesion: S.id, tel: S.tel || '', saludo: '¡Hola ' + primero(S.cliente) + '! 👋 Ya me llegó tu selección (' + n + ' fotos).' + (falta ? '' : ' Empiezo a editarlas.') + cobro + (falta ? '\n\n' : ' ') + '¡Gracias por confiar en nosotros! 🧡',
+        texto: '❤ ' + S.cliente + ' eligió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de prueba de ' + S.sesion +
+          (x.fotos.ilimitada ? ' (sesión ilimitada)' : inc ? ' (' + inc + ' incluidas' + (x.n ? ' + ' + x.n + ' extra = ' + dinero(x.monto) + (falta ? ' · ⏳ le toca pagar ' + dinero(falta) + ' por Yappy: va en el mensaje de abajo y tiene el botón en su galería' : ' · ya pagadas') : '') + ')' : ' (sin cantidad de fotos: no se cobraron extras)') +
+          (notas ? ' · ' + notas + ' con nota' : '') +
           (raiz.NC_SITIO ? '\n✏️ Ya está en tu cola: ' + raiz.NC_SITIO + 'galeria-admin.html#ediciones' : '') });
       return L;
     },
@@ -472,9 +532,9 @@
       return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado && !(S.finales && S.finales.length); })
         .map(function (S) {
           var L = yo.selSesion(S.id); if (!L.enviada || leerK('nc-sesion-edicion', {})[S.id] === 'entregado') return null;
-          var inc = S.incluidas || 0, n = (L.fotos || []).length;
+          var n = (L.fotos || []).length, x = yo.extrasSesion(S, n), c = yo.cobroExtras(S.id);
           return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
-            notas: L.notas || {}, incluidas: inc, extra: inc ? Math.max(0, n - inc) : 0 };
+            notas: L.notas || {}, incluidas: x.fotos.incluidas, ilimitada: x.fotos.ilimitada, extra: x.n, extraMonto: x.monto, extraPago: c.espera ? 'esperando' : x.n ? 'pagado' : '' };
         }).filter(Boolean).sort(function (a, b) { return String(a.enviada).localeCompare(String(b.enviada)); });
     },
     // 03-12-2026 (Nelson): «Pedidos», «Cola de edición» y «Ediciones pendientes» en una sola pestaña, con DOS colas:
@@ -538,9 +598,10 @@
       var yo = this, est = leerK('nc-sesion-edicion', {});
       return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado; }).map(function (S) {
         var L = yo.selSesion(S.id); if (!L.enviada) return null;
-        var inc = S.incluidas || 0, n = (L.fotos || []).length, fin = !!(S.finales && S.finales.length), e = yo.entregaSesion(S.id);
+        var n = (L.fotos || []).length, fin = !!(S.finales && S.finales.length), e = yo.entregaSesion(S.id), x = yo.extrasSesion(S, n), c = yo.cobroExtras(S.id);
         return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
-          notas: L.notas || {}, incluidas: inc, extra: inc ? Math.max(0, n - inc) : 0, estado: fin ? 'entregado' : (est[S.id] || 'pagado'), entrega: e.fecha, entregaDe: e.de };
+          notas: L.notas || {}, incluidas: x.fotos.incluidas, ilimitada: x.fotos.ilimitada, extra: x.n, extraMonto: x.monto, extraPago: c.espera ? 'esperando' : x.n ? 'pagado' : '',
+          estado: fin ? 'entregado' : (est[S.id] || 'pagado'), entrega: e.fecha, entregaDe: e.de };
       }).filter(Boolean);
     },
     // orden de la cola de sesiones: primero la fecha de entrega más cercana; las flexibles (sin fecha) al final, por orden de llegada
@@ -551,7 +612,7 @@
     // lo que falta editar, en sus DOS colas (para Necty y la mañana; el panel pinta cada cola con más detalle)
     porEditar: function () {
       var yo = this, ses = [], evs = [], ev = {};
-      this.trabajosSesion().forEach(function (x) { if (x.estado !== 'entregado') ses.push({ clave: 'S:' + x.id, cola: 'sesiones', tipo: 'sesion', estado: x.estado, nombre: x.cliente, que: x.sesion, desde: x.enviada, entrega: x.entrega, fotos: x.fotos.length, extra: x.extra }); });
+      this.trabajosSesion().forEach(function (x) { if (x.estado !== 'entregado') ses.push({ clave: 'S:' + x.id, cola: 'sesiones', tipo: 'sesion', estado: x.estado, nombre: x.cliente, que: x.sesion, desde: x.enviada, entrega: x.entrega, fotos: x.fotos.length, extra: x.extra, extraMonto: x.extraMonto, extraPago: x.extraPago }); });
       this.cola().forEach(function (p) {
         var g = ev[p.evento] = ev[p.evento] || { clave: 'V:' + p.evento, cola: 'eventos', tipo: yo.tipoPedido(p), estado: 'pagado', nombre: p.eventoNombre, que: '', desde: p.pagado || p.creado, pedidos: 0, enEdicion: 0, fotos: 0, vaPor: yo.vaPor(p.evento) };
         g.pedidos++; g.fotos += (p.fotos || []).length; if (p.estado === 'edicion') { g.enEdicion++; g.estado = 'edicion'; }
@@ -716,7 +777,13 @@
       var otros = duena ? Object.keys(L).filter(function (k) { return k.slice(-8) !== t.slice(-8) && L[k].fotos.length; }).map(function (k) { return { nombre: L[k].nombre || 'Alguien', fotos: L[k].fotos }; }) : [];
       var pub = {}; Object.keys(S).forEach(function (k) { if (k !== 'tel') pub[k] = S[k]; });
       this.porPublicar().forEach(function (x) { if (x.tipo === 'sesion' && x.id === id && x.clase) delete pub[x.clase]; });   // aún sin publicar
-      return { ok: true, sesion: pub, duena: duena, mia: this.listaSesion(id, t), otros: otros, plazo: this.plazoSesion(S).toISOString() };
+      // 06-12-2026: lo que cuesta cada cantidad de extras (precios[k] = total de k extras) y el cobro que espera Yappy
+      var f = this.fotosSesion(S), precios = [0], porFoto = [0], c = duena ? this.cobroExtras(id) : null;
+      if (f.incluidas && !f.ilimitada) for (var k = 1; k <= Math.max(0, (S.pruebas || []).length - f.incluidas); k++) { precios.push(this.precioExtras(f, k)); porFoto.push(this.precioFoto(f, f.incluidas + k)); }
+      pub.incluidas = f.incluidas;
+      return { ok: true, sesion: pub, duena: duena, mia: this.listaSesion(id, t), otros: otros, plazo: this.plazoSesion(S).toISOString(),
+        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0,
+          cobro: c && c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel } : null, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '' } };
     },
     guardarMiLista: function (id, tel, nombre, fotos, notas) {
       var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0]; if (!S || soloDigitos(tel).length < 7) return { ok: false };
@@ -728,7 +795,8 @@
     enviarMiSeleccion: function (id, tel) {
       var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0];
       if (!S || !S.tel || soloDigitos(tel).slice(-8) !== String(S.tel).slice(-8)) return { ok: false, title: 'Solo la dueña de la sesión puede enviar la selección' };
-      return { ok: true, lista: this.enviarSelSesion(S, S.tel) };
+      var L = this.enviarSelSesion(S, S.tel), c = this.cobroExtras(id);
+      return { ok: true, lista: L, cobro: c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel } : null };
     },
     // 25-11-2026 (Nelson): la persona guardó TODAS sus fotos finales (sesión o carrera) → aviso a Nelson por Necty.
     // Es pública: solo vale con una sesión con finales o un pedido ya entregado, y avisa como mucho una vez cada 6 h por galería.

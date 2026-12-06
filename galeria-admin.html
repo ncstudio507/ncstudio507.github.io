@@ -89,8 +89,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261203a"></script>
-<script src="nc-api.js?v=20261203a"></script>
+<script src="tienda.js?v=20261206"></script>
+<script src="nc-api.js?v=20261206"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -178,13 +178,21 @@ function panel() {
         var sel = T.selSesion(s.id), listas = T.listasSesion(s.id), otros = Object.keys(listas).filter(function (t) { return t !== s.tel && listas[t].fotos.length; });
         var notas = Object.keys(sel.notas || {}).filter(function (k) { return sel.notas[k]; });
         var plazo = T.plazoSesion(s), vencio = new Date() > plazo;
+        var fs = T.fotosSesion(s), xs = T.extrasSesion(s, sel.fotos.length), cb = T.cobroExtras(s.id);
         return '<div class="tarjeta"><b>' + esc(s.cliente) + '</b> · ' + esc(s.sesion) + ' <span class="nota">· ' + esc(s.fecha) + '</span>' +
           ['pruebas', 'finales'].filter(function (t) { return s[t]; }).map(function (t) {
             return '<div class="link"><input readonly value="' + esc(lk(s, t)) + '" aria-label="Link"><button class="mini-btn" data-scop="' + i + ':' + t + '">Copiar ' + t + '</button><a class="mini-btn" target="_blank" href="' + esc(lk(s, t)) + '">Abrir</a></div>';
           }).join('') +
-          '<div class="nota">' + (s.pruebas ? s.pruebas.length + ' pruebas' : 'sin pruebas') + (s.incluidas ? ' · paquete de ' + s.incluidas : '') + ' · ' + (s.finales ? s.finales.length + ' finales' : 'finales pendientes') + '</div>' +
+          '<div class="nota">' + (s.pruebas ? s.pruebas.length + ' pruebas' : 'sin pruebas') + (fs.ilimitada ? ' · ilimitada' : fs.incluidas ? ' · paquete de ' + fs.incluidas : ' · <span class="mal">sin cantidad de fotos</span>') + ' · ' + (s.finales ? s.finales.length + ' finales' : 'finales pendientes') + '</div>' +
+          // 06-12-2026 (Nelson): cuántas incluye, si es ilimitada y el precio de cada extra (vacío = la escala que baja, como «crear paquete»)
+          (s.finales ? '' : '<div class="link" style="flex-wrap:wrap;gap:6px;align-items:center"><span class="nota">📸 Incluidas</span>' +
+            '<input type="number" min="1" data-finc="' + i + '" value="' + (fs.incluidas || '') + '" placeholder="?" style="width:70px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
+            '<label class="nota" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-filim="' + i + '"' + (fs.ilimitada ? ' checked' : '') + '> ilimitada</label>' +
+            '<span class="nota">· $ por extra</span><input type="number" min="0" step="0.5" data-fpre="' + i + '" value="' + (fs.precio || '') + '" placeholder="baja solo" style="width:90px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
+            '<button class="mini-btn na" data-fok="' + i + '">Guardar</button></div>' +
+            (fs.incluidas && !fs.ilimitada ? '<div class="nota">Extras: ' + [1, 2, 3, 5, 10].map(function (k) { return '+' + k + ' = ' + $(T.precioExtras(fs, k)); }).join(' · ') + '</div>' : '')) +
           (s.pruebas && !sel.enviada ? '<div class="nota ' + (vencio ? 'mal' : '') + '">⏳ Plazo para elegir: hasta el ' + plazo.toLocaleDateString('es-PA') + (vencio ? ' (vencido)' : '') + ' <button class="mini-btn" data-ext="' + i + '">+2 días</button></div>' : '') +
-          (sel.enviada ? '<div class="nota ok">❤ La dueña eligió ' + sel.fotos.length + ' el ' + new Date(sel.enviada).toLocaleString('es-PA') + (s.incluidas && sel.fotos.length > s.incluidas ? ' · <span class="mal">' + (sel.fotos.length - s.incluidas) + ' extra ($' + (sel.fotos.length - s.incluidas) * 10 + ')</span>' : '') + '</div>' +
+          (sel.enviada ? '<div class="nota ok">❤ La dueña eligió ' + sel.fotos.length + ' el ' + new Date(sel.enviada).toLocaleString('es-PA') + (xs.n ? ' · <span class="mal">' + xs.n + ' extra (' + $(xs.monto) + ')' + (cb.espera ? ' · ⏳ sin pagar' : ' · ✅ pagadas') + '</span>' : '') + '</div>' +
             '<div class="lista">' + esc(sel.fotos.join(', ')) + '</div><button class="mini-btn na" data-slr="' + i + '">Copiar para Lightroom</button>' +
             (notas.length ? '<div class="msj"><b>📝 Notas de la clienta:</b>\n' + notas.map(function (k) { return '• ' + esc(k) + ': ' + esc(sel.notas[k]); }).join('\n') + '</div>' : '')
             : s.pruebas ? '<div class="nota">Todavía no ha enviado su selección.</div>' : '') +
@@ -197,6 +205,13 @@ function panel() {
     box.querySelectorAll('[data-scop]').forEach(function (b) { b.onclick = function () { var p = b.dataset.scop.split(':'); copiar(lk(L[p[0]], p[1]), b); }; });
     box.querySelectorAll('[data-slr]').forEach(function (b) { b.onclick = function () { copiar(T.selSesion(L[b.dataset.slr].id).fotos.join(', '), b); }; });
     box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(cat); }; });
+    box.querySelectorAll('[data-filim]').forEach(function (c) { c.onchange = function () { var i = c.dataset.filim; box.querySelector('[data-finc="' + i + '"]').disabled = box.querySelector('[data-fpre="' + i + '"]').disabled = c.checked; }; });
+    box.querySelectorAll('[data-fok]').forEach(function (b) { b.onclick = function () {
+      var i = b.dataset.fok, n = +box.querySelector('[data-finc="' + i + '"]').value || 0, il = box.querySelector('[data-filim="' + i + '"]').checked, pr = +box.querySelector('[data-fpre="' + i + '"]').value || 0;
+      if (!il && !n) { alert('Pon cuántas fotos incluye o marca «ilimitada».'); return; }
+      T.ponerFotosSesion(L[i].id, il ? { ilimitada: true } : { incluidas: n, ilimitada: false, precio: pr });
+      b.textContent = '✓ Guardado'; setTimeout(function () { sesiones(cat); }, 700);
+    }; });
   }
 
   // ---------------- capturas de "sigo a NC": la PC las lee; aquí solo las que salieron dudosas
@@ -396,7 +411,7 @@ function panel() {
         return '<div class="tarjeta ped con-cara"' + (i === 0 ? ' style="border-color:var(--naranja)"' : '') + '>' + caraSesionHtml(x) + '<div>' +
           '<span class="tk" style="font-size:22px">' + (i + 1) + '</span> <b>' + esc(x.cliente) + '</b> · ' + esc(x.sesion) + ' <span class="estado e-' + x.estado + '">' + EST_ED[x.estado] + '</span>' + (i === 0 ? ' <b class="ok">← ahora</b>' : '') +
           '<div class="nota">Eligió ' + x.fotos.length + (x.fotos.length === 1 ? ' foto' : ' fotos') + ' ' + dias(x.enviada) + ' (' + new Date(x.enviada).toLocaleDateString('es-PA') + ')' +
-          (x.extra ? ' · <span class="mal">' + x.extra + ' extra ($' + x.extra * 10 + ')</span>' : '') + ' · sesión del ' + esc(x.fecha) + '</div>' +
+          (x.extra ? ' · <span class="mal">' + x.extra + ' extra (' + $(x.extraMonto) + ')' + (x.extraPago === 'esperando' ? ' · ⏳ sin pagar: no las edites todavía' : ' · ✅ pagadas') + '</span>' : x.ilimitada ? ' · ilimitada' : '') + ' · sesión del ' + esc(x.fecha) + '</div>' +
           entregaHtml('S:' + x.id, x.entrega, x.entregaDe) +
           '<div class="lista">' + esc(x.fotos.join(', ')) + '</div>' +
           (notas.length ? '<div class="msj"><b>📝 Notas de la clienta:</b>\n' + notas.map(function (k) { return '• ' + esc(k) + ': ' + esc(x.notas[k]); }).join('\n') + '</div>' : '') + '</div>' +
@@ -982,7 +997,7 @@ function panel() {
     }
     var esp = sdEsperan(), rec = SD.carpetas.filter(function (c) { return c.estado !== 'preguntada'; });
     var QUE = { pruebas: '📸 Fotos de prueba', finales: '🎁 Fotos finales' }, POR = { panel: 'tú en el panel', whatsapp: 'por WhatsApp', auto: 'sola, con sus pruebas' };
-    var EST = { asociada: '⏳ en la fila de tu PC', procesando: '⚙️ armando la galería', hecha: '✅ fotos enviadas', ignorada: 'sin hacer nada' };
+    var EST = { asociada: '⏳ en la fila de tu PC', procesando: '⚙️ armando la galería', hecha: '✅ fotos enviadas', ignorada: 'sin hacer nada', espera_fotos: '⏸️ falta cuántas fotos incluye (📷 Pruebas)' };
     box.innerHTML = '<p class="nota" style="margin-top:0">Carpetas de tus sesiones que todavía no sé de quién son. Toca una reserva sugerida o busca a la clienta en tu directorio y tócale <b>Enlazar</b>: ' +
       'tu PC la toma en máx. 5 minutos, arma la galería y le llega a ella (correo y Zona VIP). Necty ya no te pregunta por esa carpeta. Las <b>finales</b> se enlazan solas con la clienta de sus pruebas; solo salen aquí si tengo duda.</p>' +
       (esp.length ? esp.map(function (c) {

@@ -67,8 +67,8 @@
 <script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js"></script>
-<script src="nc-api.js?v=20261124"></script>
+<script src="tienda.js?v=20261206"></script>
+<script src="nc-api.js?v=20261206"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
 <script>/* Zona VIP unificada (24-11-2026): mismo menú si la clienta entró a su VIP en este celular */ window.NCVip && NCVip.usar("galerias");</script>
@@ -77,7 +77,9 @@
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), $ = T.dinero, A = window.NC_API;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var main = document.getElementById('main'), sid = qs.get('s');
-  var S, v, PRU, fotos, inc, R;
+  var S, v, PRU, fotos, inc, R, CU = {}, ILIM = false;
+  // 06-12-2026 (Nelson): precio de k extras = la escala de «crear paquete» (baja mientras más elige) o el precio propio de la sesión
+  function precioDe(k) { var p = CU.precios; return !k ? 0 : p && p.length > k ? p[k] : k * 10; }
   var modal = document.getElementById('modal'), caja = document.getElementById('caja');
   modal.onclick = function (ev) { if (ev.target === modal && !modal.dataset.fijo) modal.hidden = true; };
 
@@ -120,7 +122,7 @@
     if (!r || !r.ok) { main.innerHTML = '<h1>Galería no encontrada</h1><p class="nota">Revisa el link o entra desde tu Zona VIP.</p>'; return; }
     R = r; S = r.sesion;
     v = qs.get('v') || (S.finales ? 'finales' : 'pruebas'); if (!S[v]) v = S.finales ? 'finales' : 'pruebas';
-    PRU = v === 'pruebas'; fotos = S[v] || []; inc = S.incluidas || 0;
+    PRU = v === 'pruebas'; fotos = S[v] || []; CU = r.cuenta || {}; ILIM = !!CU.ilimitada; inc = ILIM ? 0 : (CU.incluidas || S.incluidas || 0);
     if (recien && !r.duena) A.gal('registrarPosible', [YO.nombre, YO.tel, 'vio la sesión de ' + S.cliente]);
     arrancar();
   }
@@ -174,7 +176,12 @@
       var c = document.getElementById('carro'); c.hidden = !PRU || !fav.length;
       var extra = DUENA && inc ? Math.max(0, fav.length - inc) : 0;
       document.getElementById('total').textContent = DUENA && inc ? fav.length + ' de ' + inc : fav.length + (fav.length === 1 ? ' elegida' : ' elegidas');
-      document.getElementById('det').textContent = DUENA && inc ? (extra ? '+' + extra + ' extra · $' + (extra * 10) : fav.length === inc ? '¡Completas tu paquete!' : 'te quedan ' + (inc - fav.length)) : 'tus sugerencias para ' + S.cliente.split(' ')[0];
+      // 06-12-2026: cuánto cuesta la siguiente foto; si sale gratis es porque llegó a una oferta (hasta 12, 19, 25 o 32 fotos)
+      var pf = CU.porFoto || [], sig = pf[extra + 1] ? ' · la siguiente ' + $(pf[extra + 1]) : '';
+      function gratis(d) { var g = 0; while (pf[d + g] === 0) g++; return g; }
+      if (pf.length > extra + 1 && pf[extra + 1] === 0) { var g = gratis(extra + 1); sig = ' · 🎁 ¡Oferta! ' + (g === 1 ? 'la siguiente gratis' : 'las ' + g + ' siguientes gratis'); }
+      else if (pf[extra + 1] && gratis(extra + 2)) { var g2 = gratis(extra + 2); sig = ' · 🎁 con la siguiente (' + $(pf[extra + 1]) + ') te regalo ' + (g2 === 1 ? '1 más' : g2 + ' más'); }
+      document.getElementById('det').textContent = DUENA && inc ? (extra ? '+' + extra + ' extra · ' + $(precioDe(extra)) + sig : fav.length === inc ? '¡Completas tu paquete!' + sig : 'te quedan ' + (inc - fav.length)) : DUENA && ILIM ? 'sin límite 💛' : DUENA ? 'tus favoritas' : 'tus sugerencias para ' + S.cliente.split(' ')[0];
       document.getElementById('cuenta').classList.toggle('pasado', !!extra);
       document.getElementById('enviar').hidden = !DUENA;
       document.body.style.paddingBottom = c.hidden ? '' : '84px';
@@ -194,11 +201,14 @@
     document.getElementById('intro').innerHTML = PRU && PIDEVIP ?
       '<div class="aviso"><span>👑</span><div><b>¡Hola, ' + esc(S.cliente.split(' ')[0]) + '! Esta es tu galería.</b> Para elegir tus fotos con el ♡ entra a tu <b>Zona VIP</b> con tu número. Si aún no tienes usuario, lo creas ahí mismo en un minuto.</div></div>' +
       '<div class="fila"><button class="btn" id="irVip">👑 Entrar a mi Zona VIP para elegir</button></div>' : PRU ?
-      '<div class="aviso"><span>📸</span><div><b>Fotos sin editar.</b> Toca el ♡ en tus favoritas' + (DUENA && inc ? ': tu paquete incluye <b>' + inc + ' fotos</b> y cada extra cuesta $10' : '') + '. ' +
+      '<div class="aviso"><span>📸</span><div><b>Fotos sin editar.</b> Toca el ♡ en tus favoritas' +
+        (DUENA && inc ? ': tu paquete incluye <b>' + inc + ' fotos</b>. Si quieres más, abajo ves al momento cuánto cuestan; <b>hay ofertas: hasta 12, 19, 25 y 32 fotos con fotos de regalo</b>' : DUENA && ILIM ? ': <b>puedes elegir todas las que quieras</b>' : '') + '. ' +
       (DUENA ? 'Cuando termines, toca <b>Enviar a Nelson</b>.' : 'Tus ♡ le llegan a ' + esc(S.cliente.split(' ')[0]) + ' como sugerencias.') + '</div></div>' +
       '<div class="promo">📝 <div><b>¿Algún pedido especial?</b> Abre la foto, toca <b>«Nota»</b> y escríbelo ahí (ej. «quítame el granito», «esta para imprimir»).</div></div>' +
       (DUENA && !L.enviada ? '<p class="nota ' + (vencio ? 'mal' : '') + '">⏳ Tienes <b>3 días</b> para elegir: hasta el <b>' + plazo.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' }) + '</b>' + (vencio ? ' (ya pasó: escríbenos si necesitas más tiempo)' : '') + '.</p>' : '') +
       (DUENA && L.enviada ? '<div class="promo">✅ <div>Ya enviaste tu selección (' + fav.length + ' fotos). Si cambias algo, vuelve a enviarla.</div></div>' : '') +
+      (DUENA && CU.cobro ? '<div class="promo">💳 <div>Te falta pagar tus fotos extra: <b>' + $(CU.cobro.monto) + '</b>' + (CU.yappy ? ' (Yappy al ' + esc(CU.yappy) + ')' : '') + '. Apenas llegue, Nelson las edita.' +
+        (A.real ? A.botonYappy({ ticket: CU.cobro.ticket, tel: CU.cobro.tel, monto: CU.cobro.monto }) : '') + '</div></div>' : '') +
       (DUENA && otros.length ? '<div class="fila"><span class="nota">💬 Favoritas de:</span>' + otros.map(function (t) { return '<button class="chip" data-de="' + esc(t) + '">' + esc(listas[t].nombre || t) + ' · ' + listas[t].fotos.length + '</button>'; }).join('') + '</div>' : '') :
       '<div class="aviso"><span>🎁</span><div><b>¡Tus fotos finales están listas!</b> Tócalas para verlas en grande y descargarlas, una por una o todas juntas. Guárdalas en dos lugares.</div></div>' +
       '<div class="fila"><button class="btn" id="zip">📲 Guardar todas en mi galería (' + fotos.length + ')</button></div>' +
@@ -289,7 +299,7 @@
       var extra = inc ? Math.max(0, fav.length - inc) : 0, falta = inc ? inc - fav.length : 0, nn = Object.keys(L.notas).length;
       caja.innerHTML = '<h3>¿Enviar tu selección?</h3><p class="res">' + fav.length + (fav.length === 1 ? ' foto elegida' : ' fotos elegidas') + (nn ? ' · ' + nn + ' con nota' : '') + '</p>' +
         (falta > 0 ? '<p class="nota">Todavía puedes elegir <b>' + falta + '</b> más de las incluidas en tu paquete.</p>' : '') +
-        (extra ? '<p class="nota">Elegiste <b>' + extra + ' extra</b> ($' + (extra * 10) + '). Te llega el cobro por Yappy y Nelson las edita cuando llegue el pago.</p>' : '') +
+        (extra ? '<p class="nota">Elegiste <b>' + extra + ' extra</b>: <b>' + $(precioDe(extra)) + '</b>' + (CU.pagado ? ' (ya pagaste ' + $(CU.pagado) + ', solo pagas la diferencia)' : '') + '. Al enviar te sale el botón para pagarlas con Yappy y Nelson las edita apenas llegue el pago.</p>' : '') +
         '<div class="fila"><button class="btn sec" id="mX">Seguir eligiendo</button><button class="btn" id="mOk">Enviar a Nelson</button></div>';
       modal.hidden = false;
       document.getElementById('mX').onclick = function () { modal.hidden = true; };
@@ -297,12 +307,14 @@
         this.disabled = true; this.textContent = 'Enviando…';
         guardarYa().then(function () { return api('enviarMiSeleccion', [S.id, YO.tel]); }).then(function (r) {
           if (!r.ok) { caja.innerHTML = '<p class="nota">' + esc(r.title) + '</p>'; return; }
-          enviada();
+          enviada(r.cobro);
         }).catch(function (e) { if (!falloVip(e)) caja.innerHTML = '<p class="nota">' + esc((e && e.title) || 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.') + '</p>'; });
       };
-      function enviada() {
+      function enviada(cobro) {
         caja.innerHTML = '<div class="ticket"><p class="nota">¡Listo, ' + esc(S.cliente.split(' ')[0]) + '!</p><div class="num">❤ ' + fav.length + '</div>' +
           '<p class="nota">Nelson ya recibió tu selección' + (Object.keys(L.notas).length ? ' y tus notas' : '') + '. Te avisamos por WhatsApp cuando estén tus fotos finales aquí mismo, en tu Zona VIP.</p>' +
+          (cobro ? '<p class="nota">📸 Tus fotos extra: <b>' + $(cobro.monto) + '</b>. Págalas aquí con Yappy' + (CU.yappy ? ' (o envíalo al ' + esc(CU.yappy) + ')' : '') + ' y Nelson las edita apenas llegue.</p>' +
+            (A.real ? A.botonYappy({ ticket: cobro.ticket, tel: cobro.tel, monto: cobro.monto }) : '') : '') +
           '<div class="fila" style="justify-content:center"><button class="btn" id="mFin">Listo</button></div></div>';
         document.getElementById('mFin').onclick = function () { modal.hidden = true; location.reload(); };
       }
