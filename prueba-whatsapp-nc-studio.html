@@ -26,12 +26,6 @@
   // Simulate the brief lookup that shows the camera in the race flow.
   setTimeout(function () {
     if (window.NC_CARGA) window.NC_CARGA.ocultar();
-    const enlace = document.createElement('a');
-    enlace.href = url.href;
-    enlace.rel = 'noreferrer';
-    enlace.textContent = 'Toca aquí solo si no se abre';
-    estado.textContent = '';
-    estado.append(enlace);
     location.replace(url.href);
   }, 650);
 })();
