@@ -13,6 +13,9 @@ import android.graphics.BitmapFactory;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.WebChromeClient;
 import androidx.core.app.ActivityCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -248,6 +251,32 @@ public class MainActivity extends AppCompatActivity {
         w.setBackgroundColor(BEIGE);
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return external(r.getUrl()); }
+        });
+        // 07-12-2026: sin esto Android contesta «no» a cada confirm() de la página y no muestra los alert():
+        // por eso «Enlazar», «Publicar», «Confirmar Yappy»… no hacían nada en la app.
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsAlert(WebView v, String url, String msg, JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+                    .setPositiveButton("OK", (d, i) -> r.confirm())
+                    .setOnCancelListener(d -> r.confirm()).show();
+                return true;
+            }
+            @Override public boolean onJsConfirm(WebView v, String url, String msg, JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+                    .setPositiveButton("Sí", (d, i) -> r.confirm())
+                    .setNegativeButton("Cancelar", (d, i) -> r.cancel())
+                    .setOnCancelListener(d -> r.cancel()).show();
+                return true;
+            }
+            @Override public boolean onJsPrompt(WebView v, String url, String msg, String def, JsPromptResult r) {
+                final android.widget.EditText campo = new android.widget.EditText(MainActivity.this);
+                campo.setText(def == null ? "" : def);
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg).setView(campo)
+                    .setPositiveButton("OK", (d, i) -> r.confirm(campo.getText().toString()))
+                    .setNegativeButton("Cancelar", (d, i) -> r.cancel())
+                    .setOnCancelListener(d -> r.cancel()).show();
+                return true;
+            }
         });
         w.setDownloadListener((url, ua, cd, mime, len) -> external(Uri.parse(url)));
         w.addJavascriptInterface(new Puente(w), "NCApp");
