@@ -17,6 +17,15 @@
 .visor .pie{flex-wrap:wrap;gap:8px}
 .puerta{max-width:420px;margin:40px auto}
 .imp{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 8px}
+.vipdesc{text-align:center}
+.vipdesc .regalo{font-size:46px;line-height:1;animation:vdSalto .9s ease-out}
+.vipdesc .hola{font-size:22px;font-weight:700;margin:10px 0 4px;color:#F99824}
+.vipdesc p{margin:6px 0}
+.vipdesc .pct{font-size:52px;font-weight:700;color:#F99824;line-height:1.05;margin:6px 0}
+.vipdesc .pct small{display:block;font-size:14px;font-weight:600;color:var(--blanco);letter-spacing:.08em;text-transform:uppercase}
+.vipdesc .precio{font-size:17px}
+.vipdesc .precio s{opacity:.55}
+@keyframes vdSalto{0%{transform:scale(.3) rotate(-15deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .imp img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .imp select,.imp input{min-height:38px;border-radius:10px;border:1.5px solid var(--gris);background:#1d1c1c;color:var(--blanco);font:inherit;font-size:14px;padding:0 8px}
 </style>
@@ -67,7 +76,7 @@
 <script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261206"></script>
+<script src="tienda.js?v=20261206b"></script>
 <script src="nc-api.js?v=20261206"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
@@ -137,6 +146,22 @@
     document.getElementById('pvOk').onclick = irVip;
   }
 
+  var PRECIO_NORMAL = 15;
+  function avisoVip(p) {
+    var k = 'nc-desc-vip-' + S.id, pct = Math.round((PRECIO_NORMAL - p) / PRECIO_NORMAL * 100);
+    try { if (localStorage.getItem(k) === String(p)) return; } catch (e) {}
+    if (!modal.hidden) return;   // otra ventana abierta: se lo mostramos la próxima vez
+    caja.innerHTML = '<div class="vipdesc"><div class="regalo">🎁</div><p class="hola">¡Sorpresa, ' + esc(YO.nombre.split(' ')[0]) + '!</p>' +
+      '<p>Por ser <b>cliente VIP de la familia NC Studio</b>, tus fotos extra tienen</p>' +
+      '<div class="pct">' + pct + '% <small>de descuento</small></div>' +
+      '<p class="precio"><s>' + $(PRECIO_NORMAL) + '</s> → <b>' + $(p) + '</b> cada foto extra</p>' +
+      '<p class="nota">Elige con calma todas las que te enamoren 💛</p>' +
+      '<div class="fila" style="justify-content:center"><button class="btn" id="vdOk">¡Gracias, Nelson!</button></div></div>';
+    modal.hidden = false;
+    try { localStorage.setItem(k, String(p)); } catch (e) {}
+    document.getElementById('vdOk').onclick = function () { modal.hidden = true; };
+  }
+
   function arrancar() {
     var PIDEVIP = !!R.necesitaVip, DUENA = R.duena && !PIDEVIP;
     document.title = (PRU ? 'Fotos de prueba' : 'Fotos finales') + ' · ' + S.cliente.split(' ')[0] + ' · NC Studio';
@@ -153,6 +178,8 @@
     document.getElementById('tabs').innerHTML = ['pruebas', 'finales'].filter(function (t) { return S[t]; }).map(function (t) {
       return '<a class="tab' + (t === v ? ' on' : '') + '" style="text-decoration:none" href="?s=' + encodeURIComponent(S.id) + '&v=' + t + '">' + (t === 'pruebas' ? '📸 Fotos de prueba' : '🎁 Fotos finales') + '</a>';
     }).join('');
+    // 06-12-2026 (Nelson): si le puso un precio por extra menor a $15, la dueña ve una vez (y otra si cambia) su descuento VIP
+    if (PRU && DUENA && inc && !ILIM && CU.precio > 0 && CU.precio < PRECIO_NORMAL) setTimeout(function () { avisoVip(CU.precio); }, 700);
 
     // ---------- mi lista de ♡ (la de la dueña es la oficial) ----------
     var L = R.mia || { fotos: [], notas: {} }; L.nombre = YO.nombre; L.notas = L.notas || {};

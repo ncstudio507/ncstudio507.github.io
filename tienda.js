@@ -782,7 +782,8 @@
       if (f.incluidas && !f.ilimitada) for (var k = 1; k <= Math.max(0, (S.pruebas || []).length - f.incluidas); k++) { precios.push(this.precioExtras(f, k)); porFoto.push(this.precioFoto(f, f.incluidas + k)); }
       pub.incluidas = f.incluidas;
       return { ok: true, sesion: pub, duena: duena, mia: this.listaSesion(id, t), otros: otros, plazo: this.plazoSesion(S).toISOString(),
-        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0,
+        // precio: el propio que puso Nelson (menor a $15 = descuento VIP; la galería le avisa a la dueña)
+        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, precio: f.precio, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0,
           cobro: c && c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel } : null, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '' } };
     },
     guardarMiLista: function (id, tel, nombre, fotos, notas) {
