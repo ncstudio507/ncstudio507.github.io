@@ -5,26 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Prueba de WhatsApp · NC Studio</title>
+<title>Abriendo WhatsApp · NC Studio</title>
+<style>body{margin:0;background:#222020;color:#F2E4D2;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}a{color:#F99824}</style>
+<script src="nc-carga.js?v=20261206"></script>
 </head>
-<body style="max-width:28rem;margin:3rem auto;padding:0 1rem;font:1.15rem system-ui;color:#222">
-<h1>Prueba de entrega</h1>
-<p id="estado" role="status">Envío sin confirmar. Abrir esta página no marca nada.</p>
-<a id="abrir" href="https://wa.me/?text=Prueba%20de%20NC%20Studio.%20No%20hace%20falta%20enviar%20este%20mensaje." target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:1rem;background:#F99824;color:#222;border-radius:.5rem;font-weight:bold">Abrir WhatsApp</a>
-<p><small>Si WhatsApp te pide elegir un chat, elige el tuyo. No pulses Enviar. Esta demo no modifica la lista ni registra datos en el servidor.</small></p>
+<body>
+<p id="estado" role="status">Abriendo WhatsApp…</p>
 <script>
-  const boton = document.getElementById('abrir');
-  // A number supplied privately in the URL fragment never goes to the page server.
+(function () {
+  const estado = document.getElementById('estado');
   const destino = new URLSearchParams(location.hash.slice(1)).get('chat');
-  if (/^[1-9]\d{7,14}$/.test(destino || '')) {
-    const url = new URL(boton.href);
-    url.pathname = '/' + destino;
-    boton.href = url.href;
+  if (!/^[1-9]\d{7,14}$/.test(destino || '')) {
+    estado.textContent = 'Abre el enlace completo de la demo desde el chat.';
+    return;
   }
-  boton.addEventListener('click', function (event) {
-    if (!event.isTrusted) { event.preventDefault(); return; }
-    document.getElementById('estado').textContent = '✓ Toque registrado en esta prueba.';
-  });
+  const url = new URL('https://wa.me/');
+  url.pathname = '/' + destino;
+  url.searchParams.set('text', 'Prueba de NC Studio. No hace falta enviar este mensaje.');
+  if (window.NC_CARGA) window.NC_CARGA.mostrar('Abriendo WhatsApp…');
+  // Simulate the brief lookup that shows the camera in the race flow.
+  setTimeout(function () {
+    if (window.NC_CARGA) window.NC_CARGA.ocultar();
+    const enlace = document.createElement('a');
+    enlace.href = url.href;
+    enlace.rel = 'noreferrer';
+    enlace.textContent = 'Toca aquí solo si no se abre';
+    estado.textContent = '';
+    estado.append(enlace);
+    location.replace(url.href);
+  }, 650);
+})();
 </script>
 </body>
 </html>
