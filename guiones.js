@@ -1,6 +1,16 @@
 // Guiones para leer en guion.html?g=<clave>. Cada escena: n = nombre corto (arriba), e = etiqueta, t = texto (<em> = énfasis en naranja).
 // Los agrega Claude Code cuando un guion queda aprobado (regla de Nelson, 24-11-2026).
 window.NC_GUIONES = {
+  "dos-pilares": {
+    titulo: "Mis dos <b>pilares</b>",
+    nombre: "Dos pilares voz",
+    escenas: [
+      { n: "CLIP 1", e: "1 · VOZ EN OFF (suave, íntimo)", t: "Crecí rodeado del amor, el sacrificio… <em>y la abnegación de dos grandes mujeres.</em>" },
+      { n: "CLIP 3", e: "3 · VOZ EN OFF (pausa después de «logros»)", t: "Muchos de mis logros… <em>nacieron de sacrificios que entonces no comprendía.</em>" },
+      { n: "CLIP 5", e: "5 · A ELLAS (voz un poco quebrada)", t: "Gracias por siempre creer en mí, por impulsarme a seguir mis sueños… <em>y por seguir estando para mí, aun a mis 30 años.</em>" },
+      { n: "CLIP 6", e: "6 · VOZ EN OFF (énfasis en «dos pilares»)", t: "Yo soy quien soy… porque tuve <em>dos pilares fuertes</em> que me sostuvieron." }
+    ]
+  },
   "tutorial-galeria": {
     titulo: "Compra tus fotos <b>NC</b>",
     nombre: "Tutorial galeria",
