@@ -106,5 +106,17 @@ window.NC_GUIONES = {
     escenas: [
       { n: "GANCHO", e: "1 · GANCHO (dilo con calma y una sonrisa)", t: "¿Sabías que a <em>siete minutos de Las Tablas</em> hay una cocina que sabe… <em>a la de tu abuela?</em>" }
     ]
+  },
+  "milagro-navideno": {
+    titulo: "Un milagro <b>navideño</b>",
+    nombre: "Santa milagro navideno",
+    escenas: [
+      { n: "CLIP 1", e: "1 · SANTA PREOCUPADO (unos 2 s)", t: "Las cuentas <em>no dan…</em>" },
+      { n: "CLIP 2", e: "2 · SANTA ORGULLOSO (unos 10 s)", t: "Desde hace <em>14 años,</em> junto a Héroes sin Capa, llevamos la alegría de la Navidad a <em>cientos de niños</em> de diferentes comunidades." },
+      { n: "CLIP 4", e: "4 · SANTA SERIO (pausa entre frases)", t: "Pero este año <em>es diferente.</em> El terremoto afectó a Los Cerros de Paja y comunidades aledañas en Los Pozos. <em>La escuela se derrumbó</em> y muchas familias necesitan nuestra ayuda." },
+      { n: "CLIP 5", e: "5 · SANTA PREOCUPADO (unos 9 s)", t: "Más de <em>100 niños</em> nos esperan y todavía no tenemos los recursos suficientes para cumplir nuestra misión." },
+      { n: "CLIP 7", e: "7 · SANTA CON ÁNIMO", t: "¡Hagámoslo! <em>Creemos juntos un milagro.</em>" },
+      { n: "CLIP 8", e: "8 · SANTA PIDE AYUDA (cálido)", t: "<em>Panamá, necesitamos tu ayuda.</em> Dona al Yappy en pantalla y ayúdanos a llevar comida, juguetes y piñatas. Recuerda que <em>la magia de la Navidad</em> vive dentro de cada uno de nosotros." }
+    ]
   }
 };
