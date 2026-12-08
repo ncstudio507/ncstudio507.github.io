@@ -188,6 +188,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
     NCPanel.al("finanzas", function () { FE = null; finanzas(); });
     NCPanel.al("publicar", function () { PV = null; publicar(); });
     NCPanel.al("enviar", function () { enviar(); });
+    NCPanel.al("instagram", function () { instagram(); });
     NCPanel.al("codigos", function () { form(); codigos(); NCPanel.marcar("codigos"); });
     NCPanel.al("papelera", function () { form(); papelera(); NCPanel.marcar("papelera"); });
     NCPanel.al("salir", function () { salir.click(); });
@@ -207,7 +208,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
       var hc = (location.hash || "").slice(1);
       if (hc === "clientes-base") { baseCli(); return; }
       if (hc === "clientes-int") { interesados(); return; }
-      var h = window.NCPanel ? NCPanel.pedido() : "", acciones = { compromisos: compromisos, clientes: clientes, finanzas: function () { FE = null; finanzas(); }, publicar: function () { PV = null; publicar(); }, enviar: enviar,
+      var h = window.NCPanel ? NCPanel.pedido() : "", acciones = { compromisos: compromisos, clientes: clientes, finanzas: function () { FE = null; finanzas(); }, publicar: function () { PV = null; publicar(); }, enviar: enviar, instagram: instagram,
         codigos: function () { form(); codigos(); NCPanel.marcar("codigos"); }, papelera: function () { form(); papelera(); NCPanel.marcar("papelera"); } };
       (acciones[h] || form)();
     }
@@ -1518,6 +1519,93 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       };
     }
     pinta();
+  }
+  /* ===================== INSTAGRAM (08-12-2026) =====================
+     Estadísticas de 2026 de cada cuenta (las sube la PC de Nelson una vez al día con ig.py), lo que aprendieron
+     los agentes, y las palabras clave: si alguien comenta la palabra, la PC le contesta, le manda el WhatsApp por DM,
+     Necty te avisa y queda en Interesados. Una palabra nueva queda APAGADA hasta que tú la actives aquí. */
+  var IG = null, IG_VER = "ncstudio", IG_NOM = { ncstudio: "@ncstudio507", dlachef: "@dlachef", nicecartoons: "@nicecartoons507", leones: "@leonesbelisarioporras" };
+  function igMarcar() { $("tabs").hidden = false; ["A", "K", "C", "F", "P", "E"].forEach(function (k) { $("t" + k).setAttribute("aria-pressed", "false"); }); if (window.NCPanel) { NCPanel.mostrar(true); NCPanel.marcar("instagram"); } }
+  function instagram() {
+    igMarcar(); app.innerHTML = '<div class="msg"><span class="spin"></span>Cargando Instagram…</div>';
+    call({ action: "ig_get", pin: PIN }).then(function (r) {
+      if (r.title === "PIN incorrecto") { setPin(""); pinView("El PIN cambió. Vuelve a entrar."); return; }
+      if (!r.ok) { app.innerHTML = '<div class="msg">No pudimos cargar Instagram. ¿Ya pegaste el código nuevo del Apps Script?</div>'; return; }
+      IG = { resumen: r.resumen, palabras: r.palabras || [] }; pintaIg();
+    }).catch(function () { app.innerHTML = '<div class="msg">No pudimos conectar.</div>'; });
+  }
+  function igN(n) { return n == null ? "–" : Number(n).toLocaleString("es-PA"); }
+  function igTipo(t) { t = String(t || ""); return t.indexOf("REELS") === 0 ? "Reel" : t.indexOf("CAROUSEL") >= 0 ? "Carrusel" : t.indexOf("STORY") === 0 ? "Historia" : "Foto"; }
+  function pintaIg() {
+    var res = IG.resumen, cuentas = res && res.cuentas ? Object.keys(res.cuentas) : [];
+    var seg = '<div class="seg" id="igseg">' + cuentas.map(function (c) { return '<button data-ig="' + c + '" aria-pressed="' + (IG_VER === c) + '">' + esc(IG_NOM[c] || c) + '</button>'; }).join("") +
+      '<button data-ig="palabras" aria-pressed="' + (IG_VER === "palabras") + '">🔑 Palabras clave</button></div>';
+    var h = '<section><h2>Instagram</h2><p class="hint">' + (res ? 'Datos de 2026, actualizados el ' + esc(res.actualizado) + '.' : 'Todavía no hay estadísticas: la PC las sube una vez al día.') + '</p>' + seg + '</section>';
+    h += IG_VER === "palabras" ? igPalabrasHtml() : igCuentaHtml(res && res.cuentas[IG_VER], res && res.analisis && res.analisis[IG_VER]);
+    app.innerHTML = h;
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ig]"), function (b) { b.onclick = function () { IG_VER = b.getAttribute("data-ig"); pintaIg(); }; });
+    if (IG_VER === "palabras") bindIgPalabras();
+  }
+  function igCuentaHtml(c, an) {
+    if (!c) return '<div class="msg">Sin datos de esta cuenta todavía.</div>';
+    var u = c.ultimos_30_dias || {}, h = '<section><h2>' + esc(c.arroba) + '</h2><div class="kpis">' +
+      '<div class="kpi"><span>Seguidores</span><b>' + igN(c.seguidores) + '</b></div>' +
+      '<div class="kpi"><span>Publicaciones en 2026</span><b>' + igN(c.n) + '</b></div>' +
+      '<div class="kpi"><span>Vistas normales por publicación</span><b>' + igN(c.vistas_mediana) + '</b></div>' +
+      '<div class="kpi"><span>Personas alcanzadas (30 días)</span><b>' + igN(u.reach) + '</b></div>' +
+      '<div class="kpi"><span>Vistas (30 días)</span><b>' + igN(u.views) + '</b></div>' +
+      '<div class="kpi"><span>Veces compartido (30 días)</span><b>' + igN(u.shares) + '</b></div></div>' +
+      '<p class="hint">«Vistas normales» es la mediana: la mitad de las publicaciones saca más y la otra mitad menos. Sirve para ver qué se salió de lo normal.</p></section>';
+    if (an && (an.funciona || an.no_funciona || an.nota)) {
+      h += '<section><h2>Lo que aprendimos</h2>' + (an.nota ? '<p>' + esc(an.nota) + '</p>' : '') +
+        (an.funciona && an.funciona.length ? '<p><b class="pos">Le funciona</b></p><ul>' + an.funciona.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') +
+        (an.no_funciona && an.no_funciona.length ? '<p><b class="neg">No le funciona</b></p><ul>' + an.no_funciona.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') + '</section>';
+    }
+    var tipos = Object.keys(c.por_tipo || {});
+    if (tipos.length) h += '<section><h2>Por formato</h2><div class="scx"><table class="tb"><tr><th>Formato</th><th>Cuántas</th><th>Vistas normales</th><th>Compartidos</th><th>Guardados</th></tr>' +
+      tipos.map(function (t) { var x = c.por_tipo[t]; return '<tr><td>' + esc(t) + '</td><td>' + igN(x.n) + '</td><td>' + igN(x.vistas_mediana) + '</td><td>' + igN(x.envios_mediana) + '</td><td>' + igN(x.guardados_mediana) + '</td></tr>'; }).join("") + '</table></div></section>';
+    var meses = Object.keys(c.por_mes || {}), max = Math.max.apply(null, meses.map(function (m) { return c.por_mes[m].vistas_mediana || 0; }).concat([1]));
+    var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    if (meses.length) h += '<section><h2>Mes a mes</h2><p class="hint">Vistas normales de lo que se publicó cada mes.</p><div style="display:grid;gap:6px">' +
+      meses.map(function (m) { var x = c.por_mes[m], w = Math.round(100 * (x.vistas_mediana || 0) / max); return '<div style="display:grid;grid-template-columns:44px 1fr 120px;gap:8px;align-items:center;font-size:14px"><span>' + MES[Number(m.slice(5, 7)) - 1] + '</span><div class="bar" style="width:' + Math.max(w, 1) + '%"></div><span style="text-align:right;font-variant-numeric:tabular-nums">' + igN(x.vistas_mediana) + ' · ' + x.n + ' pub.</span></div>'; }).join("") + '</div></section>';
+    if (c.top && c.top.length) h += '<section><h2>Las 10 que más se vieron</h2><div style="display:grid">' +
+      c.top.map(function (p) { return '<div class="mv"><span>' + esc(p.caption || "(sin texto)") + '</span><span class="m">' + igN(p.views) + ' vistas</span><small>' + esc(p.fecha) + ' · ' + igTipo(p.tipo) + ' · ' + igN(p.shares) + ' compartidos · ' + igN(p.saved) + ' guardados' + (p.follows != null ? ' · ' + igN(p.follows) + ' seguidores nuevos' : '') + (p.enlace ? ' · <a href="' + esc(p.enlace) + '" target="_blank" rel="noopener">verla</a>' : '') + '</small></div>'; }).join("") + '</div></section>';
+    return h;
+  }
+  function igPalabrasHtml() {
+    var L = IG.palabras, ops = ["ncstudio", "dlachef", "nicecartoons"].map(function (c) { return '<option value="' + c + '">' + IG_NOM[c] + '</option>'; }).join("");
+    return '<section><h2>Palabras clave</h2><p class="hint">Si alguien comenta la palabra en una de las últimas 10 publicaciones, se le contesta el comentario, se le manda por mensaje el texto de abajo (con el WhatsApp de NC), Necty te avisa y queda en Interesados. Escribe {usuario} para poner su @ y {whatsapp} para el enlace. Una palabra nueva queda apagada hasta que la actives.</p></section>' +
+      '<div style="display:grid;gap:8px">' + (L.length ? L.map(function (p, i) {
+        return '<div class="card2"><div class="top2"><b>«' + esc(p.palabra) + '»</b><span class="chip ' + (p.activa ? "ok" : "wait") + '">' + (p.activa ? "Activa" : "Apagada") + '</span></div>' +
+          '<span class="hint">' + esc(IG_NOM[p.cuenta] || p.cuenta) + '</span><span><b>Responde:</b> ' + esc(p.respuesta) + '</span><span><b>Mensaje:</b> ' + esc(p.mensaje) + '</span>' +
+          '<div class="row"><button class="btn2" data-pk="' + i + '" data-op="' + (p.activa ? "pausar" : "activar") + '">' + (p.activa ? "Pausar" : "Activar") + '</button><button class="btn2" data-pk="' + i + '" data-op="borrar">Borrar</button></div></div>';
+      }).join("") : '<div class="msg">No hay palabras clave todavía.</div>') + '</div>' +
+      '<section><h2>Nueva palabra</h2><div style="display:grid;gap:10px"><label>Cuenta<select id="pkc">' + ops + '</select></label>' +
+      '<label>Palabra<input id="pkp" maxlength="40" placeholder="Ej.: QUIERO"></label>' +
+      '<label>Respuesta al comentario<textarea id="pkr" maxlength="300" rows="2">¡Te escribimos por mensaje, {usuario}! 📩</textarea></label>' +
+      '<label>Mensaje privado<textarea id="pkm" maxlength="1000" rows="3">¡Hola! Gracias por escribir. Aquí tienes nuestro WhatsApp para darte toda la info: {whatsapp}</textarea></label>' +
+      '<button class="btn" id="pkadd">Guardar (queda apagada)</button><div id="pkmsg"></div></div></section>';
+  }
+  function igGuardarPalabras(lista) {
+    var m = $("pkmsg"); if (m) m.innerHTML = '<div class="msg"><span class="spin"></span>Guardando…</div>';
+    call({ action: "ig_palabras", pin: PIN, palabras: lista }).then(function (r) {
+      if (!r.ok) { if (m) m.innerHTML = '<div class="msg">' + esc(r.title || "No se pudo guardar.") + '</div>'; else alert(r.title || "No se pudo guardar."); return; }
+      IG.palabras = r.palabras; pintaIg();
+    }).catch(function () { alert("No pudimos conectar."); });
+  }
+  function bindIgPalabras() {
+    $("pkadd").onclick = function () {
+      var p = { cuenta: $("pkc").value, palabra: $("pkp").value.trim(), respuesta: $("pkr").value.trim(), mensaje: $("pkm").value.trim(), activa: false };
+      if (!p.palabra || !p.respuesta || !p.mensaje) { $("pkmsg").innerHTML = '<div class="msg">Falta la palabra, la respuesta o el mensaje.</div>'; return; }
+      igGuardarPalabras(IG.palabras.concat([p]));
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-pk]"), function (b) { b.onclick = function () {
+      var i = Number(b.getAttribute("data-pk")), op = b.getAttribute("data-op"), L = IG.palabras.map(function (x) { return Object.assign({}, x); }), p = L[i];
+      if (op === "activar") { if (!confirm("¿Activar «" + p.palabra + "» en " + (IG_NOM[p.cuenta] || p.cuenta) + "?\n\nContestará: " + p.respuesta + "\n\nY mandará por mensaje: " + p.mensaje)) return; p.activa = true; p.desde = null; p.aprobada = null; }
+      else if (op === "pausar") { p.activa = false; p.desde = null; }
+      else if (op === "borrar") { if (!confirm("¿Borrar la palabra «" + p.palabra + "»?")) return; L.splice(i, 1); }
+      igGuardarPalabras(L);
+    }; });
   }
   /* ===================== INTERESADOS ===================== */
   var INT = null, INT_EST = ["Nuevo", "Le envié la info", "Seguimiento enviado", "Reservó", "No le interesó"], INT_FUENTES = ["Instagram", "WhatsApp", "Facebook", "TikTok", "Referido", "Página web", "En persona"];

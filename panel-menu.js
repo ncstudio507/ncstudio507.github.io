@@ -10,6 +10,7 @@
     { k: 'pedidos', i: '🛒', t: 'Pedidos', p: 'galeria-admin.html' },   // 29-11-2026 (Nelson): de cualquier evento, no solo carreras
     { k: 'enviar', i: '✉️', t: 'Enviar', p: 'agendar.html', g: 'Comunicar' },
     { k: 'publicar', i: '📲', t: 'Por publicar', p: 'agendar.html' },
+    { k: 'instagram', i: '📈', t: 'Instagram', p: 'agendar.html' },   // 08-12-2026: estadísticas y palabras clave
     { k: 'finanzas', i: '💰', t: 'Finanzas', p: 'agendar.html', g: 'Negocio' },
     { k: 'codigos', i: '🏷️', t: 'Códigos', p: 'agendar.html' },
     { k: 'papelera', i: '🗑️', t: 'Papelera', p: 'agendar.html' }
