@@ -73,6 +73,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 .tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tb td,.tb th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tb td:first-child,.tb th:first-child{text-align:left;white-space:normal}.tb th{font-size:12px;color:var(--muted)}.tb tr.tot td{font-weight:bold;background:var(--soft)}
 .bar{height:8px;border-radius:4px;background:var(--accent)}.neg{color:var(--err)}.pos{color:#067647}
 .scx{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.igtop{display:grid;gap:12px}.igc{display:grid;grid-template-columns:120px 1fr;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.igimg{position:relative;display:block;width:120px;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--fg)}.igimg img{width:100%;height:100%;object-fit:cover;display:block}
+.igpos{position:absolute;top:6px;left:6px;background:var(--accent);color:#222020;font:bold 14px Arial,sans-serif;border-radius:99px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.igtx{display:grid;gap:6px;align-content:start;font-size:14px;min-width:0}.igtx small{color:var(--muted)}.igcap{color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+@media (max-width:480px){.igc{grid-template-columns:90px 1fr}.igimg{width:90px}}
 .xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .xc{display:grid;grid-template-rows:auto 1fr;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;cursor:pointer;font:inherit;color:var(--fg)}
 .xc img,.xc .xall{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center 30%;display:block;background:var(--fg)}
@@ -1544,6 +1549,8 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     h += IG_VER === "palabras" ? igPalabrasHtml() : igCuentaHtml(res && res.cuentas[IG_VER], res && res.analisis && res.analisis[IG_VER]);
     app.innerHTML = h;
     Array.prototype.forEach.call(app.querySelectorAll("[data-ig]"), function (b) { b.onclick = function () { IG_VER = b.getAttribute("data-ig"); pintaIg(); }; });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-igcat]"), function (b) { b.onclick = function () { IG_CAT = b.getAttribute("data-igcat"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-iggr]"), function (b) { b.onclick = function () { IG_GRUPO = b.getAttribute("data-iggr"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
     if (IG_VER === "palabras") bindIgPalabras();
   }
   function igCuentaHtml(c, an) {
@@ -1561,15 +1568,90 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         (an.funciona && an.funciona.length ? '<p><b class="pos">Le funciona</b></p><ul>' + an.funciona.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') +
         (an.no_funciona && an.no_funciona.length ? '<p><b class="neg">No le funciona</b></p><ul>' + an.no_funciona.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') + '</section>';
     }
-    var tipos = Object.keys(c.por_tipo || {});
-    if (tipos.length) h += '<section><h2>Por formato</h2><div class="scx"><table class="tb"><tr><th>Formato</th><th>Cuántas</th><th>Vistas normales</th><th>Compartidos</th><th>Guardados</th></tr>' +
-      tipos.map(function (t) { var x = c.por_tipo[t]; return '<tr><td>' + esc(t) + '</td><td>' + igN(x.n) + '</td><td>' + igN(x.vistas_mediana) + '</td><td>' + igN(x.envios_mediana) + '</td><td>' + igN(x.guardados_mediana) + '</td></tr>'; }).join("") + '</table></div></section>';
+    h += igCategoriasHtml(c, an || {});
+    h += igObjetivosHtml(c, (an || {}).objetivos);
     var meses = Object.keys(c.por_mes || {}), max = Math.max.apply(null, meses.map(function (m) { return c.por_mes[m].vistas_mediana || 0; }).concat([1]));
     var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     if (meses.length) h += '<section><h2>Mes a mes</h2><p class="hint">Vistas normales de lo que se publicó cada mes.</p><div style="display:grid;gap:6px">' +
       meses.map(function (m) { var x = c.por_mes[m], w = Math.round(100 * (x.vistas_mediana || 0) / max); return '<div style="display:grid;grid-template-columns:44px 1fr 120px;gap:8px;align-items:center;font-size:14px"><span>' + MES[Number(m.slice(5, 7)) - 1] + '</span><div class="bar" style="width:' + Math.max(w, 1) + '%"></div><span style="text-align:right;font-variant-numeric:tabular-nums">' + igN(x.vistas_mediana) + ' · ' + x.n + ' pub.</span></div>'; }).join("") + '</div></section>';
-    if (c.top && c.top.length) h += '<section><h2>Las 10 que más se vieron</h2><div style="display:grid">' +
-      c.top.map(function (p) { return '<div class="mv"><span>' + esc(p.caption || "(sin texto)") + '</span><span class="m">' + igN(p.views) + ' vistas</span><small>' + esc(p.fecha) + ' · ' + igTipo(p.tipo) + ' · ' + igN(p.shares) + ' compartidos · ' + igN(p.saved) + ' guardados' + (p.follows != null ? ' · ' + igN(p.follows) + ' seguidores nuevos' : '') + (p.enlace ? ' · <a href="' + esc(p.enlace) + '" target="_blank" rel="noopener">verla</a>' : '') + '</small></div>'; }).join("") + '</div></section>';
+    return h;
+  }
+  // 08-12-2026 (Nelson): estadísticas separadas por reels, carruseles, fotos e historias, con vista previa de las
+  // 10 más vistas de cada una, por qué funcionó cada una y cómo repetirlo (lo escriben los agentes en analisis.json)
+  var IG_CAT = "Reels", IG_CAT_ICO = { Reels: "🎬", Carruseles: "🖼️", Fotos: "📷", Historias: "⏱️" }, IG_GRUPO = "estrellas";
+  var IG_GRUPOS = {
+    estrellas: { t: "⭐ Estrellas", chip: "ok", porque: "Por qué funcionó:", accion: "Multicontenido:", d: "Sacaron el doble de lo normal o más. Se repite la fórmula y se vuelven a usar en otro formato: el carrusel como reel y el reel como carrusel, subidos como trial." },
+    vaquitas: { t: "🐄 Vaquitas", chip: "wait", porque: "Por qué rindió:", accion: "Para que sea estrella:", d: "Rinden parejo (entre la mitad y el doble de lo normal). Aquí están las que quedaron más cerca de ser estrella y qué les faltó." },
+    perros: { t: "🐶 Perros", chip: "no", porque: "Por qué no funcionó:", accion: "Para que llegue a vaquita:", d: "Sacaron menos de la mitad de lo normal. Qué no repetir y cómo rehacerlas como trial." }
+  };
+  function igX(v) { return v == null ? "–" : String(Math.round(v * 100) / 100).replace(".", ",") + "×"; }
+  function igRetencionHtml(r, an) {
+    if (!r || !r.reels) return '';
+    an = an || {};
+    var tabla = function (filas, col) {
+      return '<div class="scx"><table class="tb"><tr><th>' + col + '</th><th>Reels</th><th>Vistas normales</th><th>La ven</th><th>Retención</th><th>Compartidos</th><th>Estrellas</th></tr>' + filas.map(function (f) {
+        return '<tr><td>' + esc(f.tramo || f.gancho) + '</td><td>' + f.n + '</td><td>' + igN(f.vistas_mediana) + '</td><td>' + String(f.seg_vistos_mediana).replace(".", ",") + ' s</td><td>' + (f.retencion_mediana != null ? f.retencion_mediana + '%' + (f.medidos < f.n ? ' <small>(' + f.medidos + ')</small>' : '') : '–') + '</td><td>' + igN(f.compartidos_mediana) + '</td><td>' + f.estrellas + '</td></tr>'; }).join("") + '</table></div>';
+    };
+    return '<section><h2>Retención</h2><div class="kpis">' +
+      '<div class="kpi"><span>Retención base (de lo que dura el video)</span><b>' + (r.retencion_base != null ? r.retencion_base + '%' : '–') + '</b></div>' +
+      '<div class="kpi"><span>Segundos que la gente ve (normal)</span><b>' + String(r.seg_vistos_base).replace(".", ",") + ' s</b></div>' +
+      '<div class="kpi"><span>Duración normal de tus reels</span><b>' + (r.duracion_mediana != null ? Math.round(r.duracion_mediana) + ' s' : '–') + '</b></div></div>' +
+      '<p class="hint">Retención = cuánto del video ve la gente en promedio. Instagram no da la duración de los reels con música con derechos: se midieron ' + r.medidos + ' de ' + r.reels + '.</p>' +
+      (an.conclusiones && an.conclusiones.length ? '<p><b>Lo que dicen tus números</b></p><ul>' + an.conclusiones.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') +
+      (an.mercado && an.mercado.length ? '<p><b>Lo normal en Instagram (estudios 2025–2026)</b></p><ul>' + an.mercado.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') +
+      '</section>' +
+      (r.por_duracion.length ? '<section><h2>¿Cuánto debe durar?</h2>' + (an.duracion ? '<p>' + esc(an.duracion) + '</p>' : '') + tabla(r.por_duracion, "Duración") + '</section>' : '') +
+      '<section><h2>Ganchos: cuáles funcionan</h2><p class="hint">El tipo de gancho sale de la primera frase del texto (aproximado: el gancho real es el primer segundo del video).</p>' + (an.ganchos ? '<p>' + esc(an.ganchos) + '</p>' : '') + tabla(r.por_gancho, "Gancho") + '</section>';
+  }
+  function igObjetivosHtml(c, an) {
+    var o = c.objetivos; if (!o) return '';
+    an = an || {};
+    var ICO = { compartido: "📤", guardado: "🔖", comentado: "💬", seguir: "➕", clientes: "🤝" };
+    return '<section><h2>Los 5 objetivos del contenido</h2><p class="hint">Cada publicación debe buscar uno: que la compartan, que la guarden, que la comenten, que nos sigan o atraer clientes. Aquí, las que mejor lo lograron por cada 100 personas que la vieron.</p>' + (an.nota ? '<p>' + esc(an.nota) + '</p>' : '') + '</section>' +
+      ["compartido", "guardado", "comentado", "seguir", "clientes"].map(function (k) {
+        var x = o[k]; if (!x) return '';
+        return '<section><h2>' + ICO[k] + ' ' + esc(x.nombre) + '</h2>' + (x.tasa_mediana != null ? '<p class="hint">Lo normal: ' + String(x.tasa_mediana).replace(".", ",") + ' por cada 100 que la ven.</p>' : '') + (x.nota ? '<p class="hint">' + esc(x.nota) + '</p>' : '') +
+          ((an[k] || "") ? '<p>' + esc(an[k]) + '</p>' : '') +
+          (x.mejores.length ? '<div style="display:grid">' + x.mejores.map(function (p) { return '<div class="mv"><span>' + esc(p.caption || "(sin texto)") + '</span><span class="m">' + String(p.tasa).replace(".", ",") + ' / 100</span><small>' + esc(p.fecha) + ' · ' + esc(p.tipo) + ' · ' + igN(p.total) + ' de ' + igN(p.alcance) + ' alcanzados' + (p.enlace ? ' · <a href="' + esc(p.enlace) + '" target="_blank" rel="noopener">verla</a>' : '') + '</small></div>'; }).join("") + '</div>' : '') + '</section>';
+      }).join("");
+  }
+  function igCategoriasHtml(c, an) {
+    var cats = c.categorias || {}, lista = ["Reels", "Carruseles", "Fotos", "Historias"];
+    if (!cats[IG_CAT]) IG_CAT = lista.filter(function (k) { return cats[k]; })[0] || "Reels";
+    var h = '<section><h2>Por tipo de publicación</h2><div class="seg">' + lista.map(function (k) {
+      return '<button data-igcat="' + k + '" aria-pressed="' + (IG_CAT === k) + '">' + IG_CAT_ICO[k] + ' ' + k + (cats[k] ? ' (' + cats[k].n + ')' : '') + '</button>'; }).join("") + '</div></section>';
+    var x = cats[IG_CAT];
+    if (!x) return h + '<div class="msg">' + (IG_CAT === "Historias" ? 'Instagram solo deja ver las historias de las últimas 24 horas. La PC las empieza a guardar desde ahora; aquí irán apareciendo.' : 'No hay ' + IG_CAT.toLowerCase() + ' en 2026.') + '</div>';
+    var catAn = (an.categorias || {})[IG_CAT] || {}, posts = an.posts || {};
+    h += '<section><div class="kpis">' +
+      '<div class="kpi"><span>Publicadas en 2026</span><b>' + igN(x.n) + '</b></div>' +
+      '<div class="kpi"><span>Vistas normales</span><b>' + igN(x.vistas_mediana) + '</b></div>' +
+      '<div class="kpi"><span>Personas alcanzadas (normal)</span><b>' + igN(x.alcance_mediana) + '</b></div>' +
+      '<div class="kpi"><span>Compartidos (normal)</span><b>' + igN(x.compartidos_mediana) + '</b></div>' +
+      (x.seg_vistos_mediana != null ? '<div class="kpi"><span>Segundos que la ven (normal)</span><b>' + x.seg_vistos_mediana + ' s</b></div>' : '<div class="kpi"><span>Guardados (normal)</span><b>' + igN(x.guardados_mediana) + '</b></div>') +
+      (x.seguidores_total != null ? '<div class="kpi"><span>Seguidores que trajeron</span><b>' + igN(x.seguidores_total) + '</b></div>' : '') +
+      '</div>' + (IG_CAT === "Historias" && c.historias_desde ? '<p class="hint">Historias guardadas desde el ' + esc(c.historias_desde) + ' (Instagram no da las viejas).</p>' : '') + '</section>';
+    if (catAn.repetir && catAn.repetir.length) h += '<section><h2>Cómo repetir lo que funciona</h2>' + (catAn.nota ? '<p>' + esc(catAn.nota) + '</p>' : '') + '<ul>' + catAn.repetir.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") + '</ul>' +
+      (catAn.evitar && catAn.evitar.length ? '<p><b class="neg">Qué no repetir</b></p><ul>' + catAn.evitar.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") + '</ul>' : '') + '</section>';
+    // matriz (Nelson): ⭐ estrellas (2× lo normal o más) · 🐄 vaquitas (entre la mitad y el doble) · 🐶 perros (menos de la mitad)
+    var M = x.matriz || {}, G = IG_GRUPOS[IG_GRUPO], grupo = M[IG_GRUPO] || { n: 0, top: [] };
+    h += (IG_CAT === "Reels" ? igRetencionHtml(c.retencion, an.retencion) : '');
+    h += '<section><h2>Estrellas, vaquitas y perros</h2><p class="hint">Cada publicación se mide contra lo normal de los ' + esc(IG_CAT.toLowerCase()) + ' de esta misma cuenta, así el tamaño de la cuenta no engaña: cuánta gente llegó (lo normal: ' + igN(x.vistas_mediana) + ' vistas' + (x.vistas_por_seguidor_mediana != null ? ', ' + igX(x.vistas_por_seguidor_mediana) + ' tus seguidores' : '') + ') y cuánto reaccionó la gente que llegó (lo normal: ' + String(x.interaccion_mediana).replace(".", ",") + '% dio me gusta, comentó, compartió o guardó). Las dos cosas juntas dan el puntaje. No todo puede ser estrella: la idea es que los perros suban a vaquitas y las vaquitas a estrellas, y que las estrellas se vuelvan a usar en otro formato.</p><div class="seg">' +
+      ["estrellas", "vaquitas", "perros"].map(function (k) { return '<button data-iggr="' + k + '" aria-pressed="' + (IG_GRUPO === k) + '">' + IG_GRUPOS[k].t + ' (' + ((M[k] || {}).n || 0) + ')</button>'; }).join("") +
+      '</div><p class="hint" style="margin-top:8px">' + G.d + '</p></section>';
+    if (!grupo.top.length) return h + '<div class="msg">No hay ' + G.t.toLowerCase().replace(/^\S+ /, "") + ' en esta categoría.</div>';
+    h += '<section><h2>' + G.t + ': ' + (IG_GRUPO === "perros" ? 'las ' + grupo.top.length + ' peores' : IG_GRUPO === "vaquitas" ? 'las ' + grupo.top.length + ' más cerca de ser estrella' : 'las ' + grupo.top.length + ' mejores') + '</h2><div class="igtop">' + grupo.top.map(function (p, i) {
+      var a = posts[p.id] || {}, ext = p.veces;
+      return '<article class="igc"><a class="igimg" href="' + esc(p.enlace || "#") + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" src="' + esc(p.img) + '" alt="" onerror="this.remove()">' : '') + '<span class="igpos">' + (i + 1) + '</span></a>' +
+        '<div class="igtx"><b>' + igN(p.views) + ' vistas</b>' + (ext != null ? ' <span class="chip ' + G.chip + '">' + String(ext).replace(".", ",") + '× lo normal</span>' : '') +
+        '<small>' + esc(p.fecha) + ' · ' + igN(p.reach) + ' alcanzados · ' + igN(p.likes) + ' me gusta · ' + igN(p.comments) + ' comentarios · ' + igN(p.shares) + ' compartidos · ' + igN(p.saved) + ' guardados' + (p.follows ? ' · ' + igN(p.follows) + ' seguidores' : '') + '</small>' +
+        '<small><b>Vistas:</b> ' + igX(p.veces_vistas) + ' lo normal' + (p.vistas_por_seguidor != null ? ' (' + igX(p.vistas_por_seguidor) + ' tus seguidores)' : '') + ' · <b>Reacción:</b> ' + (p.interaccion != null ? String(p.interaccion).replace(".", ",") + '% de quienes la vieron (' + igX(p.veces_interaccion) + ' lo normal)' : '–') + '</small>' +
+        (p.seg_vistos != null ? '<small><b>Retención:</b> la ven ' + String(p.seg_vistos).replace(".", ",") + ' s' + (p.duracion ? ' de ' + Math.round(p.duracion) + ' s (' + p.retencion + '%)' : '') + (p.gancho ? ' · <b>Gancho:</b> ' + esc(p.gancho) : '') + '</small>' : '') +
+        '<span class="igcap">' + esc(p.caption || "(sin texto)") + '</span>' +
+        (a.por_que ? '<span><b class="' + (IG_GRUPO === "perros" ? "neg" : "pos") + '">' + G.porque + '</b> ' + esc(a.por_que) + '</span>' : '') +
+        (a.accion ? '<span><b>' + G.accion + '</b> ' + esc(a.accion) + '</span>' : '') +
+        (a.trial ? '<span><b class="pos">▶ Trial:</b> ' + esc(a.trial) + '</span>' : '') + '</div></article>';
+    }).join("") + '</div></section>';
     return h;
   }
   function igPalabrasHtml() {
