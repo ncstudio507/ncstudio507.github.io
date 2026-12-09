@@ -1597,7 +1597,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       '<button data-ig="vigia" aria-pressed="' + (IG_VER === "vigia") + '">👀 Vigilancia<small>lo que les pega</small></button>' +
       '<button data-ig="palabras" aria-pressed="' + (IG_VER === "palabras") + '">🔑 Palabras clave<small>DM automático</small></button></div>';
     var h = '<section><h2>Instagram</h2><p class="hint">' + (res ? 'Datos de 2026, actualizados el ' + esc(res.actualizado) + '.' : 'Todavía no hay estadísticas: la PC las sube una vez al día.') + '</p>' + seg + '</section>';
-    h += IG_VER === "palabras" ? igPalabrasHtml() : IG_VER === "ranking" ? igRanking2(res && res.ranking) :
+    h += IG_VER === "palabras" ? igPalabrasHtml() : IG_VER === "ranking" ? igRanking2(res && res.ranking, res && res.norte) :
       IG_VER === "norte" ? igNorte(res && res.norte, res) : IG_VER === "vigia" ? igVigia(res && res.vigia, res) : igCuenta2(res && res.cuentas[IG_VER], (res && res.analisis && res.analisis[IG_VER]) || {}, res && res.ranking);
     app.innerHTML = h;
     Array.prototype.forEach.call(app.querySelectorAll("[data-ig]"), function (b) { b.onclick = function () { IG_VER = b.getAttribute("data-ig"); pintaIg(); }; });
@@ -1770,7 +1770,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     P.nota = '<p class="hint" style="margin:0">Puesto general = promedio de los puestos en seguidores, vistas normales de reels e interacción normal (me gusta + comentarios). Todo de 2026, misma fuente oficial para todos.</p>';
     return P;
   }
-  function igRanking2(r) {
+  function igRanking2(r, norte) {
     var claves = r ? Object.keys(r) : [];
     if (!claves.length) return '<div class="msg">El ranking aparece después de la próxima actualización.</div>';
     if (claves.indexOf(IG_SUB) < 0) IG_SUB = claves[0];
@@ -1779,8 +1779,37 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     d += igDesp("tabla", "📋 La tabla", P.n + " cuentas", P.tabla + P.nota);
     if (P.lista_consejos) d += igDesp("subir", "📈 Cómo subir en este ranking", igCuantas(l.consejos, "consejo", "consejos"), P.lista_consejos);
     if (P.camino) d += igDesp("camino", "🎯 Camino a @" + esc(P.meta.usuario), "nuestro techo", P.camino);
+    d += igFormatosHtml(((norte && norte.calidad) || {})[IG_SUB]);
     return '<section><p class="hint">Cuentas del mismo nicho en Los Santos, Herrera, Coclé y Veraguas.</p><div class="igsub">' + claves.map(function (k) { return '<button data-igsub="' + k + '" aria-pressed="' + (IG_SUB === k) + '">' + (NOM[k] || esc(r[k].titulo)) + '</button>'; }).join("") + '</div></section>' +
       '<section><h2 style="margin:0 0 10px">🏆 ' + esc(l.titulo) + '</h2>' + P.kpis + '</section><section class="igdl">' + d + '</section>';
+  }
+  // ---------- Formato contra formato y tema contra tema (Nelson 08-12-2026; datos de norte.py) ----------
+  function igMedalla(p) { return p === 1 ? "🥇" : p === 2 ? "🥈" : p === 3 ? "🥉" : p; }
+  function igVerPost(m, txt) { return m && m.enlace ? '<a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + (txt || "ver su mejor ›") + '</a>' : ''; }
+  function igFormatosHtml(c) {
+    if (!c || !c.formatos) return '';
+    var F = [["Reel", "🎬 Quién tiene mejores reels"], ["Carrusel", "🖼️ Quién tiene mejores carruseles"], ["Foto", "📷 Quién tiene mejores fotos"]], d = '';
+    F.forEach(function (fx) {
+      var x = c.formatos[fx[0]]; if (!x) return;
+      var reel = fx[0] === "Reel";
+      var filas = x.filas.slice(0, 10); if (!filas.some(function (f) { return f.nosotros; })) filas = filas.concat(x.filas.filter(function (f) { return f.nosotros; }));
+      d += igDesp("fmt_" + fx[0], fx[1], x.puesto ? "vamos " + x.puesto + ".º de " + x.n : x.n + " cuentas",
+        '<div class="igpod">' + filas.map(function (f, k) {
+          return '<div class="p' + (f.nosotros ? " yo" : "") + '" style="animation-delay:' + (k * 40) + 'ms"><span class="n">' + igMedalla(f.puesto) + '</span>' +
+            '<span>@' + esc(f.usuario) + '<br><small>' + f.n + ' ' + IG_PL[fx[0]].toLowerCase() + (reel ? ' · ❤️ ' + String(f.enganche == null ? "–" : f.enganche).replace(".", ",") + '% de los que lo ven' : '') + ' · 💬 ' + String(f.conversacion == null ? "–" : f.conversacion).replace(".", ",") + ' com. por 100 me gusta · ' + igVerPost(f.mejor) + '</small></span>' +
+            '<span class="v" style="font-variant-numeric:tabular-nums">' + (reel ? igX(f.alcance) + '<br><small>sus seguidores</small>' : String(f.reaccion == null ? "–" : f.reaccion).replace(".", ",") + '<br><small>de cada 100 seg.</small>') + '</span></div>';
+        }).join("") + '</div><p class="hint" style="margin:0">' + (reel
+          ? 'Solo reels contra reels. Puesto = promedio de 3 puestos: cuánta gente lo ve para su tamaño (el número grande), cuántos de los que lo ven reaccionan, y cuánto comentan.'
+          : 'Solo ' + IG_PL[fx[0]].toLowerCase() + ' contra ' + IG_PL[fx[0]].toLowerCase() + '. Instagram no da vistas de estos, así que se mide cuántos de cada 100 seguidores dan me gusta o comentan (el número grande) y cuánto comentan.') + ' Cuentan las que tienen 3 o más.</p>');
+    });
+    if (c.temas && c.temas.length) d += igDesp("temas", "🏷️ Tema contra tema", igCuantas(c.temas, "tema", "temas"),
+      '<div class="igpod">' + c.temas.map(function (t, k) {
+        var lider = t.filas[0], yo = t.filas.filter(function (f) { return f.nosotros; })[0];
+        return '<div class="p' + (t.puesto === 1 ? " yo" : "") + '" style="animation-delay:' + (k * 40) + 'ms"><span class="n">' + (t.puesto ? igMedalla(t.puesto) : "—") + '</span>' +
+          '<span>' + esc(t.tema) + '<br><small>' + (t.puesto === 1 ? 'Somos los mejores · ' + igVerPost(yo.mejor, "nuestro mejor ›") : 'Gana @' + esc(lider.usuario) + ' · ' + igVerPost(lider.mejor) + (t.puesto ? '' : ' · <b>no tenemos posts de esto</b>')) + '</small></span>' +
+          '<span class="v">' + (t.puesto ? t.puesto + '.º de ' + t.n : t.n + ' cuentas') + '</span></div>';
+      }).join("") + '</div><p class="hint" style="margin:0">Cada tema se reconoce por las palabras del caption (quince, boda, embarazo, familia…). Se compara cuántos de cada 100 seguidores reaccionan a los posts de ese tema, sea reel, carrusel o foto. Mira el mejor post del que gana para aprender de él.</p>');
+    return d;
   }
   // ---------- 📍 Norte y 👀 Vigilancia (Nelson 08-12-2026; datos de norte.py y vigia.py, cada día 6:30) ----------
   var IG_CTA = { ncstudio: "📸 NC Studio", dlachef: "👩‍🍳 D'Lachef", nicecartoons: "😂 Nice Cartoons" };
