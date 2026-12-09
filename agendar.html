@@ -1595,13 +1595,15 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       '<button data-ig="ranking" aria-pressed="' + (IG_VER === "ranking") + '">🏆 Ranking<small>la región</small></button>' +
       '<button data-ig="norte" aria-pressed="' + (IG_VER === "norte") + '">📍 Norte<small>¿vamos subiendo?</small></button>' +
       '<button data-ig="vigia" aria-pressed="' + (IG_VER === "vigia") + '">👀 Vigilancia<small>lo que les pega</small></button>' +
+      '<button data-ig="dolores" aria-pressed="' + (IG_VER === "dolores") + '">💬 Dolores<small>soluciones e ideas</small></button>' +
       '<button data-ig="palabras" aria-pressed="' + (IG_VER === "palabras") + '">🔑 Palabras clave<small>DM automático</small></button></div>';
     var h = '<section><h2>Instagram</h2><p class="hint">' + (res ? 'Datos de 2026, actualizados el ' + esc(res.actualizado) + '.' : 'Todavía no hay estadísticas: la PC las sube una vez al día.') + '</p>' + seg + '</section>';
     h += IG_VER === "palabras" ? igPalabrasHtml() : IG_VER === "ranking" ? igRanking2(res && res.ranking, res && res.norte) :
-      IG_VER === "norte" ? igNorte(res && res.norte, res) : IG_VER === "vigia" ? igVigia(res && res.vigia, res) : igCuenta2(res && res.cuentas[IG_VER], (res && res.analisis && res.analisis[IG_VER]) || {}, res && res.ranking);
+      IG_VER === "norte" ? igNorte(res && res.norte, res) : IG_VER === "vigia" ? igVigia(res && res.vigia, res) : IG_VER === "dolores" ? igDolores(res && res.dolores, res) : igCuenta2(res && res.cuentas[IG_VER], (res && res.analisis && res.analisis[IG_VER]) || {}, res && res.ranking);
     app.innerHTML = h;
     Array.prototype.forEach.call(app.querySelectorAll("[data-ig]"), function (b) { b.onclick = function () { IG_VER = b.getAttribute("data-ig"); pintaIg(); }; });
     Array.prototype.forEach.call(app.querySelectorAll("[data-igsub]"), function (b) { b.onclick = function () { IG_SUB = b.getAttribute("data-igsub"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-iglado]"), function (b) { b.onclick = function () { IG_LADO = b.getAttribute("data-iglado"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
     Array.prototype.forEach.call(app.querySelectorAll("[data-igcat]"), function (b) { b.onclick = function () { IG_CAT = b.getAttribute("data-igcat"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
     Array.prototype.forEach.call(app.querySelectorAll("[data-iggr]"), function (b) { b.onclick = function () { IG_GRUPO = b.getAttribute("data-iggr"); var y = window.scrollY; pintaIg(); window.scrollTo(0, y); }; });
     // desplegables: solo uno abierto a la vez; el que se abre queda arriba en la pantalla y se recuerda al cambiar de pestaña
@@ -1848,6 +1850,33 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     }
     d += igDesp("como", "❓ Cómo se calcula", "", '<p style="margin:0" class="hint">De la competencia Instagram solo da seguidores, vistas de reels, me gusta y comentarios (los guardados y compartidos de otros no los da). Con eso se cruzan 3 cosas que no dependen del tamaño: alcance para su tamaño, enganche y conversación. El puesto por calidad es el promedio de esos 3 puestos. De nuestras cuentas sí está todo, por cada 100 personas alcanzadas. Cada mañana se guarda una foto del ranking para ver si subimos (▲) o bajamos (▼) en la última semana.</p>');
     return h + '<section class="igdl">' + d + '</section>';
+  }
+  // ---------- 💬 Dolores, soluciones e ideas (Nelson 08-12-2026; datos de dolores.py: comentarios y DM de 2026) ----------
+  var IG_LADO = "nuestros";
+  function igSinComillas(s) { return String(s || "").replace(/^[«"“\s]+|[»"”\s]+$/g, ""); }
+  function igComentarios(cs) {   // lo que escribió la gente, sin nombres: 3 a la vista y el resto en «Ver todos»
+    if (!cs.length) return '';
+    function uno(c) { var f = c.fecha ? c.fecha.slice(8, 10) + "/" + c.fecha.slice(5, 7) : "";
+      return '<li style="margin:0 0 6px">«' + esc(igSinComillas(c.t)) + '»<br><small class="hint">' + (c.de === "mensaje" ? "💌 mensaje directo" : c.de === "comentario" ? "💬 comentario" : "💬 en " + esc(c.de || "")) + (f ? " · " + f : "") +
+        (c.enlace ? ' · <a href="' + esc(c.enlace) + '" target="_blank" rel="noopener">ver post ›</a>' : '') + '</small></li>'; }
+    var ul = function (xs) { return '<ul style="margin:0;padding-left:16px;font-style:italic;font-size:14px">' + xs.map(uno).join("") + '</ul>'; };
+    return igCard('🗣️ Lo que escribieron (' + cs.length + ')', ul(cs.slice(0, 3)) + (cs.length > 3 ? '<details class="igmas"><summary>Ver los otros ' + (cs.length - 3) + ' ›</summary><div>' + ul(cs.slice(3)) + '</div></details>' : ''));
+  }
+  function igDolores(D, res) {
+    var top = '<section><p class="hint" style="margin:0 0 6px">Lo que le duele, preocupa o frena a la gente, sacado de lo que escriben en Instagram en 2026, y cómo lo resolvemos con un reel o un carrusel. Sin nombres.' + (D && D.analizado ? ' Analizado el ' + esc(D.analizado) + ' (se rehace cada semana).' : '') + '</p>' + igSubCuentas(res) +
+      '<div class="igsub" style="margin-top:6px"><button data-iglado="nuestros" aria-pressed="' + (IG_LADO === "nuestros") + '">📸 Nuestros clientes</button><button data-iglado="competencia" aria-pressed="' + (IG_LADO === "competencia") + '">👥 Clientes de la competencia</button></div></section>';
+    var x = D && D[IG_LADO] && D[IG_LADO][IG_SUB];
+    if (!x || !x.dolores || (IG_LADO === "competencia" && !x.publicaciones)) return top + '<section><div class="msg">' + (IG_LADO === "competencia" ? 'Todavía no se han leído los comentarios de la competencia. Se leen poco a poco cada mañana en el navegador de Necty.' : 'Todavía no hay análisis para esta cuenta.') + '</div></section>';
+    var fuente = IG_LADO === "nuestros" ? (x.comentarios || 0) + ' comentarios y ' + (x.mensajes || 0) + ' mensajes' : (x.publicaciones || 0) + ' publicaciones de ' + (x.cuentas || 0) + ' cuentas';
+    var d = (x.dolores || []).map(function (o, i) {
+      return igDesp("dol" + IG_LADO + i, '😟 ' + esc(o.dolor), o.veces ? o.veces + (o.veces == 1 ? " vez" : " veces") : "",
+        igComentarios(o.comentarios || (o.frases || []).map(function (f) { return { t: f }; })) +
+        igCard('✅ Cómo lo resolvemos', '<p style="margin:0">' + esc(o.solucion || "") + '</p>', "pos") +
+        (o.ideas && o.ideas.length ? igCard('💡 Ideas para contarlo', '<ol style="margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px">' + o.ideas.map(function (k) { return '<li><b>' + esc(k.formato || "") + ':</b> «' + esc(igSinComillas(k.gancho)) + '»<br><span class="hint">' + esc(k.como || "") + '</span></li>'; }).join("") + '</ol>', "acc") : ''));
+    }).join("");
+    if (x.preguntas && x.preguntas.length) d += igDesp("preg" + IG_LADO, "❓ Preguntas que se repiten", igCuantas(x.preguntas, "pregunta", "preguntas"), igList(x.preguntas) + '<p class="hint" style="margin:0">Sirven para un carrusel de respuestas o una serie de reels cortos.</p>');
+    if (!d) d = '<div class="msg">No salieron dolores claros en ' + fuente + '.</div>';
+    return top + '<section><p class="hint" style="margin:0 0 6px">Salió de ' + fuente + ' de 2026.</p></section><section class="igdl">' + d + '</section>';
   }
   var MES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   function igVigia(v, res) {
