@@ -1570,6 +1570,10 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     }
     h += igCategoriasHtml(c, an || {});
     h += igObjetivosHtml(c, (an || {}).objetivos);
+    var cp = (an || {}).competencia;
+    if (cp) h += '<section><h2>Nosotros contra otras cuentas</h2><p class="hint">Vistas normales de los reels de 2026 (datos oficiales de Instagram de cada cuenta pública). «Veces sus seguidores» = vistas ÷ seguidores: así se compara una cuenta chica con una grande.</p><p>' + esc(cp.conclusion) + '</p>' +
+      '<div class="scx"><table class="tb"><tr><th>Cuenta</th><th>Seguidores</th><th>Vistas normales</th><th>Veces sus seguidores</th></tr>' + cp.tabla.map(function (f, i) { return '<tr' + (i === 0 ? ' style="font-weight:700"' : '') + '><td>' + esc(f[0]) + '</td><td>' + igN(f[1]) + '</td><td>' + igN(f[2]) + '</td><td>' + igX(f[3]) + '</td></tr>'; }).join("") + '</table></div>' +
+      (cp.adaptar && cp.adaptar.length ? '<p><b>Qué les funciona y cómo adaptarlo</b></p><ul>' + cp.adaptar.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : '') + '</section>';
     var meses = Object.keys(c.por_mes || {}), max = Math.max.apply(null, meses.map(function (m) { return c.por_mes[m].vistas_mediana || 0; }).concat([1]));
     var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     if (meses.length) h += '<section><h2>Mes a mes</h2><p class="hint">Vistas normales de lo que se publicó cada mes.</p><div style="display:grid;gap:6px">' +
