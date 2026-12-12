@@ -569,7 +569,7 @@ function panel() {
         var e = EV[b.dataset.lib];
         if (T.liberado(e.id)) { if (confirm('¿Volver a proteger "' + e.nombre + '"? Las fotos vuelven al blanco y negro y la marca de agua.')) T.liberar(e.id, false); }
         else {
-          var p = prompt('Liberar "' + e.nombre + '": a color, sin marca de agua y ' + T.precios(e.id).patrocinio.gratis + ' fotos gratis por persona.\n\n¿Quién patrocina? (opcional, sale en el álbum)\nRecuerda pasarle el logo del patrocinador a Claude.', '');
+          var p = prompt('Liberar "' + e.nombre + '": a color, sin marca de agua y ' + T.precios(e.id).patrocinio.gratis + ' fotos gratis por persona.\n\n¿Quién patrocina? (opcional, sale en el álbum)\nRecuerda pasarle el logo del patrocinador a Claude.' + (e.tipo === 'cobertura' ? '\n\n🎓 Graduación: déjalo vacío y salen las ' + T.precios(e.id).patrocinio.gratis + ' gratis recomendadas (grupal, toga, escalera) con la promoción de las extras.' : ''), '');
           if (p === null) return;
           T.liberar(e.id, p.trim());
         }

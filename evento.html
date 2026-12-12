@@ -223,6 +223,9 @@
 
   // ---------- patrocinio (lo libera Nelson a mano): a color, sin marca, N gratis por persona ----------
   var LIB = T.liberado(E.id), GR = P.patrocinio.gratis, EX = P.patrocinio.extra;
+  // 12-12-2026 (Nelson): graduación liberada sin patrocinador = paquete con GR fotos incluidas por persona;
+  // se recomienda grupal + toga + escalera, y desde la GR+1 sale la promoción de las extras.
+  var PAQ = !!LIB && COB && !LIB.patrocinador;
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   function srcDe(f) { return LIB && f.limpia ? f.limpia : LIB && E.limpiasClave ? f.src.replace('/previas/', '/limpias-' + E.limpiasClave + '/') : f.src; }
   // 24-11: Drive frena (429) si se le piden muchas fotos grandes. En la cuadrícula va una miniatura liviana
@@ -250,7 +253,8 @@
   if (LIB) {
     document.body.classList.add('liberado');
     var av = document.createElement('div'); av.className = 'promo';
-    av.innerHTML = '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una. Aquí las ves a color y sin marca de agua.</div>';
+    av.innerHTML = PAQ ? '🎓 <div><b>Tienes ' + GR + ' fotos gratis.</b> Te recomendamos una <b>grupal</b>, una <b>con toga</b> y otra <b>en la escalera</b>. Si no sales en la escalera, elige otra individual o grupal. Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
+      '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una. Aquí las ves a color y sin marca de agua.</div>';
     if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
     document.querySelector('.aviso').before(av);
     document.getElementById('promoNC').hidden = true;
@@ -279,7 +283,15 @@
     if (elegida(n)) { sel.splice(sel.indexOf(n), 1); if (finisher === n) finisher = ''; }
     else { if (ELEGIR && sel.length >= ELEGIR.porElegir) { aviso('Tu paquete es de ' + ELEGIR.porElegir + ' fotos. Quita una para elegir otra.'); return; } sel.push(n); }
     guardar(); pintarCarro(); marcarGrid(); pintarComp();
+    // al pasar de las gratis, la promoción de las extras (una vez por visita)
+    if (PAQ && !promoVista && elegida(n) && !esGrupal(n) && pagadas().length === GR + 1) {
+      promoVista = true;
+      mostrar('<div class="ticket"><div class="num">🎉 Promoción</div><p class="res">Ya elegiste tus ' + GR + ' fotos gratis.</p>' +
+        '<p class="nota">Tus fotos extra te salen a <b>' + $(EX) + ' cada una</b>. Elige todas las que quieras.</p>' +
+        '<div class="fila" style="justify-content:center"><button class="btn" type="button" onclick="document.getElementById(\'modal\').hidden=true">¡Dale!</button></div></div>');
+    }
   }
+  var promoVista = false;
   function aviso(t) { var d = document.getElementById('det'); if (d) d.textContent = t; }
 
   // ---------- precio (los de esta carrera, editables en el panel) ----------
@@ -511,7 +523,7 @@
     document.getElementById('vNombre').textContent = f.nombre;
     document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
     pintarBotones();
-    document.getElementById('vNota').textContent = esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB ? '🎉 Patrocinado: ' + GR + ' gratis · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
+    document.getElementById('vNota').textContent = esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' gratis · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
     if (LIB) return;
     var ms = vistas[f.nombre] ? 1000 : 2000;
     vistas[f.nombre] = 1; try { localStorage.setItem(CV, JSON.stringify(vistas)); } catch (e) {}
@@ -570,7 +582,7 @@
   }
 
   function tablaPrecios() {
-    if (LIB) return '<table class="tabla"><tr><td>1 a ' + GR + ' fotos</td><td>GRATIS (patrocinio)</td></tr><tr><td>Desde la ' + (GR + 1) + '.ª</td><td>' + $(EX) + ' cada una</td></tr></table>';
+    if (LIB) return '<table class="tabla"><tr><td>1 a ' + GR + ' fotos</td><td>GRATIS' + (PAQ ? '' : ' (patrocinio)') + '</td></tr><tr><td>Desde la ' + (GR + 1) + '.ª</td><td>' + $(EX) + ' cada una</td></tr></table>';
     return '<table class="tabla"><tr><td>1 foto</td><td>' + $(P.tabla[0]) + '</td></tr><tr><td>2 fotos</td><td>' + $(P.tabla[1]) + '</td></tr><tr><td>3 fotos</td><td>' + $(P.tabla[2]) + '</td></tr><tr><td>4 o más</td><td>' + $(P.tabla[3]) + ' todas</td></tr>' +
       '<tr><td>Siguiendo a NC Studio</td><td>1 a ' + $(P.captura[0]) + ' · 2 o más ' + $(P.captura[1]) + ' todas</td></tr></table>';
   }
