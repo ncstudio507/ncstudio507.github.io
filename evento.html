@@ -223,9 +223,10 @@
 
   // ---------- patrocinio (lo libera Nelson a mano): a color, sin marca, N gratis por persona ----------
   var LIB = T.liberado(E.id), GR = P.patrocinio.gratis, EX = P.patrocinio.extra;
-  // 12-12-2026 (Nelson): graduación liberada sin patrocinador = paquete con GR fotos incluidas por persona;
-  // se recomienda grupal + toga + escalera, y desde la GR+1 sale la promoción de las extras.
-  var PAQ = !!LIB && COB && !LIB.patrocinador;
+  // 12-12-2026 (Nelson): regla «Fotos incluidas» (se elige en el panel): GR gratis por persona con una
+  // recomendación (en graduaciones: grupal + toga + escalera) y desde la GR+1 sale la promoción de las extras.
+  var PAQ = !!LIB && P.patrocinio.modo === 'paquete';
+  var REC = P.patrocinio.texto || 'Te recomendamos una grupal, una con toga y otra en la escalera. Si no sales en la escalera, elige otra individual o grupal.';
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   function srcDe(f) { return LIB && f.limpia ? f.limpia : LIB && E.limpiasClave ? f.src.replace('/previas/', '/limpias-' + E.limpiasClave + '/') : f.src; }
   // 24-11: Drive frena (429) si se le piden muchas fotos grandes. En la cuadrícula va una miniatura liviana
@@ -253,9 +254,10 @@
   if (LIB) {
     document.body.classList.add('liberado');
     var av = document.createElement('div'); av.className = 'promo';
-    av.innerHTML = PAQ ? '🎓 <div><b>Tienes ' + GR + ' fotos gratis.</b> Te recomendamos una <b>grupal</b>, una <b>con toga</b> y otra <b>en la escalera</b>. Si no sales en la escalera, elige otra individual o grupal. Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
+    av.innerHTML = PAQ ? '🎓 <div><b>Tienes ' + GR + ' fotos gratis.</b> <span class="rec"></span> Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
       '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una. Aquí las ves a color y sin marca de agua.</div>';
-    if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
+    if (PAQ) av.querySelector('.rec').textContent = REC;
+    else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
     document.querySelector('.aviso').before(av);
     document.getElementById('promoNC').hidden = true;
   }
