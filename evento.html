@@ -336,12 +336,14 @@
   // 02-12-2026 (Nelson): en las coberturas (graduaciones, eventos) no hay dorsal ni camiseta, y las grupales
   // se cobran: la pestaña de grupales sale solo si Nelson marcó alguna gratis o armó un álbum de grupo.
   var hayGrupales = !COB || T.albumes(E.id).length > 0 || E.fotos.some(function (f) { return esGrupal(f.nombre); });
-  var TABS = (VER.length ? [['compartidas', '💛 Te compartieron']] : []).concat([['todas', 'Todas las fotos'], ['caras', 'Directorio de rostros']]
+  // 12-12-2026 (Nelson): orden en todas las galerías: dorsal → directorio de rostros → todas las fotos → selfie;
+  // lo que no aplica (el dorsal en coberturas) se salta. Lo demás va después.
+  var TABS = (VER.length ? [['compartidas', '💛 Te compartieron']] : [])
     .concat(COB ? [] : [['dorsal', 'Buscar por dorsal']])
+    .concat([['caras', 'Directorio de rostros'], ['todas', 'Todas las fotos'], ['selfie', 'Sube una selfie']])
     .concat(Object.keys(COLORES).length && !COB ? [['color', 'Color de camiseta']] : [])
     .concat(Object.keys(PUNTOS).length > 1 ? [['punto', COB ? 'Parte del evento' : 'Punto del recorrido']] : [])
-    .concat([['selfie', 'Sube una selfie']])
-    .concat(hayGrupales ? [['grupales', 'Grupales · gratis']] : []));
+    .concat(hayGrupales ? [['grupales', 'Grupales · gratis']] : []);
   document.getElementById('tabs').innerHTML = TABS.map(function (t) { return '<button class="tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
   var vista = { tab: 'todas', corredor: null, dorsal: '', color: '', punto: '', grupo: qs.get('g') || null, linkGrupo: qs.get('g') || null }, visibles = [];
   function de(f, cid) { return (f.corredores || []).indexOf(cid) >= 0; }
@@ -738,7 +740,7 @@
   if (VER.length) { irTab('compartidas'); }
   else if (hc && E.corredores.some(function (c) { return c.id === hc; })) { irTab('caras'); vista.corredor = hc; pintarCaras(); pintarGrid(); }
   else if (grupoActual()) { var g0 = vista.grupo; irTab('grupales'); vista.grupo = g0; pintarGrupos(); pintarGrid(); document.title = grupoActual().nombre + ' · ' + E.nombre + ' · NC Studio'; }
-  else irTab('todas');
+  else irTab(TABS[0][0]);   // abre en la primera opción (dorsal en carreras, rostros en coberturas)
   // link de UNA foto (…#foto=<nombre>): abre el visor en esa foto
   if (hf) { hf = decodeURIComponent(hf); var ix = visibles.map(function (f) { return f.nombre; }).indexOf(hf); if (ix < 0 && porNombre[hf]) { irTab('todas'); ix = visibles.map(function (f) { return f.nombre; }).indexOf(hf); } if (ix >= 0) abrir(ix); }
   }
