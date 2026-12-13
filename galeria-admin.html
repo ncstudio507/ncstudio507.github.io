@@ -93,8 +93,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261212"></script>
-<script src="nc-api.js?v=20261212"></script>
+<script src="tienda.js?v=20261213"></script>
+<script src="nc-api.js?v=20261213"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -544,6 +544,9 @@ function panel() {
         return '<div class="tarjeta ev-adm"><div class="por" style="background-image:url(&quot;' + esc(e.portada) + '&quot;)"></div><div>' +
           '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + T.conUniones(e).corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
           '<div class="link"><input readonly value="' + esc(u) + '" aria-label="Link del álbum"><button class="mini-btn na" data-copiar="' + i + '">Copiar</button></div>' +
+          // 12-12-2026 (Nelson): pública = sale en Eventos; privada = solo con el link
+          '<label class="nota" style="display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer"><input type="checkbox" data-priv="' + i + '"' + (T.privado(e.id) ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824">' +
+          (T.privado(e.id) ? '🔒 <b>Privada</b>: no sale en Eventos; solo entra quien tenga el link' : '🌐 <b>Pública</b>: sale en Eventos. Marca la casilla para hacerla privada') + '</label>' +
           '<div class="acciones">' +
           (navigator.share ? '<button class="mini-btn" data-compartir="' + i + '">Compartir</button>' : '') +
           '<button class="mini-btn" data-qr="' + i + '">QR</button>' +
@@ -557,6 +560,7 @@ function panel() {
           '<div data-prbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
+    box.querySelectorAll('[data-priv]').forEach(function (c) { c.onchange = function () { T.marcarPrivado(EV[c.dataset.priv].id, c.checked); eventos(); }; });
     // precios propios de esta carrera (los de siempre quedan por defecto)
     box.querySelectorAll('[data-precios]').forEach(function (b) {
       b.onclick = function () {

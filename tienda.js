@@ -734,10 +734,17 @@
       x.fotos = E.fotos.map(function (f) { var g = {}; Object.keys(f).forEach(function (k) { if (k !== 'limpia' || lib) g[k] = f[k]; }); return g; });
       return x;
     },
+    // 12-12-2026 (Nelson): álbum PRIVADO = no sale en Eventos (News); solo entra quien tenga su link.
+    privado: function (eventoId) { return leerK('nc-galeria-privados', []).indexOf(eventoId) >= 0; },
+    marcarPrivado: function (eventoId, valor) {
+      var l = leerK('nc-galeria-privados', []).filter(function (x) { return x !== eventoId; });
+      if (valor) l.push(eventoId);
+      guardarK('nc-galeria-privados', l); return { ok: true, privado: !!valor };
+    },
     // tarjetas de News: sin la lista de fotos (pesa) y sin los álbumes borrados
     listaEventos: function () {
       var yo = this, oc = leerK('nc-galeria-eventos-ocultos', []);
-      return this.eventos().filter(function (e) { return oc.indexOf(e.id) < 0 && !yo.esPorPublicar('evento', e.id); }).map(function (e) {
+      return this.eventos().filter(function (e) { return oc.indexOf(e.id) < 0 && !yo.esPorPublicar('evento', e.id) && !yo.privado(e.id); }).map(function (e) {
         return { id: e.id, tipo: e.tipo, nombre: e.nombre, fecha: e.fecha, lugar: e.lugar, portada: e.portada, nfotos: (e.fotos || []).length, liberado: yo.liberado(e.id) };
       });
     },

@@ -83,7 +83,8 @@
         'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto',
         'agregarPendiente', 'estadoPendiente', 'ponerEntrega', 'quitarPendiente' /* 03-12-2026: «Pedidos y ediciones» */,
         'ponerFotosSesion' /* 06-12-2026: fotos incluidas, ilimitada y precio de extras por sesión */,
-        'unirPersonas', 'separarPersonas' /* 12-12-2026: unir personas repetidas del directorio */].forEach(function (fn) {
+        'unirPersonas', 'separarPersonas' /* 12-12-2026: unir personas repetidas del directorio */,
+        'marcarPrivado' /* 12-12-2026: álbum privado, no sale en Eventos */].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           var args = [].slice.call(arguments), r = orig.apply(T, args);
