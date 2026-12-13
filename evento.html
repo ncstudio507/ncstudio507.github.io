@@ -226,6 +226,8 @@
   // 12-12-2026 (Nelson): regla «Fotos incluidas» (se elige en el panel): GR gratis por persona con una
   // recomendación (en graduaciones: grupal + toga + escalera) y desde la GR+1 sale la promoción de las extras.
   var PAQ = !!LIB && P.patrocinio.modo === 'paquete';
+  // no son regaladas: vienen en el paquete que ya pagaron (Nelson, 12-12-2026)
+  var GW = PAQ ? 'incluidas' : 'gratis', GW1 = PAQ ? 'incluida' : 'gratis';
   var REC = P.patrocinio.texto || 'Te recomendamos una grupal, una con toga y otra en la escalera. Si no sales en la escalera, elige otra individual o grupal.';
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   function srcDe(f) { return LIB && f.limpia ? f.limpia : LIB && E.limpiasClave ? f.src.replace('/previas/', '/limpias-' + E.limpiasClave + '/') : f.src; }
@@ -254,7 +256,7 @@
   if (LIB) {
     document.body.classList.add('liberado');
     var av = document.createElement('div'); av.className = 'promo';
-    av.innerHTML = PAQ ? '🎓 <div><b>Tienes ' + GR + ' fotos gratis.</b> <span class="rec"></span> Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
+    av.innerHTML = PAQ ? '🎓 <div><b>Tu paquete incluye ' + GR + ' fotos.</b> <span class="rec"></span> Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
       '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una. Aquí las ves a color y sin marca de agua.</div>';
     if (PAQ) av.querySelector('.rec').textContent = REC;
     else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
@@ -288,7 +290,7 @@
     // al pasar de las gratis, la promoción de las extras (una vez por visita)
     if (PAQ && !promoVista && elegida(n) && !esGrupal(n) && pagadas().length === GR + 1) {
       promoVista = true;
-      mostrar('<div class="ticket"><div class="num">🎉 Promoción</div><p class="res">Ya elegiste tus ' + GR + ' fotos gratis.</p>' +
+      mostrar('<div class="ticket"><div class="num">🎉 Promoción</div><p class="res">Ya elegiste las ' + GR + ' fotos de tu paquete.</p>' +
         '<p class="nota">Tus fotos extra te salen a <b>' + $(EX) + ' cada una</b>. Elige todas las que quieras.</p>' +
         '<div class="fila" style="justify-content:center"><button class="btn" type="button" onclick="document.getElementById(\'modal\').hidden=true">¡Dale!</button></div></div>');
     }
@@ -314,11 +316,11 @@
       document.getElementById('seguir').textContent = 'Confirmar';
       document.body.style.paddingBottom = '84px'; return;
     }
-    document.getElementById('total').textContent = n && precio(n, !!captura) ? $(precio(n, !!captura)) : 'Gratis';
+    document.getElementById('total').textContent = n && precio(n, !!captura) ? $(precio(n, !!captura)) : PAQ ? 'Incluidas' : 'Gratis';
     var partes = [];
     if (n) partes.push(plural(n, 'foto', 'fotos'));
     if (g) partes.push(plural(g, 'grupal gratis', 'grupales gratis'));
-    var extra = LIB ? (n <= GR ? '🎉 ' + (GR - n === 1 ? 'te queda 1 gratis' : GR - n ? 'te quedan ' + (GR - n) + ' gratis' : 'tus ' + GR + ' gratis completas') : GR + ' gratis + ' + (n - GR) + ' a ' + $(EX)) :
+    var extra = LIB ? (n <= GR ? '🎉 ' + (GR - n === 1 ? 'te queda 1 ' + GW1 : GR - n ? 'te quedan ' + (GR - n) + ' ' + GW : 'tus ' + GR + ' ' + GW + ' completas') : GR + ' ' + GW + ' + ' + (n - GR) + ' a ' + $(EX)) :
       captura ? 'descuento por seguir a NC aplicado' :
       !n ? '' : precio(n, true) < precio(n, false) ? '⭐ con captura: ' + $(precio(n, true)) : '⭐ con captura: todas por ' + $(P.captura[1]);
     document.getElementById('det').textContent = partes.join(' + ') + (extra ? ' · ' + extra : '') + (finisher ? ' · ⭐ historia' : '');
@@ -525,7 +527,7 @@
     document.getElementById('vNombre').textContent = f.nombre;
     document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
     pintarBotones();
-    document.getElementById('vNota').textContent = esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' gratis · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
+    document.getElementById('vNota').textContent = esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' ' + GW + ' · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
     if (LIB) return;
     var ms = vistas[f.nombre] ? 1000 : 2000;
     vistas[f.nombre] = 1; try { localStorage.setItem(CV, JSON.stringify(vistas)); } catch (e) {}
@@ -584,7 +586,7 @@
   }
 
   function tablaPrecios() {
-    if (LIB) return '<table class="tabla"><tr><td>1 a ' + GR + ' fotos</td><td>GRATIS' + (PAQ ? '' : ' (patrocinio)') + '</td></tr><tr><td>Desde la ' + (GR + 1) + '.ª</td><td>' + $(EX) + ' cada una</td></tr></table>';
+    if (LIB) return '<table class="tabla"><tr><td>1 a ' + GR + ' fotos</td><td>' + (PAQ ? 'Incluidas en tu paquete' : 'GRATIS (patrocinio)') + '</td></tr><tr><td>Desde la ' + (GR + 1) + '.ª</td><td>' + $(EX) + ' cada una</td></tr></table>';
     return '<table class="tabla"><tr><td>1 foto</td><td>' + $(P.tabla[0]) + '</td></tr><tr><td>2 fotos</td><td>' + $(P.tabla[1]) + '</td></tr><tr><td>3 fotos</td><td>' + $(P.tabla[2]) + '</td></tr><tr><td>4 o más</td><td>' + $(P.tabla[3]) + ' todas</td></tr>' +
       '<tr><td>Siguiendo a NC Studio</td><td>1 a ' + $(P.captura[0]) + ' · 2 o más ' + $(P.captura[1]) + ' todas</td></tr></table>';
   }
@@ -604,7 +606,7 @@
         '<div class="fila"><label class="btn sec" style="display:inline-flex;align-items:center">📸 Subir captura<input type="file" accept="image/*" id="cap" hidden></label><span class="nota" id="capEst"></span></div>' : '') +
       '<div class="fila"><button class="btn sec" id="p1x">Seguir viendo</button><button class="btn" id="p1ok">Continuar</button></div>');
     function tot() {
-      document.getElementById('p1t').textContent = n && total() ? $(total()) + (captura && !LIB ? ' con descuento' : '') : 'Gratis';
+      document.getElementById('p1t').textContent = n && total() ? $(total()) + (captura && !LIB ? ' con descuento' : '') : PAQ ? 'Incluidas' : 'Gratis';
       var ce = document.getElementById('capEst'); if (ce) ce.textContent = captura ? '✅ ' + captura + ' (la revisamos)' : '';
     }
     tot();
@@ -625,14 +627,14 @@
       '<p class="nota" style="margin:0 0 12px;font-size:12px">Tu número es tu usuario en la <b>Zona VIP</b>: ahí ves tu turno y descargas tus fotos editadas. Te mandamos por WhatsApp el código para crear tu contraseña. NC Studio guarda tus datos para entregarte las fotos y avisarte de ' + (COB ? 'próximos eventos' : 'próximas carreras') + '.</p>' +
       (t && !captura && !LIB ? '<p class="nota" id="fRecCap" style="margin:0 0 10px">⭐ Recuerda: con la captura de que sigues a NC ' + promoTexto(pagadas().length) + '. <a href="#" id="volverCap">Subir captura</a></p>' : '') +
       '<p class="nota" id="fErr" style="color:#ffb4a8"></p>' +
-      '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : 'Pedir mis fotos gratis') + '</button></div>');
+      '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : PAQ ? 'Pedir mis fotos' : 'Pedir mis fotos gratis') + '</button></div>');
     document.getElementById('p2b').onclick = paso1;
     var vc = document.getElementById('volverCap'); if (vc) vc.onclick = function (ev) { ev.preventDefault(); paso1(); };
     // regalo de bienvenida de la Zona VIP: si ese número lo tiene sin usar, se ofrece (el servidor lo vuelve a revisar)
     var REG = T.REGALO || { fotos: 3 }, conRegalo = false, telVisto = '', codigoOk = '';
     function botonPagar() {
       var n = pagadas().length, x = codigoOk ? 0 : conRegalo ? precio(Math.max(0, n - REG.fotos), !!captura) : t;
-      document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : 'Pedir mis fotos gratis';
+      document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : PAQ ? 'Pedir mis fotos' : 'Pedir mis fotos gratis';
     }
     document.getElementById('fTel').addEventListener('blur', function () {
       var tel = this.value.replace(/\D/g, ''), caja = document.getElementById('fRegalo');
@@ -699,7 +701,7 @@
   }
   function esperarYappy(p) {
     mostrar('<div class="ticket"><h3 style="margin-top:0">Paga con Yappy</h3><div class="num">' + $(p.monto) + '</div>' +
-      (p.patrocinio && p.yaUsoGratis ? '<p class="nota">Ya usaste ' + Math.min(GR, p.yaUsoGratis) + ' de tus ' + GR + ' fotos gratis en otro pedido de ' + (COB ? 'este evento' : 'esta carrera') + (p.gratisPatrocinio ? '; aquí van ' + p.gratisPatrocinio + ' gratis más y el resto a ' + $(EX) + ' cada una.' : '; estas van a ' + $(EX) + ' cada una.') + '</p>' : '') +
+      (p.patrocinio && p.yaUsoGratis ? '<p class="nota">Ya usaste ' + Math.min(GR, p.yaUsoGratis) + ' de tus ' + GR + ' fotos ' + GW + ' en otro pedido de ' + (COB ? 'este evento' : 'esta carrera') + (p.gratisPatrocinio ? '; aquí van ' + p.gratisPatrocinio + ' ' + GW + ' más y el resto a ' + $(EX) + ' cada una.' : '; estas van a ' + $(EX) + ' cada una.') + '</p>' : '') +
       '<p class="nota">Tu pedido <b>' + p.ticket + '</b> está apartado por <b>7 días</b>. Paga desde tu Yappy <b>con el mismo celular que pusiste (' + p.tel + ')</b> para que lo reconozcamos al instante.</p>' +
       (A.real ? window.NC_API.botonYappy(p) + '' +
         '<div class="fila" style="justify-content:center"><button class="btn" id="p3ok">Ya pagué: revisar</button></div><p class="nota" id="p3est"></p>'

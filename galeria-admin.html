@@ -522,7 +522,7 @@ function panel() {
   function reglaDe(e) { var L = T.liberado(e.id); return !L ? 'normal' : T.precios(e.id).patrocinio.modo === 'paquete' ? 'paquete' : 'patrocinio'; }
   function textoRegla(e) {
     var r = reglaDe(e), P = T.precios(e.id), L = T.liberado(e.id);
-    if (r === 'paquete') return '🎓 Regla: fotos incluidas. A color y sin marca; ' + P.patrocinio.gratis + ' gratis por persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
+    if (r === 'paquete') return '🎓 Regla: fotos incluidas. A color y sin marca; ' + P.patrocinio.gratis + ' incluidas en el paquete de cada persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
     if (r === 'patrocinio') return '🎉 Regla: patrocinio' + (L.patrocinador ? ' de ' + esc(L.patrocinador) : '') + '. A color y sin marca; ' + P.patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude) y extras a ' + T.dinero(P.patrocinio.extra) + '.';
     return '💲 Regla: venta normal. Blanco y negro con marca de agua; 1 foto ' + T.dinero(P.tabla[0]) + ' · 4 o más ' + T.dinero(P.tabla[3]) + ' todas · descuento por seguir a NC.' + (P.propio ? ' (precios propios)' : '');
   }
@@ -562,7 +562,7 @@ function panel() {
         q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="nota"><b>¿Cómo se vende esta galería?</b></div>' +
           opc('normal', '💲 <b>Venta normal</b>: blanco y negro con marca de agua, tabla de precios y descuento por seguir a NC') +
           opc('patrocinio', '🎉 <b>Patrocinio</b>: a color y sin marca, fotos gratis por persona con el logo del patrocinador') +
-          opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): a color y sin marca, fotos gratis con recomendación y promoción de las extras') +
+          opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): a color y sin marca, las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
           '<div data-r="normal"><div class="nota">Normal: 1 · 2 · 3 · 4 o más</div><div class="link">' + inp('t0', P.tabla[0]) + inp('t1', P.tabla[1]) + inp('t2', P.tabla[2]) + inp('t3', P.tabla[3]) + '</div>' +
           '<div class="nota">Siguiendo a NC: 1 foto · todas</div><div class="link">' + inp('c0', P.captura[0]) + inp('c1', P.captura[1]) + '</div></div>' +
           '<div data-r="patrocinio paquete"><div class="nota">Fotos gratis por persona · precio de cada extra</div><div class="link">' + inp('pg', PP.gratis) + inp('pe', PP.extra) + '</div></div>' +
