@@ -82,7 +82,8 @@
         'guardarPrecios', 'liberar', 'guardarPreventa', 'asignarPreventas', 'resolverReclamo', 'borrar', 'restaurar', 'guardarGrupo', 'ponerGrupo', 'guardarContactos',
         'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto',
         'agregarPendiente', 'estadoPendiente', 'ponerEntrega', 'quitarPendiente' /* 03-12-2026: «Pedidos y ediciones» */,
-        'ponerFotosSesion' /* 06-12-2026: fotos incluidas, ilimitada y precio de extras por sesión */].forEach(function (fn) {
+        'ponerFotosSesion' /* 06-12-2026: fotos incluidas, ilimitada y precio de extras por sesión */,
+        'unirPersonas', 'separarPersonas' /* 12-12-2026: unir personas repetidas del directorio */].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           var args = [].slice.call(arguments), r = orig.apply(T, args);

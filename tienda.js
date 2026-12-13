@@ -283,6 +283,51 @@
         (p.evTipo === 'cobertura' ? '¡Gracias por dejarnos ser parte de este día tan especial! 🧡' : '¡Gracias por confiar en nosotros! 🧡'));
     },
 
+    // ================================================================ unir personas del directorio (12-12-2026, Nelson)
+    // El programa a veces parte a una persona en dos (una mueca, contraluz). Nelson elige en el panel «la que sobra» y
+    // «la buena»: las fotos de la que sobra pasan a la buena y la que sobra sale del directorio. Se guarda aparte del
+    // álbum y se aplica al leerlo; si el álbum se rearma y «la que sobra» ya no tiene las mismas fotos (los números
+    // cambiaron), esa unión se ignora sola para no juntar a quien no es.
+    uniones: function (eventoId) { return (leerK('nc-galeria-uniones', {})[eventoId]) || []; },
+    _fotosDe: function (E, id) { return E.fotos.filter(function (f) { return (f.corredores || []).indexOf(id) >= 0; }).map(function (f) { return f.nombre; }).sort(); },
+    unirPersonas: function (eventoId, quitar, queda) {
+      var E = this.eventoCrudo(eventoId); if (!E) return { ok: false, title: 'No encontramos ese álbum' };
+      var ids = E.corredores.map(function (c) { return c.id; });
+      if (quitar === queda || ids.indexOf(quitar) < 0 || ids.indexOf(queda) < 0) return { ok: false, title: 'Elige dos personas distintas del directorio' };
+      var m = leerK('nc-galeria-uniones', {}), l = (m[eventoId] || []).filter(function (u) { return u.quitar !== quitar && u.queda !== quitar; });
+      // si «la buena» ya estaba unida a otra, se va directo a esa
+      var fin = l.filter(function (u) { return u.quitar === queda; })[0]; if (fin) queda = fin.queda;
+      l.push({ quitar: quitar, queda: queda, fotos: this._fotosDe(E, quitar), desde: iso() });
+      m[eventoId] = l; guardarK('nc-galeria-uniones', m);
+      return { ok: true };
+    },
+    separarPersonas: function (eventoId, quitar) {
+      var m = leerK('nc-galeria-uniones', {}); m[eventoId] = (m[eventoId] || []).filter(function (u) { return u.quitar !== quitar; });
+      if (!m[eventoId].length) delete m[eventoId];
+      guardarK('nc-galeria-uniones', m); return { ok: true };
+    },
+    // el álbum con las uniones aplicadas (copia: el original no se toca). alias = de quién pasó a quién.
+    conUniones: function (E) {
+      if (!E || !E.fotos || !E.corredores) return E;
+      var yo = this, ids = {}, mapa = {}, n = 0;
+      E.corredores.forEach(function (c) { ids[c.id] = 1; });
+      this.uniones(E.id).forEach(function (u) { if (ids[u.quitar] && ids[u.queda] && yo._fotosDe(E, u.quitar).join('|') === (u.fotos || []).join('|')) { mapa[u.quitar] = u.queda; n++; } });
+      if (!n) return E;
+      var fin = function (id) { var k = 0; while (mapa[id] && k++ < 20) id = mapa[id]; return id; };
+      var X = {}; Object.keys(E).forEach(function (k) { X[k] = E[k]; });
+      X.fotos = E.fotos.map(function (f) {
+        var g = {}; Object.keys(f).forEach(function (k) { g[k] = f[k]; });
+        g.corredores = []; (f.corredores || []).forEach(function (id) { id = fin(id); if (g.corredores.indexOf(id) < 0) g.corredores.push(id); });
+        return g;
+      });
+      X.corredores = E.corredores.filter(function (c) { return !mapa[c.id]; }).map(function (c) {
+        if (!c.fotos) return c;
+        var d = {}; Object.keys(c).forEach(function (k) { d[k] = c[k]; }); d.fotos = yo._fotosDe(X, c.id); return d;
+      });
+      X.alias = {}; Object.keys(mapa).forEach(function (k) { X.alias[k] = fin(k); });
+      return X;
+    },
+
     // ================================================================ grupales y álbumes de grupo
     esGrupal: function (eventoId, nombre, defecto) {
       if (this.albumDe(eventoId, nombre)) return true;
@@ -641,7 +686,8 @@
     // ================================================================ funciones PÚBLICAS (las únicas que la página pública puede pedirle al servidor)
     // El servidor recalcula todo (precio, gratis, corredor): lo que mande el teléfono no se cree a ciegas.
     eventos: function () { return raiz.NC_EVENTOS || leerK('nc-eventos', []); },
-    evento: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
+    eventoCrudo: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
+    evento: function (id) { return this.conUniones(this.eventoCrudo(id)); },   // 12-12-2026: con las uniones del directorio
     pedidoCarrera: function (eventoId, d) {
       var E = this.evento(eventoId); if (!E) return { ok: false, title: 'No encontramos ese álbum' };
       var yo = this, porNombre = {}; E.fotos.forEach(function (f) { porNombre[f.nombre] = f; });

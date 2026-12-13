@@ -166,8 +166,8 @@
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js"></script>
-<script src="nc-api.js?v=20261124"></script>
+<script src="tienda.js?v=20261212"></script>
+<script src="nc-api.js?v=20261212"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script>
 (function () {
@@ -191,6 +191,7 @@
     .catch(function () { quitarCarga(function () { document.querySelector('main').innerHTML = '<h1>No se pudo abrir el álbum</h1><p class="nota">Revisa tu conexión e inténtalo otra vez.</p>'; }); });
   function iniciar(MIS) {
   var E = (window.NC_EVENTOS || []).filter(function (e) { return e.id === id; })[0];
+  if (E && T.conUniones) E = T.conUniones(E);   // personas unidas en el directorio (el servidor ya las manda unidas)
   if (!E) { document.querySelector('main').innerHTML = '<h1>Álbum no encontrado</h1><p class="nota"><a href="news.html">Ver todos los eventos</a></p>'; return; }
   function miPedido(t) { return MIS && MIS.ok ? MIS.pedidos.filter(function (p) { return p.ticket === t; })[0] || null : (A.real ? null : T.pedido(t)); }
   var P = T.precios(E.id), $ = T.dinero;
@@ -736,6 +737,7 @@
   pintarCarro();
   // link de la selfie (lo manda Necty): evento.html?e=…#corredor=<id> abre directo sus fotos
   var hc = (location.hash.match(/corredor=([\w-]+)/) || [])[1];
+  if (hc && E.alias && E.alias[hc]) hc = E.alias[hc];   // 12-12-2026: esa persona se unió con otra en el directorio
   var hf = (location.hash.match(/foto=([^&]+)/) || [])[1];
   if (VER.length) { irTab('compartidas'); }
   else if (hc && E.corredores.some(function (c) { return c.id === hc; })) { irTab('caras'); vista.corredor = hc; pintarCaras(); pintarGrid(); }

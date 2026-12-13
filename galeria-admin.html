@@ -40,6 +40,10 @@ textarea{width:100%;min-height:110px;padding:10px}
 .lista{font-family:Consolas,monospace;font-size:13px;background:#1d1c1c;border-radius:10px;padding:10px;word-break:break-all;margin:8px 0}
 .msj{white-space:pre-wrap;background:#1d1c1c;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
 .ok{color:#8fe0a8}.mal{color:#ffb4a8}
+.un-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.un-cara{background:#1d1c1c;border:2px solid transparent;border-radius:12px;padding:6px;cursor:pointer;color:#F2E4D2;font-family:Montserrat,sans-serif;font-size:11px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.un-cara img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.un-cara.on{border-color:#F99824;background:#3a3128}
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
 <script src="nc-carga.js?v=20261206"></script>
@@ -89,8 +93,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261206"></script>
-<script src="nc-api.js?v=20261206"></script>
+<script src="tienda.js?v=20261212"></script>
+<script src="nc-api.js?v=20261212"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -512,6 +516,7 @@ function panel() {
   // 02-12-2026 (Nelson): «Eventos» (antes News) = coberturas (graduaciones, eventos sin dorsal; carpeta G:\Mi unidad\Eventos)
   // y carreras (G:\Mi unidad\Carreras). La categoría la pone el procesador en e.tipo.
   var EVCAT = '';
+  var unirAbierto = null;   // álbum con la caja «Unir personas» abierta
   function catEvento(e) { return e.tipo === 'cobertura' ? 'cobertura' : 'carrera'; }
   // 12-12-2026 (Nelson): cada álbum tiene su regla de venta y se elige aquí.
   //   normal     = blanco y negro con marca; tabla de precios y descuento por seguir a NC
@@ -537,7 +542,7 @@ function panel() {
         if (EVCAT && catEvento(e) !== EVCAT) return '';
         var u = link(e);
         return '<div class="tarjeta ev-adm"><div class="por" style="background-image:url(&quot;' + esc(e.portada) + '&quot;)"></div><div>' +
-          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + e.corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
+          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + T.conUniones(e).corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
           '<div class="link"><input readonly value="' + esc(u) + '" aria-label="Link del álbum"><button class="mini-btn na" data-copiar="' + i + '">Copiar</button></div>' +
           '<div class="acciones">' +
           (navigator.share ? '<button class="mini-btn" data-compartir="' + i + '">Compartir</button>' : '') +
@@ -545,10 +550,11 @@ function panel() {
           '<a class="mini-btn" href="' + esc(u) + '" target="_blank">Abrir</a>' +
           (e.revision ? '<a class="mini-btn" href="' + esc(e.revision) + '" target="_blank">Revisar grupos</a>' : '') +
           (e.tipo === 'carrera' || e.fotos.length ? '<button class="mini-btn na" data-precios="' + i + '">⚙️ Regla y precios</button>' : '') +
+          ((e.corredores || []).length > 1 ? '<button class="mini-btn" data-unir="' + i + '">👥 Unir personas' + (T.uniones(e.id).length ? ' (' + T.uniones(e.id).length + ')' : '') + '</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
           '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + '</p>' +
-          '<div data-prbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
+          '<div data-prbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
     // precios propios de esta carrera (los de siempre quedan por defecto)
@@ -584,6 +590,43 @@ function panel() {
         q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a 3 y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) { T.guardarPrecios(e.id, null); eventos(); } };
       };
     });
+    // 12-12-2026 (Nelson): unir a una persona que salió dos veces en el directorio de rostros.
+    // Toca primero la cara que sobra y después la buena: las fotos de la que sobra pasan a la buena.
+    box.querySelectorAll('[data-unir]').forEach(function (b) {
+      b.onclick = function () { var i = b.dataset.unir, q = box.querySelector('[data-unbox="' + i + '"]'); if (q.innerHTML) { q.innerHTML = ''; unirAbierto = null; return; } unirCaja(EV[i], q, null); };
+    });
+    // al guardar, el servidor repinta el panel: la caja se vuelve a abrir donde estaba
+    if (unirAbierto) EV.forEach(function (x, k) { if (x.id === unirAbierto) unirCaja(x, box.querySelector('[data-unbox="' + k + '"]'), null); });
+    function unirCaja(e, q, sobra) {
+      if (!q) return; unirAbierto = e.id;
+      var X = T.conUniones(e), num = {}, U = T.uniones(e.id);
+      e.corredores.forEach(function (c, k) { num[c.id] = c.dorsal ? 'dorsal ' + c.dorsal : '#' + String(k + 1).padStart(2, '0'); });
+      var cara = function (c) { var n = X.fotos.filter(function (f) { return (f.corredores || []).indexOf(c.id) >= 0; }).length;
+        return '<button type="button" class="un-cara' + (sobra === c.id ? ' on' : '') + '" data-c="' + esc(c.id) + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(c.cara) + '" alt=""><span>' + num[c.id] + ' · ' + n + (n === 1 ? ' foto' : ' fotos') + '</span></button>'; };
+      var porId = {}; e.corredores.forEach(function (c) { porId[c.id] = c; });
+      q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="nota"><b>' + (sobra ? '2. Ahora toca la cara BUENA (la misma persona). Sus fotos se juntan ahí.' : '1. Toca la cara que SOBRA (la persona repetida).') + '</b>' + (sobra ? ' <a href="#" data-uncancel>Cancelar</a>' : '') + '</div>' +
+        '<div class="un-grid">' + X.corredores.filter(function (c) { return !c.oculto; }).map(cara).join('') + '</div>' +
+        (U.length ? '<div class="nota" style="margin-top:10px"><b>Ya unidas</b></div>' + U.map(function (u) {
+          var vale = X.alias && X.alias[u.quitar];
+          return '<div class="link" style="align-items:center;gap:8px">' + (porId[u.quitar] ? '<img referrerpolicy="no-referrer" src="' + esc(porId[u.quitar].cara) + '" style="width:44px;height:44px;border-radius:8px;object-fit:cover">' : '') +
+            '<span class="nota" style="margin:0;flex:1">' + (num[u.quitar] || u.quitar) + ' → ' + (num[u.queda] || u.queda) + (vale ? '' : ' · ⚠️ ya no aplica (el álbum se rearmó)') + '</span><button class="mini-btn" data-unsep="' + esc(u.quitar) + '">Separar</button></div>';
+        }).join('') : '') + '</div>';
+      q.querySelectorAll('.un-cara').forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.c;
+          if (!sobra || sobra === id) { unirCaja(e, q, sobra === id ? null : id); return; }
+          if (!confirm('¿Unir ' + num[sobra] + ' con ' + num[id] + '?\n\nLas fotos de ' + num[sobra] + ' pasan a ' + num[id] + ' y ' + num[sobra] + ' sale del directorio. Se puede separar después.')) return;
+          var r = T.unirPersonas(e.id, sobra, id); if (r && !r.ok) { alert(r.title); return; }
+          unirCaja(e, q, null); refrescarBoton(e);
+        };
+      });
+      var c0 = q.querySelector('[data-uncancel]'); if (c0) c0.onclick = function (ev) { ev.preventDefault(); unirCaja(e, q, null); };
+      q.querySelectorAll('[data-unsep]').forEach(function (b) { b.onclick = function () { T.separarPersonas(e.id, b.dataset.unsep); unirCaja(e, q, null); refrescarBoton(e); }; });
+    }
+    function refrescarBoton(e) {
+      var i = EV.indexOf(e), b = box.querySelector('[data-unir="' + i + '"]'), n = T.uniones(e.id).length;
+      if (b) b.textContent = '👥 Unir personas' + (n ? ' (' + n + ')' : '');
+    }
     // preventas: cada comprador recibe sus fotos por dorsal; «todas» entra a la fila, «N fotos» queda por elegir
     box.querySelectorAll('[data-asig]').forEach(function (b) {
       b.onclick = function () {
