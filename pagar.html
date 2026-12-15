@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Tu pago · NC Studio</title>
+<meta name="theme-color" content="#222020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
+<link rel="stylesheet" href="galeria.css?v=20261206b">
+<link rel="stylesheet" href="panel.css?v=20261124b">
+<style>
+.cta{margin:14px 0}
+.cta div{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.cta .tot{border-top:1px solid var(--gris);font-weight:700;font-size:20px}
+</style>
+<script src="nc-carga.js?v=20261206"></script>
+</head>
+<body class="nc-galerias">
+<!-- 15-12-2026 (Nelson): «por si se me fue sin pagar». Link que sale de Galerías → Pruebas/Finales → «Link para que pague» -->
+<header class="hd"><a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a></header>
+<main class="wrap" style="max-width:480px" id="main"><p class="nota">Cargando…</p></main>
+<script src="nc-config.js"></script>
+<script src="tienda.js?v=20261215b"></script>
+<script src="nc-api.js?v=20261215"></script>
+<script>
+(function () {
+  var T = window.NC_TIENDA, A = window.NC_API, $ = T.dinero, q = new URLSearchParams(location.search), main = document.getElementById('main');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  A.gal('cobroPublico', [q.get('s'), q.get('k')]).then(function (r) {
+    if (!r || !r.ok) { main.innerHTML = '<h1>Link no válido</h1><p class="nota">Revisa que esté completo o escríbenos por WhatsApp.</p>'; return; }
+    var c = r.cobro;
+    if (!c) { main.innerHTML = '<h1>¡Todo pagado, ' + esc(r.nombre) + '! 💛</h1><p class="nota">No tienes nada pendiente de ' + esc(r.sesion) + '. ¡Gracias por confiar en nosotros!</p>'; return; }
+    main.innerHTML = '<h1>Hola, ' + esc(r.nombre) + ' 💛</h1><p class="nota">Esto es lo que te falta pagar de ' + esc(r.sesion) + ':</p><div class="cta">' +
+      [['paquete', '💵 Saldo de tu paquete'], ['extras', '📸 Fotos extra'], ['impresas', '🖼️ Fotos impresas']].filter(function (x) { return c.partes[x[0]] > 0; })
+        .map(function (x) { return '<div><span>' + x[1] + (x[0] === 'impresas' ? ' (' + esc(c.impresas) + ')' : '') + '</span><span>' + $(c.partes[x[0]]) + '</span></div>'; }).join('') +
+      '<div class="tot"><span>Total</span><span>' + $(c.monto) + '</span></div></div>' +
+      (A.real ? A.botonYappy(c) : '') + (r.yappy ? '<p class="nota" style="text-align:center">También puedes enviarlo por Yappy al ' + esc(r.yappy) + '.</p>' : '');
+  }).catch(function () { main.innerHTML = '<h1>Sin conexión</h1><p class="nota">Inténtalo otra vez.</p>'; });
+})();
+</script>
+</body>
+</html>

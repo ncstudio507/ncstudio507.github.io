@@ -93,7 +93,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261215"></script>
+<script src="tienda.js?v=20261215b"></script>
 <script src="nc-api.js?v=20261215"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -175,6 +175,7 @@ function panel() {
     return '<div class="nota">🖼️ ' + ((l || []).length ? 'Impresas: <b>' + esc(T.textoImpresas(l)) + '</b>' + (espera && T.partesCobro(espera).impresas ? ' · <span class="mal">⏳ sin pagar</span>' : ' · <span class="ok">✅ pagadas</span>') : 'No pidió impresas') + '</div>' +
       (espera ? '<div class="nota mal">⏳ Le falta pagar <b>' + $(espera.monto) + '</b>: ' + esc(T.textoPartes(T.partesCobro(espera))) + '</div>' : '');
   }
+  var LINKS = {};   // links de pago ya pedidos (se vacían al cambiar el monto)
   function sesiones(cat) {
     // 29-11-2026 (Nelson): por categoría. Pruebas = las que todavía no tienen finales; Finales = las que ya las tienen.
     var box = document.querySelector('[data-p=sesiones]'), TODAS = window.NC_SESIONES || [], L = TODAS;
@@ -201,10 +202,13 @@ function panel() {
             '<button class="mini-btn na" data-fok="' + i + '">Guardar</button></div>' +
             (fs.incluidas && !fs.ilimitada ? '<div class="nota">Extras: ' + [1, 2, 3, 5, 10].map(function (k) { return '+' + k + ' = ' + $(T.precioExtras(fs, k)); }).join(' · ') + '</div>' : '')) +
           // 15-12-2026 (Nelson): ¿ya pagó su paquete? Si no, lo que debe se suma a sus extras e impresas cuando envía su selección
-          (s.finales ? '' : '<div class="link" style="flex-wrap:wrap;gap:6px;align-items:center"><label class="nota" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ppag="' + i + '"' + (fs.pagado ? ' checked' : '') + '> 💵 Ya pagó su paquete</label>' +
+          ('<div class="link" style="flex-wrap:wrap;gap:6px;align-items:center"><label class="nota" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ppag="' + i + '"' + (fs.pagado ? ' checked' : '') + '> 💵 Ya pagó su paquete</label>' +
             '<span data-pcaja="' + i + '" style="display:' + (fs.pagado ? 'none' : 'flex') + ';gap:6px;align-items:center"><span class="nota">· Debe $</span><input type="number" min="0" step="0.01" inputmode="decimal" data-pdebe="' + i + '" value="' + (fs.debe || '') + '" placeholder="0.00" aria-label="Cuánto debe de su paquete" style="width:90px"></span>' +
             '<button class="mini-btn na" data-pok="' + i + '">Guardar</button></div>' +
             '<div class="nota">' + (fs.pagado ? '<span class="ok">✅ Paquete pagado</span>' : fs.debe ? '<span class="mal">Debe ' + $(fs.debe) + ' de su paquete</span>: se le suma al enviar su selección.' : 'Sin marcar: no se le cobra nada del paquete.') + '</div>') +
+          // 15-12-2026 (Nelson): «por si se me fue sin pagar»: link de pago listo para mandarle
+          (fs.debe || cb.espera ? (LINKS[s.id] ? '<div class="msj">' + esc(LINKS[s.id].texto) + '</div><div class="acciones"><a class="mini-btn na" target="_blank" rel="noopener" href="' + esc(LINKS[s.id].wa) + '">💬 Mandar por WhatsApp</a><button class="mini-btn" data-lcop="' + i + '">Copiar link</button></div>'
+            : '<button class="mini-btn na" data-lcob="' + i + '">💳 Link para que pague</button>') : '') +
           (s.pruebas && !sel.enviada ? '<div class="nota ' + (vencio ? 'mal' : '') + '">⏳ Plazo para elegir: hasta el ' + plazo.toLocaleDateString('es-PA') + (vencio ? ' (vencido)' : '') + ' <button class="mini-btn" data-ext="' + i + '">+2 días</button></div>' : '') +
           (sel.enviada ? '<div class="nota ok">❤ La dueña eligió ' + sel.fotos.length + ' el ' + new Date(sel.enviada).toLocaleString('es-PA') + (xs.n ? ' · <span class="mal">' + xs.n + ' extra (' + $(xs.monto) + ')' + (cb.espera && T.partesCobro(cb.espera).extras ? ' · ⏳ sin pagar' : ' · ✅ pagadas') + '</span>' : '') + '</div>' + impresasHtml(sel.impresas, cb.espera) +
             '<div class="lista">' + esc(sel.fotos.join(', ')) + '</div><button class="mini-btn na" data-slr="' + i + '">Copiar para Lightroom</button>' +
@@ -220,16 +224,26 @@ function panel() {
     box.querySelectorAll('[data-slr]').forEach(function (b) { b.onclick = function () { copiar(T.selSesion(L[b.dataset.slr].id).fotos.join(', '), b); }; });
     box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(cat); }; });
     box.querySelectorAll('[data-filim]').forEach(function (c) { c.onchange = function () { var i = c.dataset.filim; box.querySelector('[data-finc="' + i + '"]').disabled = box.querySelector('[data-fpre="' + i + '"]').disabled = c.checked; }; });
+    box.querySelectorAll('[data-lcop]').forEach(function (b) { b.onclick = function () { copiar(LINKS[L[b.dataset.lcop].id].link, b); }; });
+    box.querySelectorAll('[data-lcob]').forEach(function (b) { b.onclick = function () {
+      var s = L[b.dataset.lcob]; b.disabled = true; b.textContent = 'Armando el link…';
+      (window.NC_API.real ? window.NC_API.admin('linkCobro', [s.id]) : Promise.resolve(T.linkCobro(s.id))).then(function (r) {
+        if (!r.ok) alert(r.title); else LINKS[s.id] = r;
+        sesiones(cat);
+      }).catch(function (e) { alert((e && e.title) || 'Sin conexión. Inténtalo otra vez.'); sesiones(cat); });
+    }; });
     box.querySelectorAll('[data-ppag]').forEach(function (c) { c.onchange = function () { box.querySelector('[data-pcaja="' + c.dataset.ppag + '"]').style.display = c.checked ? 'none' : 'flex'; }; });
     box.querySelectorAll('[data-pok]').forEach(function (b) { b.onclick = function () {
       var i = b.dataset.pok, ya = box.querySelector('[data-ppag="' + i + '"]').checked, debe = +box.querySelector('[data-pdebe="' + i + '"]').value || 0;
       if (!ya && !(debe > 0)) { alert('Pon cuánto debe o marca «Ya pagó su paquete».'); return; }
+      delete LINKS[L[i].id];
       T.ponerFotosSesion(L[i].id, ya ? { pagado: true } : { pagado: false, debe: debe });
       b.textContent = '✓ Guardado'; setTimeout(function () { sesiones(cat); }, 700);
     }; });
     box.querySelectorAll('[data-fok]').forEach(function (b) { b.onclick = function () {
       var i = b.dataset.fok, n = +box.querySelector('[data-finc="' + i + '"]').value || 0, il = box.querySelector('[data-filim="' + i + '"]').checked, pr = +box.querySelector('[data-fpre="' + i + '"]').value || 0;
       if (!il && !n) { alert('Pon cuántas fotos incluye o marca «ilimitada».'); return; }
+      delete LINKS[L[i].id];
       T.ponerFotosSesion(L[i].id, il ? { ilimitada: true } : { incluidas: n, ilimitada: false, precio: pr });
       b.textContent = '✓ Guardado'; setTimeout(function () { sesiones(cat); }, 700);
     }; });

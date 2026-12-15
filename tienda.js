@@ -528,7 +528,7 @@
       m[id] = a; guardarK('nc-sesion-fotos', m);
       // si ya envió su selección y espera pagar, el cobro se ajusta al cambio (o se anula si ya no hay extras)
       var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], L = S ? this.selSesion(id) : null;
-      if (S && L.enviada && (this.cobroExtras(id).espera || Number(a.debe) > 0)) this._ajustarCobro(S, L);
+      if (S && (this.cobroExtras(id).espera || (L.enviada && Number(a.debe) > 0))) this._ajustarCobro(S, this._listaCobro(S));
       return { ok: true, fotos: a };
     },
     // 06-12-2026 (Nelson): cada foto suma $15 (desde la 33, $9.50), pero el total nunca pasa de la oferta del tramo:
@@ -586,6 +586,27 @@
       var nuevas = (L.impresas || []).map(function (i) { return { producto: i.producto, nombre: i.nombre, precio: i.precio, cant: i.cant - (c.impresas[i.producto] || 0) }; }).filter(function (i) { return i.cant > 0; });
       var p = { extras: Math.max(0, x.monto - c.pagado), paquete: x.fotos.debe, impresas: nuevas.reduce(function (t, i) { return t + i.cant * i.precio; }, 0) };
       return { x: x, cobro: c, partes: p, nuevas: nuevas, falta: Math.round((p.extras + p.paquete + p.impresas) * 100) / 100 };
+    },
+    // las fotos extra y las impresas se cobran solo cuando ya envió su selección; antes, nada más el saldo del paquete
+    _listaCobro: function (S) { var L = this.selSesion(S.id); return L.enviada ? L : { fotos: [], impresas: [] }; },
+    // 15-12-2026 (Nelson): «por si se me fue sin pagar»: link para que pague lo que debe sin entrar a su Zona VIP.
+    // La clave del link no se adivina; el link sirve siempre y muestra lo que deba en ese momento.
+    linkCobro: function (id) {
+      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0]; if (!S) return { ok: false, title: 'No encontré esa sesión' };
+      if (!S.tel) return { ok: false, title: 'Esta sesión no tiene el celular de la clienta' };
+      var k = this._ajustarCobro(S, this._listaCobro(S)); if (!k.falta) return { ok: false, title: 'No debe nada. Pon cuánto debe y toca Guardar.' };
+      var m = leerK('nc-sesion-clave', {});
+      if (!m[id]) { m[id] = typeof Utilities !== 'undefined' && Utilities.getUuid ? Utilities.getUuid().replace(/-/g, '') : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); guardarK('nc-sesion-clave', m); }
+      var link = sitio() + 'pagar.html?s=' + encodeURIComponent(id) + '&k=' + m[id];
+      var texto = '¡Hola ' + primero(S.cliente) + '! 👋 Te comparto tu link para completar el pago de ' + S.sesion + ': ' + this.textoPartes(k.partes) + '.\n\n💛 Total: ' + dinero(k.falta) + '\n👉 ' + link + '\n\nAhí mismo lo pagas con Yappy. ¡Gracias por confiar en nosotros! 🧡';
+      return { ok: true, link: link, monto: k.falta, texto: texto, wa: this.linkWa({ tel: S.tel, saludo: texto }) };
+    },
+    cobroPublico: function (id, clave) {
+      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], m = leerK('nc-sesion-clave', {});
+      if (!S || !m[id] || String(clave || '') !== m[id]) return { ok: false, title: 'Link no válido' };
+      var k = this._ajustarCobro(S, this._listaCobro(S)), e = k.falta ? this.cobroExtras(id).espera : null;
+      return { ok: true, nombre: primero(S.cliente), sesion: S.sesion, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '',
+        cobro: e ? { ticket: e.ticket, monto: e.monto, tel: S.tel, partes: k.partes, impresas: this.textoImpresas(k.nuevas) } : null };
     },
     // si ya hay un cobro esperando se ajusta ESE (o se anula si no debe nada); si no hay, se crea
     _ajustarCobro: function (S, L) {
