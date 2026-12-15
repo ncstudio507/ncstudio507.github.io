@@ -78,6 +78,7 @@
     envolverAdmin: function (repintar) {
       if (!real) return;
       repintarAdmin = repintar;
+      var dentro = false;   // 15-12-2026: lo que una función cambia por dentro lo repite el servidor; mandarlo aparte duplicaba cobros
       ['crear', 'actualizar', 'registrarYappy', 'confirmarPago', 'revisarCaptura', 'entregar', 'marcarGrupal', 'crearAlbum', 'cambiarAlbum', 'borrarAlbum', 'ponerEnAlbum',
         'guardarPrecios', 'liberar', 'guardarPreventa', 'asignarPreventas', 'resolverReclamo', 'borrar', 'restaurar', 'guardarGrupo', 'ponerGrupo', 'guardarContactos',
         'extenderSesion', 'revisarVencimientos', 'revisarPlazosSesiones', 'marcarAbierto',
@@ -87,7 +88,9 @@
         'marcarPrivado' /* 12-12-2026: álbum privado, no sale en Eventos */].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
-          var args = [].slice.call(arguments), r = orig.apply(T, args);
+          if (dentro) return orig.apply(T, arguments);
+          var args = [].slice.call(arguments), r;
+          dentro = true; try { r = orig.apply(T, args); } finally { dentro = false; }
           cambiosHechos++;
           post({ action: 'gal_admin', pin: pin(), fn: fn, args: args, parcial: true }).then(function (x) {
             if (!x.ok) { alert('No se guardó: ' + (x.title || 'error')); return; }
