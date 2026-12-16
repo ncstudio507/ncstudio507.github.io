@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#222020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
-<link rel="stylesheet" href="galeria.css?v=20261206b">
+<link rel="stylesheet" href="galeria.css?v=20261215c">
 <style>
 .cuenta.pasado b{color:#ffb4a8}
 .mini .nota-ic{position:absolute;left:6px;bottom:6px;background:#22324a;color:#cfe0ff;border-radius:999px;padding:2px 7px;font-size:12px}
@@ -100,8 +100,8 @@
 <script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261215b"></script>
-<script src="nc-api.js?v=20261215"></script>
+<script src="tienda.js?v=20261215c"></script>
+<script src="nc-api.js?v=20261215c"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
 <script>/* Zona VIP unificada (24-11-2026): mismo menú si la clienta entró a su VIP en este celular */ window.NCVip && NCVip.usar("galerias");</script>
@@ -251,11 +251,13 @@
     }
     document.getElementById('icoFav').onclick = function () { document.getElementById('soloFav').click(); };
 
+    // 15-12-2026 (Nelson): el texto que él escribe para esta galería en el panel, arriba como en las pregraduaciones
+    var TXT = CU.texto ? '<div class="promo">🧡 <div style="white-space:pre-line">' + esc(CU.texto) + '</div></div>' : '';
     document.getElementById('intro').innerHTML = PRU && PIDEVIP ?
-      '<div class="aviso"><span>👑</span><div><b>¡Hola, ' + esc(S.cliente.split(' ')[0]) + '! Esta es tu galería.</b> Para elegir tus fotos con el ♡ entra a tu <b>Zona VIP</b> con tu número. Si aún no tienes usuario, lo creas ahí mismo en un minuto.</div></div>' +
+      TXT + '<div class="aviso"><span>👑</span><div><b>¡Hola, ' + esc(S.cliente.split(' ')[0]) + '! Esta es tu galería.</b> Para elegir tus fotos con el ♡ entra a tu <b>Zona VIP</b> con tu número. Si aún no tienes usuario, lo creas ahí mismo en un minuto.</div></div>' +
       '<div class="fila"><button class="btn" id="irVip">👑 Entrar a mi Zona VIP para elegir</button></div>' : PRU ?
-      '<div class="aviso"><span>📸</span><div><b>Fotos sin editar.</b> Toca el ♡ en tus favoritas' +
-        (DUENA && inc ? ': tu paquete incluye <b>' + inc + ' fotos</b>. Si quieres más, abajo ves al momento cuánto cuestan; <b>hay ofertas: hasta 12, 19, 25 y 32 fotos con fotos de regalo</b>' : DUENA && ILIM ? ': <b>puedes elegir todas las que quieras</b>' : '') + '. ' +
+      TXT + '<div class="aviso"><span>📸</span><div><b>Fotos sin editar.</b> Toca el ♡ en tus favoritas' +
+        (DUENA && inc && !/incluye/i.test(CU.texto || '') ? ': tu paquete incluye <b>' + inc + ' fotos</b>. Si quieres más, abajo ves al momento cuánto cuestan; <b>hay ofertas: hasta 12, 19, 25 y 32 fotos con fotos de regalo</b>' : DUENA && ILIM ? ': <b>puedes elegir todas las que quieras</b>' : '') + '. ' +
       (DUENA ? 'Cuando termines, toca <b>Enviar a Nelson</b>.' : 'Tus ♡ le llegan a ' + esc(S.cliente.split(' ')[0]) + ' como sugerencias.') + '</div></div>' +
       '<div class="promo">📝 <div><b>¿Algún pedido especial?</b> Abre la foto, toca <b>«Nota»</b> y escríbelo ahí (ej. «quítame el granito», «esta para imprimir»).</div></div>' +
       (DUENA && !L.enviada ? '<p class="nota ' + (vencio ? 'mal' : '') + '">⏳ Tienes <b>3 días</b> para elegir: hasta el <b>' + plazo.toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' }) + '</b>' + (vencio ? ' (ya pasó: escríbenos si necesitas más tiempo)' : '') + '.</p>' : '') +
@@ -319,7 +321,9 @@
       document.getElementById('vNota').textContent = PRU ? (L.notas[f.nombre] ? '📝 ' + L.notas[f.nombre] : o.length ? '♡ de ' + o.join(', ') : 'Sin editar · vista previa') : 'Editada · lista para descargar';
       document.getElementById('vNotaBtn').hidden = !PRU;
       pintarAccion();
-      if (PRU) reloj = setTimeout(function () { marco.classList.add('bn'); }, 2000);   // 1-12-2026 (Nelson): 2 s, no 5
+      var vis = CU.vista || { modo: 'bn' };   // 15-12-2026 (Nelson): color, segundos y logo se eligen en el panel (de siempre: 2 s)
+      marco.classList.toggle('conlogo', PRU && vis.modo === 'logo');
+      if (PRU && vis.modo === 'bn') reloj = setTimeout(function () { marco.classList.add('bn'); }, (vis.segundos || 2) * 1000);
     }
     // el ♡ grande va al lado de la foto (en finales es ⬇ descargar)
     function pintarAccion() {

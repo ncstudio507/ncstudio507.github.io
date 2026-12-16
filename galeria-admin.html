@@ -93,8 +93,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261215b"></script>
-<script src="nc-api.js?v=20261215"></script>
+<script src="tienda.js?v=20261215c"></script>
+<script src="nc-api.js?v=20261215c"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -175,6 +175,18 @@ function panel() {
     return '<div class="nota">🖼️ ' + ((l || []).length ? 'Impresas: <b>' + esc(T.textoImpresas(l)) + '</b>' + (espera && T.partesCobro(espera).impresas ? ' · <span class="mal">⏳ sin pagar</span>' : ' · <span class="ok">✅ pagadas</span>') : 'No pidió impresas') + '</div>' +
       (espera ? '<div class="nota mal">⏳ Le falta pagar <b>' + $(espera.monto) + '</b>: ' + esc(T.textoPartes(T.partesCobro(espera))) + '</div>' : '');
   }
+  // 15-12-2026 (Nelson): color, blanco y negro, segundos y logo de cada galería
+  function campoVista(v, prueba) {   // las fotos de prueba llevan siempre el logo chico en la esquina
+    var o = function (k, t) { return '<option value="' + k + '"' + (v.modo === k ? ' selected' : '') + '>' + t + '</option>'; };
+    return '<div class="link" data-vista style="flex-wrap:wrap;gap:6px;align-items:center"><span class="nota">🎨 Fotos</span><select class="sel" data-vm aria-label="Cómo se ven las fotos" style="max-width:100%">' +
+      o('bn', 'A color unos segundos, luego blanco y negro con logo') + o('logo', 'Siempre a color, con logo') + o('limpio', prueba ? 'Siempre a color, sin el logo grande' : 'Siempre a color, sin logo') + '</select>' +
+      '<span data-vc' + (v.modo === 'bn' ? '' : ' hidden') + '><input type="number" min="0.5" max="60" step="0.5" data-vs value="' + (v.segundos || 2) + '" aria-label="Segundos a color" style="width:80px"> <span class="nota">segundos a color</span></span></div>';
+  }
+  function activarVista(q) { var m = q.querySelector('[data-vm]'); m.onchange = function () { q.querySelector('[data-vc]').hidden = m.value !== 'bn'; }; }
+  function leerVista(q, antes) {
+    var m = q.querySelector('[data-vm]').value, s = +q.querySelector('[data-vs]').value || 2;
+    return { modo: m, segundos: m !== 'bn' || (s === 2 && !antes.segundos) ? null : s };
+  }
   var LINKS = {};   // links de pago ya pedidos (se vacían al cambiar el monto)
   function sesiones(cat) {
     // 29-11-2026 (Nelson): por categoría. Pruebas = las que todavía no tienen finales; Finales = las que ya las tienen.
@@ -199,7 +211,8 @@ function panel() {
             '<input type="number" min="1" data-finc="' + i + '" value="' + (fs.incluidas || '') + '" placeholder="?" style="width:70px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
             '<label class="nota" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-filim="' + i + '"' + (fs.ilimitada ? ' checked' : '') + '> ilimitada</label>' +
             '<span class="nota">· $ por extra</span><input type="number" min="0" step="0.5" data-fpre="' + i + '" value="' + (fs.precio || '') + '" placeholder="baja solo" style="width:90px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
-            '<button class="mini-btn na" data-fok="' + i + '">Guardar</button></div>' +
+            '</div><div data-fvis="' + i + '">' + campoVista(fs.vista, true) + '</div><textarea data-ftxt="' + i + '" rows="4" maxlength="1000" aria-label="Texto de arriba que ve la clienta" placeholder="Texto de arriba que ve la clienta (opcional). Ej.: Tu paquete incluye ' + (fs.incluidas || 10) + ' fotos editadas. Márcalas con ♡ y te las editamos. ¡Gracias por compartir este día con nosotros! 🧡" style="width:100%;margin:6px 0">' + esc(fs.texto) + '</textarea>' +
+            '<button class="mini-btn na" data-fok="' + i + '">Guardar</button>' +
             (fs.incluidas && !fs.ilimitada ? '<div class="nota">Extras: ' + [1, 2, 3, 5, 10].map(function (k) { return '+' + k + ' = ' + $(T.precioExtras(fs, k)); }).join(' · ') + '</div>' : '')) +
           // 15-12-2026 (Nelson): ¿ya pagó su paquete? Si no, lo que debe se suma a sus extras e impresas cuando envía su selección
           ('<div class="link" style="flex-wrap:wrap;gap:6px;align-items:center"><label class="nota" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ppag="' + i + '"' + (fs.pagado ? ' checked' : '') + '> 💵 Ya pagó su paquete</label>' +
@@ -223,6 +236,7 @@ function panel() {
     box.querySelectorAll('[data-scop]').forEach(function (b) { b.onclick = function () { var p = b.dataset.scop.split(':'); copiar(lk(L[p[0]], p[1]), b); }; });
     box.querySelectorAll('[data-slr]').forEach(function (b) { b.onclick = function () { copiar(T.selSesion(L[b.dataset.slr].id).fotos.join(', '), b); }; });
     box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(cat); }; });
+    box.querySelectorAll('[data-fvis]').forEach(activarVista);
     box.querySelectorAll('[data-filim]').forEach(function (c) { c.onchange = function () { var i = c.dataset.filim; box.querySelector('[data-finc="' + i + '"]').disabled = box.querySelector('[data-fpre="' + i + '"]').disabled = c.checked; }; });
     box.querySelectorAll('[data-lcop]').forEach(function (b) { b.onclick = function () { copiar(LINKS[L[b.dataset.lcop].id].link, b); }; });
     box.querySelectorAll('[data-lcob]').forEach(function (b) { b.onclick = function () {
@@ -242,9 +256,13 @@ function panel() {
     }; });
     box.querySelectorAll('[data-fok]').forEach(function (b) { b.onclick = function () {
       var i = b.dataset.fok, n = +box.querySelector('[data-finc="' + i + '"]').value || 0, il = box.querySelector('[data-filim="' + i + '"]').checked, pr = +box.querySelector('[data-fpre="' + i + '"]').value || 0;
-      if (!il && !n) { alert('Pon cuántas fotos incluye o marca «ilimitada».'); return; }
+      var txt = box.querySelector('[data-ftxt="' + i + '"]').value.trim(), f0 = T.fotosSesion(L[i]);
+      // sin cantidad también se guarda (texto y color): la tarjeta sigue avisando «sin cantidad de fotos»
       delete LINKS[L[i].id];
-      T.ponerFotosSesion(L[i].id, il ? { ilimitada: true } : { incluidas: n, ilimitada: false, precio: pr });
+      var c = il ? { ilimitada: true } : n ? { incluidas: n, ilimitada: false, precio: pr } : {};
+      c.vista = leerVista(box.querySelector('[data-fvis="' + i + '"]'), f0.vista);
+      c.texto = il ? txt : T.ponerAlDia(txt, f0.incluidas, n, f0.precio, pr);
+      T.ponerFotosSesion(L[i].id, c);
       b.textContent = '✓ Guardado'; setTimeout(function () { sesiones(cat); }, 700);
     }; });
   }
@@ -555,13 +573,13 @@ function panel() {
   //   patrocinio = liberado a color con el nombre del patrocinador; N gratis por persona y extras a $X
   //   paquete    = liberado a color; N fotos incluidas con recomendación (graduaciones) y promoción de extras a $X
   // La regla viaja dentro de precios.patrocinio.modo (el servidor la guarda y la devuelve tal cual).
-  var REC_PAQUETE = 'Te recomendamos una grupal, una con toga y otra en la escalera. Si no sales en la escalera, elige otra individual o grupal.';
   function reglaDe(e) { var L = T.liberado(e.id); return !L ? 'normal' : T.precios(e.id).patrocinio.modo === 'paquete' ? 'paquete' : 'patrocinio'; }
   function textoRegla(e) {
     var r = reglaDe(e), P = T.precios(e.id), L = T.liberado(e.id);
-    if (r === 'paquete') return '🎓 Regla: fotos incluidas. A color y sin marca; ' + P.patrocinio.gratis + ' incluidas en el paquete de cada persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
-    if (r === 'patrocinio') return '🎉 Regla: patrocinio' + (L.patrocinador ? ' de ' + esc(L.patrocinador) : '') + '. A color y sin marca; ' + P.patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude) y extras a ' + T.dinero(P.patrocinio.extra) + '.';
-    return '💲 Regla: venta normal. Blanco y negro con marca de agua; 1 foto ' + T.dinero(P.tabla[0]) + ' · 4 o más ' + T.dinero(P.tabla[3]) + ' todas · descuento por seguir a NC.' + (P.propio ? ' (precios propios)' : '');
+    if (r === 'paquete' && !P.patrocinio.gratis) return '🎓 Regla: sin fotos incluidas. ' + T.textoVista(P.vista) + '; cada foto a ' + T.dinero(P.patrocinio.extra) + '.';
+    if (r === 'paquete') return '🎓 Regla: fotos incluidas. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' incluidas en el paquete de cada persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
+    if (r === 'patrocinio') return '🎉 Regla: patrocinio' + (L.patrocinador ? ' de ' + esc(L.patrocinador) : '') + '. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude) y extras a ' + T.dinero(P.patrocinio.extra) + '.';
+    return '💲 Regla: venta normal. ' + T.textoVista(P.vista) + '; 1 foto ' + T.dinero(P.tabla[0]) + ' · 4 o más ' + T.dinero(P.tabla[3]) + ' todas · descuento por seguir a NC.' + (P.propio ? ' (precios propios)' : '');
   }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
@@ -602,28 +620,32 @@ function panel() {
         var L = T.liberado(e.id), R = reglaDe(e), PP = P.patrocinio;
         var opc = function (val, txt) { return '<label style="display:block;margin:4px 0"><input type="radio" name="regla' + i + '" value="' + val + '"' + (R === val ? ' checked' : '') + '> ' + txt + '</label>'; };
         q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="nota"><b>¿Cómo se vende esta galería?</b></div>' +
-          opc('normal', '💲 <b>Venta normal</b>: blanco y negro con marca de agua, tabla de precios y descuento por seguir a NC') +
-          opc('patrocinio', '🎉 <b>Patrocinio</b>: a color y sin marca, fotos gratis por persona con el logo del patrocinador') +
-          opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): a color y sin marca, las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
+          opc('normal', '💲 <b>Venta normal</b>: tabla de precios y descuento por seguir a NC') +
+          opc('patrocinio', '🎉 <b>Patrocinio</b>: fotos gratis por persona con el logo del patrocinador') +
+          opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
+          campoVista(P.vista) +
           '<div data-r="normal"><div class="nota">Normal: 1 · 2 · 3 · 4 o más</div><div class="link">' + inp('t0', P.tabla[0]) + inp('t1', P.tabla[1]) + inp('t2', P.tabla[2]) + inp('t3', P.tabla[3]) + '</div>' +
           '<div class="nota">Siguiendo a NC: 1 foto · todas</div><div class="link">' + inp('c0', P.captura[0]) + inp('c1', P.captura[1]) + '</div></div>' +
-          '<div data-r="patrocinio paquete"><div class="nota">Fotos gratis por persona · precio de cada extra</div><div class="link">' + inp('pg', PP.gratis) + inp('pe', PP.extra) + '</div></div>' +
+          '<div data-r="patrocinio paquete"><div class="nota">Fotos incluidas por persona (0 = ninguna) · precio de cada extra</div><div class="link">' + inp('pg', PP.gratis) + inp('pe', PP.extra) + '</div></div>' +
           '<div data-r="patrocinio"><div class="nota">¿Quién patrocina? (opcional, sale en el álbum)</div><div class="link"><input data-k="pat" value="' + esc(L && R === 'patrocinio' ? L.patrocinador : '') + '" placeholder="Nombre del patrocinador"></div></div>' +
-          '<div data-r="paquete"><div class="nota">Recomendación que ve cada persona</div><div class="link"><textarea data-k="rec" rows="3" style="width:100%">' + esc(PP.texto || REC_PAQUETE) + '</textarea></div></div>' +
+          '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
           '<div class="acciones"><button class="mini-btn na" data-prok>Guardar</button><button class="mini-btn" data-prbase>Precios de siempre</button></div></div>';
         var v = function (k) { return +q.querySelector('[data-k=' + k + ']').value || 0; };
         var elegida = function () { return q.querySelector('input[name="regla' + i + '"]:checked').value; };
         var verCampos = function () { var r = elegida(); q.querySelectorAll('[data-r]').forEach(function (d) { d.hidden = d.dataset.r.split(' ').indexOf(r) < 0; }); };
-        q.querySelectorAll('input[name="regla' + i + '"]').forEach(function (x) { x.onchange = verCampos; }); verCampos();
+        q.querySelectorAll('input[name="regla' + i + '"]').forEach(function (x) { x.onchange = function () { verCampos(); var m = q.querySelector('[data-vm]'); m.value = elegida() === 'normal' ? 'bn' : 'limpio'; m.onchange(); }; }); verCampos(); activarVista(q);   // al cambiar la regla se propone su color de siempre
         q.querySelector('[data-prok]').onclick = function () {
           var r = elegida(), pat = { gratis: Math.round(v('pg')), extra: v('pe') };
-          if (r === 'paquete') { pat.modo = 'paquete'; pat.texto = q.querySelector('[data-k=rec]').value.trim() || REC_PAQUETE; }
-          T.guardarPrecios(e.id, { tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat });
+          if (r === 'paquete') { var tx = q.querySelector('[data-k=rec]').value.trim(); pat.modo = 'paquete'; pat.texto = !tx || (!pat.gratis && /incluye/i.test(tx)) || tx === T.textoPaquete(e.nombre, P) ? '' : T.ponerAlDia(tx, PP.gratis, pat.gratis, PP.extra, pat.extra); }
+          T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat });
           if (r === 'normal') { if (L) T.liberar(e.id, false); }
           else T.liberar(e.id, r === 'patrocinio' ? q.querySelector('[data-k=pat]').value.trim() : '');
           eventos();
         };
-        q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a 3 y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) { T.guardarPrecios(e.id, null); eventos(); } };
+        q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a 3 y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) {
+          var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista };   // la regla y el color se quedan
+          if (R === 'paquete') np.patrocinio = { gratis: PP.gratis ? b0.gratis : 0, extra: b0.extra, modo: 'paquete', texto: T.ponerAlDia(PP.texto, PP.gratis, b0.gratis, PP.extra, b0.extra) };
+          T.guardarPrecios(e.id, np); eventos(); } };
       };
     });
     // 12-12-2026 (Nelson): unir a una persona que salió dos veces en el directorio de rostros.

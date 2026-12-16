@@ -85,8 +85,8 @@
 </main>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261213"></script>
-<script src="nc-api.js?v=20261213"></script>
+<script src="tienda.js?v=20261215c"></script>
+<script src="nc-api.js?v=20261215c"></script>
 <script>
 (function () {
   var EV = [], filtro = { q: '', tipo: 'todos', anio: 'todos' };
@@ -125,7 +125,8 @@
       a.querySelector('h2').textContent = e.nombre;
       a.querySelector('.meta').textContent = fecha(e.fecha) + ' · ' + e.lugar + extra;
       // solo si Nelson lo liberó por patrocinio; si no, no sale nada
-      var lib = e.liberado;
+      // 15-12-2026: en una cobertura las fotos vienen en el paquete que pagaron; el sello sale solo si hay un patrocinador de verdad
+      var lib = e.liberado && (tipoDe(e) !== 'cobertura' || e.liberado.patrocinador) ? e.liberado : null;
       if (lib) {
         var s = document.createElement('div'); s.className = 'sello-patrocinio';
         s.textContent = '🎉 Patrocinado' + (lib.patrocinador ? ' por ' + lib.patrocinador : '') + ' · 3 fotos gratis';

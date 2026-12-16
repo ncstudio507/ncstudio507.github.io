@@ -70,7 +70,7 @@ h1{font-family:Montserrat,sans-serif;font-weight:700;font-size:28px;letter-spaci
 .visor .marco.bn img.foto{filter:grayscale(1)}
 .visor .marca{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .8s ease}
 .visor .marca img{width:min(62%,420px);opacity:.38}
-.visor .marco.bn .marca{opacity:1}
+.visor .marco.bn .marca,.visor .marco.conlogo .marca{opacity:1}
 .visor .esq{position:absolute;right:16px;bottom:12px;width:70px;opacity:.5;pointer-events:none}
 .visor .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.4);color:#fff;font-size:26px;cursor:pointer}
 .visor .prev{left:8px}.visor .next{right:8px}

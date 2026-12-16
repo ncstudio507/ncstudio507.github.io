@@ -43,7 +43,39 @@
     PRECIOS_BASE: { tabla: [3.5, 5, 8, 10], captura: [2.5, 5], patrocinio: { gratis: 3, extra: 5 } },
     precios: function (eventoId) {
       var p = leerK('nc-galeria-precios', {})[eventoId] || {}, b = this.PRECIOS_BASE;
-      return { tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: p.patrocinio || b.patrocinio, propio: !!leerK('nc-galeria-precios', {})[eventoId] };
+      var pt = p.patrocinio || b.patrocinio;
+      var cob = this.reglaCobertura(eventoId), sin = cob && this.SIN_PAQUETE.indexOf(eventoId) >= 0;
+      if (cob && (sin || pt.modo !== 'paquete')) pt = { gratis: sin ? 0 : pt.gratis, extra: sin ? 5 : pt.extra, modo: 'paquete', texto: '' };
+      return { vista: this.vista(p.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: pt, propio: !!leerK('nc-galeria-precios', {})[eventoId] };
+    },
+    // 15-12-2026 (Nelson): cómo se ven las fotos en cada galería (coberturas, carreras y pruebas). Se elige en el panel:
+    //   bn = a color unos segundos y luego blanco y negro con el logo · logo = siempre a color con el logo · limpio = siempre a color sin logo
+    // segundos null = los de siempre
+    vista: function (v, def) {
+      v = v || {}; var m = ['bn', 'logo', 'limpio'].indexOf(v.modo) >= 0 ? v.modo : def, s = Number(v.segundos);
+      return { modo: m, segundos: m === 'bn' && s > 0 ? Math.min(60, s) : null };
+    },
+    textoVista: function (v) { return v.modo === 'limpio' ? 'A color y sin logo' : v.modo === 'logo' ? 'A color con logo' : 'A color ' + (v.segundos || 2) + ' s y luego blanco y negro con logo'; },
+    // 15-12-2026 (Nelson): toda cobertura (evento que no es carrera) nace como la pregraduación de Centro Integral: «Fotos incluidas»,
+    // a color y sin marca. Vale mientras él no elija otra regla en el panel (liberar guarda su decisión, también la de venta normal).
+    // 15-12-2026 (Nelson): CADI no pagó paquete: 0 incluidas, cada foto a $5, y como no está pagada sigue en blanco y negro con logo.
+    // Es solo su punto de partida: lo que él guarde en «Regla y precios» manda.
+    SIN_PAQUETE: ['pregraduacion-cadi'],
+    reglaCobertura: function (eventoId) { var E = this.eventoCrudo(eventoId); return !!E && E.tipo === 'cobertura' && !(eventoId in leerK('nc-galeria-liberados', {})); },
+    // el texto de arriba si Nelson no escribió uno propio: el de Centro Integral, con la cantidad y el precio de esa galería
+    textoPaquete: function (nombre, P) {
+      var g = /gradua/i.test(nombre || ''), n = P.patrocinio.gratis;
+      if (!n) return 'Cada foto editada te sale a ' + dinero(P.patrocinio.extra) + '. Márcalas con ❤ y te las editamos. ¡Gracias por compartir este día tan especial con nosotros! 🧡 #NCStudio';
+      return 'Tu paquete' + (/pre.?gradua/i.test(nombre || '') ? ' de PRE - GRADUACIÓN' : g ? ' de GRADUACIÓN' : '') + ' incluye ' + n + (n === 1 ? ' foto editada. ' : ' fotos editadas. ') +
+        (g ? 'Te recomendamos una grupal, una con toga y otra en la escalera. Si no sales en la escalera, elige otra individual o grupal. ' : '') +
+        'Márcalas con ❤ y te las editamos. Si quieres más, cada foto extra te sale a ' + dinero(P.patrocinio.extra) + ' en promoción. ¡Gracias por compartir este día tan especial con nosotros! 🧡 #NCStudio';
+    },
+    // si Nelson cambia la cantidad o el precio, el texto que escribió a mano cambia con ellos
+    ponerAlDia: function (texto, n0, n1, p0, p1) {
+      var t = String(texto || '');
+      if (n0 && n1 && n0 !== n1) t = t.replace(new RegExp('(incluyen?\\s+)' + n0 + '(?!\\d)', 'gi'), '$1' + n1);
+      if (p0 && p1 && p0 !== p1) t = t.replace(/\$\s*(\d+(?:\.\d+)?)/g, function (m, x) { return Number(x) === Number(p0) ? dinero(p1) : m; });
+      return t;
     },
     guardarPrecios: function (eventoId, p) { var m = leerK('nc-galeria-precios', {}); if (p) m[eventoId] = p; else delete m[eventoId]; guardarK('nc-galeria-precios', m); },
     // precio de n fotos pagables en esa carrera (sigue = subió la captura; lib = liberada por patrocinio; yaGratis = gratis de patrocinio ya usadas)
@@ -393,10 +425,10 @@
     soloDigitos: soloDigitos,
 
     // ================================================================ patrocinio (Nelson lo prende a mano)
-    liberado: function (eventoId) { return leerK('nc-galeria-liberados', {})[eventoId] || null; },
+    liberado: function (eventoId) { return this.reglaCobertura(eventoId) ? { patrocinador: '', desde: '' } : leerK('nc-galeria-liberados', {})[eventoId] || null; },
     liberar: function (eventoId, patrocinador) {
       var m = leerK('nc-galeria-liberados', {});
-      if (patrocinador === false) delete m[eventoId]; else m[eventoId] = { patrocinador: patrocinador || '', desde: iso() };
+      if (patrocinador === false) m[eventoId] = false; else m[eventoId] = { patrocinador: patrocinador || '', desde: iso() };
       guardarK('nc-galeria-liberados', m);
     },
     // gratis de patrocinio ya usadas por ese celular en esa carrera
@@ -515,7 +547,8 @@
     // Lo que pone Nelson (panel o Necty) manda sobre lo que trae la reserva.
     fotosSesion: function (S) {
       var a = leerK('nc-sesion-fotos', {})[S.id] || {};
-      return { incluidas: Number(a.incluidas != null ? a.incluidas : S.incluidas) || 0, ilimitada: !!(a.ilimitada || S.ilimitada), precio: Number(a.precio) || 0,
+      return { vista: this.vista(a.vista, 'bn'), incluidas: Number(a.incluidas != null ? a.incluidas : S.incluidas) || 0, ilimitada: !!(a.ilimitada || S.ilimitada), precio: Number(a.precio) || 0,
+        texto: a.texto || '',   // texto de arriba que escribe Nelson
         pagado: !!a.pagado, debe: a.pagado ? 0 : Number(a.debe) || 0 };   // 15-12-2026: ¿ya pagó su paquete? Si no, cuánto debe
     },
     ponerFotosSesion: function (id, c) {
@@ -523,6 +556,8 @@
       if ('ilimitada' in c) a.ilimitada = !!c.ilimitada;
       if ('incluidas' in c) { var n = Math.floor(Number(c.incluidas)); if (n > 0) { a.incluidas = n; a.ilimitada = false; } else delete a.incluidas; }
       if ('precio' in c) { var p = Number(c.precio); if (p > 0) a.precio = Math.round(p * 100) / 100; else delete a.precio; }
+      if ('vista' in c) a.vista = this.vista(c.vista, 'bn');
+      if ('texto' in c) { var tx = String(c.texto || '').trim().slice(0, 1000); if (tx) a.texto = tx; else delete a.texto; }
       if ('pagado' in c) { a.pagado = !!c.pagado; if (a.pagado) delete a.debe; }
       if ('debe' in c) { var db = Math.round(Number(c.debe) * 100) / 100; if (db > 0) { a.debe = db; a.pagado = false; } else delete a.debe; }
       m[id] = a; guardarK('nc-sesion-fotos', m);
@@ -791,7 +826,7 @@
     esPorPublicar: function (tipo, id) { return this.porPublicar().some(function (x) { return x.tipo === tipo && x.id === id; }); },
     eventoPublico: function (id) {
       var E = this.evento(id); if (!E || leerK('nc-galeria-eventos-ocultos', []).indexOf(id) >= 0 || this.esPorPublicar('evento', id)) return null;
-      var lib = !!this.liberado(id), x = {};
+      var lib = this.precios(id).vista.modo === 'limpio', x = {};   // las copias sin logo, solo si la galería va «sin logo»
       Object.keys(E).forEach(function (k) { if (k !== 'limpiasClave' && k !== 'revision') x[k] = E[k]; });
       if (lib) x.limpiasClave = E.limpiasClave;
       x.fotos = E.fotos.map(function (f) { var g = {}; Object.keys(f).forEach(function (k) { if (k !== 'limpia' || lib) g[k] = f[k]; }); return g; });
@@ -899,7 +934,7 @@
       pub.incluidas = f.incluidas;
       return { ok: true, sesion: pub, duena: duena, mia: this.listaSesion(id, t), otros: otros, plazo: this.plazoSesion(S).toISOString(),
         // precio: el propio que puso Nelson (menor a $15 = descuento VIP; la galería le avisa a la dueña)
-        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, precio: f.precio, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0, debe: duena ? f.debe : 0, impresasPagadas: c ? c.impresas : {},
+        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, texto: f.texto, vista: f.vista, precio: f.precio, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0, debe: duena ? f.debe : 0, impresasPagadas: c ? c.impresas : {},
           cobro: c && c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel, partes: this.partesCobro(c.espera) } : null, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '' } };
     },
     guardarMiLista: function (id, tel, nombre, fotos, notas) {

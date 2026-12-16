@@ -35,7 +35,7 @@
         if (r[0]) window.NC_EVENTOS = [r[0]];
         var p = r[1], m = {};
         m['nc-galeria-precios'] = {}; if (p.precios && p.precios.propio) m['nc-galeria-precios'][id] = p.precios;
-        m['nc-galeria-liberados'] = {}; if (p.liberado) m['nc-galeria-liberados'][id] = p.liberado;
+        m['nc-galeria-liberados'] = {}; m['nc-galeria-liberados'][id] = p.liberado || false;   // false = venta normal: manda lo que diga el servidor
         m['nc-galeria-albumes'] = {}; m['nc-galeria-albumes'][id] = p.albumes || [];
         m['nc-galeria-grupales'] = p.grupales || {};
         m['nc-galeria-preventas'] = p.preventas || [];
