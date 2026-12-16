@@ -268,7 +268,9 @@ body:not(.publica) .solo-publica{display:none}
   if (LIB) {
     document.body.classList.add('liberado');
     var av = document.createElement('div'); av.className = 'promo';
-    av.innerHTML = PAQ ? '🎓 <div><b>Tu paquete incluye ' + GR + ' fotos.</b> <span class="rec"></span> Márcalas con ❤ y te llegan editadas. Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.</div>' :
+    // 15-12-2026 (Nelson): no repetir. Lo fijo solo se agrega si el texto que él escribió en el panel no lo dice ya.
+    av.innerHTML = PAQ ? '🎓 <div>' + (/incluye/i.test(REC) ? '' : '<b>Tu paquete incluye ' + GR + ' fotos.</b> ') + '<span class="rec"></span>' +
+      (/m[aá]rcalas|❤/i.test(REC) ? '' : ' Márcalas con ❤ y te llegan editadas.') + (/\$\s*\d/.test(REC) ? '' : ' Desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.') + '</div>' :
       '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una. Aquí las ves a color y sin marca de agua.</div>';
     if (PAQ) av.querySelector('.rec').textContent = REC;
     else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
