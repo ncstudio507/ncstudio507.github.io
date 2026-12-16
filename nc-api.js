@@ -34,7 +34,7 @@
       return Promise.all([A.gal('eventoPublico', [id]), A.gal('publico', [id])]).then(function (r) {
         if (r[0]) window.NC_EVENTOS = [r[0]];
         var p = r[1], m = {};
-        m['nc-galeria-precios'] = {}; if (p.precios && p.precios.propio) m['nc-galeria-precios'][id] = p.precios;
+        m['nc-galeria-precios'] = {}; if (p.precios) m['nc-galeria-precios'][id] = p.precios;
         m['nc-galeria-liberados'] = {}; m['nc-galeria-liberados'][id] = p.liberado || false;   // false = venta normal: manda lo que diga el servidor
         m['nc-galeria-albumes'] = {}; m['nc-galeria-albumes'][id] = p.albumes || [];
         m['nc-galeria-grupales'] = p.grupales || {};
