@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reportar un caso · Mesa de Ayuda SEIS</title>
+<meta name="description" content="Escribe qué te pasa con SEIS y envía el reporte a Mesa de Ayuda desde tu propio correo.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<style>
+:root{--tinta:#16282B;--suave:#51666A;--linea:#CFDADB;--fondo:#EEF3F3;--papel:#fff;--marca:#0B5C66;--hondo:#07434B;--tibio:#E2F0F1;--ojo:#FFF3D6;--mal:#A32020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{background:var(--hondo);color:#fff;padding:22px 20px}
+header div,main{max-width:780px;margin:0 auto}
+h1{font-size:24px;line-height:1.25;margin:0}
+header p{margin:4px 0 0;color:#CFE3E5}
+main{padding:20px 20px 60px}
+section{background:var(--papel);border:1px solid var(--linea);border-radius:10px;padding:22px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 10px}
+.nota{color:var(--suave);font-size:15px}
+label{display:block;font-weight:600}
+label small{font-weight:400;color:var(--suave)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.ancho{grid-column:1/-1}
+input:not([type=file]):not([type=radio]),select,textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;min-height:46px;border:1px solid #93A6A9;border-radius:8px;background:#fff;font-weight:400}
+textarea{resize:vertical;min-height:110px}
+.puesto{background:var(--tibio)!important}
+.falta{border-color:var(--mal)!important;box-shadow:0 0 0 2px #F6DADA}
+button,.boton{cursor:pointer;border:1px solid #93A6A9;background:var(--papel);border-radius:8px;padding:10px 16px;min-height:46px;font-weight:600;color:var(--tinta);text-decoration:none;display:inline-block}
+button:hover,.boton:hover{border-color:var(--hondo)}
+button.si{background:var(--marca);border-color:var(--marca);color:#fff}
+button.si:hover{background:var(--hondo)}
+:focus-visible{outline:3px solid #E0912A;outline-offset:2px}
+.pie{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:600;padding:0}
+.radios{display:flex;gap:6px 20px;flex-wrap:wrap}
+.radios label{font-weight:400;min-height:40px;display:flex;gap:8px;align-items:center}
+.radios input{width:18px;height:18px;accent-color:var(--marca)}
+.aviso{background:var(--ojo);border-radius:8px;padding:12px 14px;margin:14px 0 0}
+.mal{color:var(--mal);font-weight:600}
+.suelta{border:2px dashed #93A6A9;border-radius:10px;padding:18px;text-align:center;margin-top:12px}
+.suelta.encima{border-color:var(--marca);background:var(--tibio)}
+#archivo{position:absolute;opacity:0;width:1px;height:1px}
+#archivo:focus-visible+label{outline:3px solid #E0912A;outline-offset:2px}
+ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+li{display:flex;gap:12px;align-items:center;border:1px solid var(--linea);border-radius:8px;padding:8px 12px}
+li img{width:48px;height:48px;object-fit:cover;border-radius:6px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#F6F9F9;border:1px solid var(--linea);border-radius:8px;padding:14px 16px;margin:12px 0 0;max-height:420px;overflow:auto}
+ol{margin:10px 0 0;padding-left:22px}
+@media(max-width:600px){.campos{grid-template-columns:1fr}main{padding:12px 12px 50px}section{padding:18px 16px}.pie button,.pie .boton{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<header><div><h1>Reportar un caso a Mesa de Ayuda SEIS</h1><p>Cuéntanos qué pasa y envíalo desde tu propio correo.</p></div></header>
+<main>
+<section>
+  <h2>¿Qué te pasa?</h2>
+  <p class="nota" id="ayudaLibre">Escribe rápido y como te salga. El formulario se llena solo y tú lo revisas. No pongas contraseñas.</p>
+  <textarea id="libre" rows="5" aria-label="¿Qué te pasa?" aria-describedby="ayudaLibre" placeholder="Ej.: soy maria perez enfermera de capira 6000-0000 no me abre el escritorio clinico desde hoy"></textarea>
+  <div class="pie"><button class="si" id="llenar" type="button">Llenar el formulario</button><span class="nota" id="dicho" role="status"></span></div>
+  <div class="aviso" id="cuales" hidden></div>
+</section>
+
+<form id="f" novalidate>
+<section>
+  <h2>Tus datos</h2>
+  <div class="campos">
+    <label>Nombre completo<input name="nombre" autocomplete="name" required></label>
+    <label>Teléfono de contacto<input name="telefono" type="tel" autocomplete="tel" required></label>
+    <label class="ancho">Instalación de salud<input name="centro" list="centros" autocomplete="off" required placeholder="Escribe y escoge de la lista"></label>
+    <label>Servicio o departamento <small>(opcional)</small><input name="servicio" autocomplete="off"></label>
+    <label>Cargo <small>(opcional)</small><input name="cargo" autocomplete="organization-title"></label>
+  </div>
+  <datalist id="centros"></datalist>
+</section>
+<section>
+  <h2>El problema</h2>
+  <div class="campos">
+    <label class="ancho">Qué está pasando<textarea name="problema" rows="4" required></textarea></label>
+    <label>Qué necesitas<select name="tipo" required><option value="">Escoge</option><option>Algo no funciona</option><option>Crear un usuario</option><option>Restablecer contraseña</option><option>Asociar un usuario a un centro o agenda</option><option>Otra solicitud</option></select></label>
+    <label>Programa o equipo<select name="programa" required><option value="">Escoge</option><option>Escritorio Clínico</option><option>HCIS</option><option>xFarma</option><option>xHIS</option><option>PatWin</option><option>Internet o red</option><option>Computadora, impresora o UPS</option><option>Otro</option><option>No sé</option></select></label>
+    <label>Desde cuándo <small>(opcional)</small><input name="desde" autocomplete="off" placeholder="Ej.: hoy a las 8:00"></label>
+    <label>Qué estabas haciendo <small>(opcional)</small><input name="haciendo" autocomplete="off" placeholder="Ej.: abriendo una cita"></label>
+    <label>Mensaje de error <small>(opcional)</small><input name="error" autocomplete="off"></label>
+    <label>Número de activo del equipo <small>(opcional)</small><input name="activo" autocomplete="off"></label>
+    <fieldset class="ancho"><legend>¿A quién le pasa?</legend><div class="radios">
+      <label><input type="radio" name="alcance" value="Solo a mí">Solo a mí</label>
+      <label><input type="radio" name="alcance" value="A otra persona">A otra persona</label>
+      <label><input type="radio" name="alcance" value="A varias personas">A varias personas</label></div></fieldset>
+    <label id="zonaAfectado" hidden>Nombre de la persona afectada<input name="afectado" autocomplete="off"></label>
+    <label>Cédula de quien tiene el problema <small>(opcional)</small><input name="cedula" autocomplete="off" placeholder="Ej.: 8-000-000"></label>
+    <label>Cédula del paciente <small>(solo si el caso es de un paciente)</small><input name="paciente" autocomplete="off"></label>
+  </div>
+</section>
+</form>
+
+<section>
+  <h2>Archivos</h2>
+  <p class="nota">Fotos, capturas, PDF o Word. Una foto del error ayuda mucho.</p>
+  <div class="suelta" id="suelta"><input type="file" id="archivo" multiple accept="image/*,.pdf,.doc,.docx"><label for="archivo" class="boton">Escoger archivos</label><p class="nota" style="margin:8px 0 0">También puedes arrastrarlos o pegar una captura con Ctrl+V.</p></div>
+  <p class="mal" id="malArchivo" role="alert" hidden></p>
+  <ul id="lista"></ul>
+</section>
+
+<section>
+  <h2>Revisa y envía</h2>
+  <p class="nota">Esta página no guarda ni envía nada por su cuenta. El reporte sale de tu correo cuando tú presionas Enviar allá.</p>
+  <button class="si" id="revisar" type="button">Ver el correo que se va a enviar</button>
+  <p class="mal" id="malForm" role="alert" style="margin-top:12px" hidden></p>
+  <div id="salida" hidden>
+    <pre id="vista" tabindex="0"></pre>
+    <div id="conArchivos" hidden>
+      <div class="pie"><button class="si" id="compartir" type="button">Enviar con los archivos</button></div>
+      <p class="nota" style="margin-top:8px">Escoge Outlook o Gmail. En «Para», pega la dirección: ya queda copiada.</p>
+    </div>
+    <p id="rotulo" style="margin:16px 0 0;font-weight:600">¿Dónde usas tu correo?</p>
+    <div class="pie" style="margin-top:8px"><button type="button" data-por="app">En un programa o app</button><button type="button" data-por="outlook">Outlook en el navegador</button><button type="button" data-por="hotmail">Hotmail en el navegador</button><button type="button" data-por="gmail">Gmail en el navegador</button></div>
+    <div class="aviso" id="pasos" role="status" hidden></div>
+    <div class="pie"><button type="button" id="copiaDir">Copiar la dirección</button><button type="button" id="copiaMsg">Copiar el mensaje</button><span class="nota" id="copiado" role="status"></span></div>
+    <p class="nota" style="margin-top:10px">Mesa de Ayuda: <b>mesadeayudaSEIS@cwpanama.com</b>. Te responden al mismo correo con tu número de caso.</p>
+  </div>
+</section>
+</main>
+<script>
+'use strict';
+const CENTROS=["OLI PUESTO DE SALUD LOS OLIVOS", "LVC SUB-CENTRO DE SALUD LA VICTORIA", "CRU PUESTO DE SALUD SANTA CRUZ", "DOM PUESTO DE SALUD DOMINICAL", "MLI SUB-CENTRO DE SALUD MONTE LIRIO", "CIS PUESTO DE SALUD CAISAN", "CSD CENTRO DE SALUD SANTO DOMINGO (CHIRIQUÍ)", "BDM SUBCENTRO DE SALUD BOCA DEL MONTE", "HOR SUBCENTRO DE SALUD HORCONCITOS", "LHI CENTRO DE SALUD LOS HIGUERONES", "QRE SUB-CENTRO DE SALUD QUEREVALO", "GCA PUESTO DE SALUD GUACA ARRIBA", "SAC PUESTO DE SALUD SAN CARLOS (CHIRIQUI)", "EPO SUBCENTRO DE SALUD EL POTRERO", "ISI POLICENTRO DE SALUD DE SAN ISIDRO", "SAM CENTRO DE SALUD SAMBU", "GAR CENTRO DE SALUD GARACHINE", "CPL SUB-CENTRO DE SALUD CAPELLANIA", "ÑOP CENTRO DE SALUD LLANO ÑOPO", "NEM CENTRO DE SALUD NUEVO EMPERADOR", "COR PUESTO DE SALUD EL CORTEZO", "IEN INST. ESPE. DE NEURODESARROLLO INTEGRAL", "TMB CENTRO MATERNO INFANTIL DE TAMBO", "CAI CENTRO DE SALUD CAIMITILLO", "COP CENTRO DE SALUD MATERNO INFANTIL DE COPE", "CTO CENTRO DE SALUD CAIMITO", "ECA SUBCENTRO DE SALUD EL CAÑO", "CPT CENTRO PENITENCIARIO TINAJITAS", "ADI CENTRO DE SALUD ALCALDE DIAZ", "RCA REINTEGRA CAIMITILLO", "ADS CENTRO DE SALUD ALTOS DE SAN FRANCISCO", "AKU CENTRO DE SALUD AKUAYALA", "ALJ CENTRO DE SALUD ALANJE", "AME CENTRO DE SALUD AMELIA DENIS DE ICAZA", "ATJ CENTRO DE SALUD ARTEMIO JAEN", "ATL CENTRO DE SALUD ATALAYA", "BAS CENTRO DE SALUD BASTIMENTOS", "BEJ CENTRO DE SALUD BEJUCO", "BLC CENTRO DE SALUD BOCA LA CAJA", "BOL CENTRO DE SALUD BOLIVAR", "BOQ CENTRO DE SALUD BOQUETE", "BUE CENTRO DE SALUD BUENA VISTA", "BUR MINSA CAPSI BURUNGA", "CAG CENTRO DE SALUD ASERRIO DE GARICHE", "CAM CENTRO DE SALUD CAMBUTAL", "CAI SUB-CENTRO DE SALUD CAIMITILLO", "CAN HOSPITAL DE CAÑAZAS", "CAP CENTRO DE SALUD CAPIRA", "CBC CENTRO DE SALUD BOCA DE CUPE", "CBP SUBCENTRO DE SALUD BOCA PARITA", "CCA CENTRO DE SALUD CERRO AZUL", "CCH CENTRO DE SALUD CHIGUIRI ARRIBA", "CCO CENTRO DE SALUD COCLESITO", "CCP CENTRO DE SALUD CERRO PUNTA", "CDB CENTRO DE SALUD DON BOSCO", "CDC CENTRO DE CONTACTO PANAMA", "CDR CENTRO DE SALUD CALDERA", "CEC HOSPITAL CECILIO CASTILLERO", "CER CENTRO DE SALUD CERRO BATEA", "CGU CENTRO DE SALUD GUARUMAL", "CHE CENTRO DE SALUD CHEPO (HERRERA)", "CHF HOSPITAL CHICHO FABREGA", "CHG CENTRO DE SALUD CHIRIQUI GRANDE", "CHI CENTRO DE SALUD CHILIBRE", "CHJ CENTRO DE SALUD HATO JULI", "CHO CENTRO DE SALUD EL CHORRILLO", "CHP CENTRO DE SALUD CHUPAMPA", "CHQ CENTRO DE SALUD DE CHIRIQUÍ", "CHT CENTRO DE SALUD DE CHITRÉ", "CIA CENTRO INTEGRAL DEL ADOLESCENTE", "CLA CENTRO DE SALUD LOS ANASTACIOS", "CLE CENTRO DE SALUD LA ESPERANZA", "CLH CLINICA DE HERIDAS", "CLI MINSA SEDE-CLÍNICA DEL EMPLEADO", "CLL CENTRO DE SALUD CANTO DEL LLANO", "CLM CENTRO DE SALUD LAS MINAS", "CLP CENTRO DE SALUD LAS PALMAS", "CLR CLINICA RETROVIRAL", "CMB CENTRO DE SALUD MIGUEL DE LA BORDA", "COC MINSA CAPSI EL COCO", "COL CENTRO DE SALUD LA COLORADA", "CPD CENTRO PENITENCIARIO DE DAVID", "CRE CENTRO DE SALUD REMEDIOS", "CRH CENTRO DE SALUD RINCON HONDO", "CRI CENTRO DE SALUD EL CRISTO", "CRJ CENTRO DE SALUD RIO DE JESÚS", "CRS CENTRO DE SALUD RIO SERENO", "CSA CENTRO DE SALUD ARENA J. BERNAL", "CSB CENTRO DE SALUD BOQUERON", "CSC CENTRO DE SALUD CALOBRE", "CSD CENTRO DE SALUD SANTO DOMINGO", "CSE CENTRO DE SALUD ESCOBAL", "CSF CENTRO DE SALUD SAN FELIX", "CSG CENTRO DE SALUD GUALACA (SECTOR 8)", "CSI CENTRO DE SALUD ICACAL", "CSJ CENTRO DE SALUD EL JAGÜITO", "CSL CENTRO DE SALUD SAN LORENZO", "CSM CENTRO DE SALUD MONTIJO", "CSO CENTRO DE SALUD OLÁ", "CSP CENTRO DE SALUD PARAISO", "CSR CENTRO DE SALUD DE RAMBALA", "CST CENTRO DE SALUD TABOGA", "CTA CENTRO DE SALUD TEJAR DE ALANJE", "CUC CENTRO DE SALUD UNION CHOCOE", "CUR CENTRO DE SALUD CURUNDÚ", "CVM CENTRO DE SALUD VIRGEN DE LAS MERCEDEZ", "CVR CENTRO DE SALUD VALLE RICO", "DOL MINSA CAPSI DOLEGA", "EMP CENTRO DE SALUD EMILIANO PONCE", "ESP CENTRO DE SALUD LA ESPIGADILLA", "FLP CENTRO DE SALUD FELIPILLO", "F06 CENTRO DE SALUD FINCA 06", "F30 MINSA CAPSI FINCA 30", "F63 CENTRO DE SALUD ANTONIO PRECIADO", "GUA CENTRO DE SALUD DE GUARARÉ", "HAM HOSPITAL REGIONAL ANITA MORENO", "HAT HOSPITAL AQUILINO TEJEIRA", "HBT HOSPITAL DE BOCAS DEL TORO", "HGS HOSPITAL GUILLERMO SANCHEZ BORBON", "HJD HOSPITAL JOSE DOMINGO DE OBALDIA (MI)", "HJE HOSPITAL JOSE FELIX ESPINOSA BARROSO", "HJP HOSPITAL JOAQUIN PABLO FRANCO", "HLP HOSPITAL SAN JOSE DE LA PALMA", "HMN HOSPITAL YAVIZA (MANUEL NIETO)", "HNS HOSPITAL NICOLAS SOLANO", "HOC HOSPITAL REGIONAL ORIENTE CHIRICANO", "HPS HOSPITAL PANAMA SOLIDARIO", "HSM HOSPITAL SAN MIGUEL ARCANGEL", "HRE HOSPITAL EL REAL", "HSÑ HOSPITAL SERGIO NUÑEZ", "HST HOSPITAL SANTO TOMAS", "IFR I.N. DE MEDICINA FISICA Y REHABILITACION", "ISI CENTRO DE SALUD DE SAN ISIDRO", "ISM INSTITUTO NACIONAL DE SALUD MENTAL", "JHT CENTRO DE SALUD JOAQUINA H. DE TORRIJOS", "JMS CENTRO DE SALUD JUVENTINA M. SARDINILLA", "JNU POLICENTRO D.S.DR.JUAN A.NUÑEZ", "KUN CENTRO DE SALUD KUNA NEGA", "LAJ CENTRO DE SALUD LAS LAJAS", "LCB CENTRO DE SALUD LAS CABRAS", "LCP LABORATORIO REGIONAL DE CITO-PATOLOGIA", "LES CENTRO DE SALUD LA ESTRELLA", "LID CENTRO DE SALUD LIDICE", "LLB CENTRO DE SALUD LLANO BONITO", "LLG SUB-CENTRO LLANO GRANDE", "LLL CENTRO DE SALUD LOS LLANOS", "LLM CENTRO DE SALUD LA LOMA", "LLO CENTRO DE SALUD LAS LOMAS", "LLP CENTRO DE SALUD LLANO DE PIEDRA", "LMB CENTRO DE SALUD MATA DE BUGABA", "LMS CENTRO DE SALUD LA MESA", "LPA CENTRO DE SALUD LA PALMA", "LPE CENTRO DE SALUD LA PEÑA", "LPO CENTRO DE SALUD LOS POZOS", "LPT CENTRO DE SALUD LA PINTADA", "LTB MINSA-CAPSI DE LAS TABLAS", "MAC MINSA CAPSI MACARACAS", "MAN CENTRO DE SALUD MAÑANITAS", "MAR CENTRO DE SALUD MARIATO", "MAT MINSA CAPSI LA MATA", "MCH CENTRO DE SALUD MARGARITAS DE CHEPO", "MES CENTRO DE SALUD LA MESA", "MET MATERNO INFANTIL METETI", "MGR CENTRO DE SALUD DE MONAGRILLO", "MIA CENTRO MATERNO INFANTIL DE ANTÓN", "MIR CENTRO DE SALUD MIRAMAR", "MIV MATERNO INFANTIL EL VALLE", "MLG MINSA CAPSI DE LAS GARZAS", "MSF CENTRO MATERNO INFANTIL SANTA FE", "MSH MATERNO INFANTIL SANDRA HERNANDEZ", "MTA MINSA CAPSI TIGRE DE LOS AMARILLOS", "NCH CENTRO DE SALUD NUEVO CHORRILLO", "NDD CENTRO DE SALUD NOMBRE DE DIOS", "OCU MINSA-CAPSI DE OCÚ", "PAC CENTRO DE SALUD PACORA", "PAL CENTRO DE SALUD PALMIRA", "PAR CENTRO DE SALUD PARITA", "PAS CENTRO DE SALUD PASOCANOAS", "PCA CENTRO DE SALUD PUERTO CAIMITO", "PBE CENTRO DE SALUD PALMA BELLA", "PCH POLICENTRO DE CHEPO", "PDR CENTRO DE SALUD PEDREGAL", "PDU CENTRO PATRICIA DUNCAN", "PED MINSA CAPSI PEDASÍ", "PEN CENTRO DE SALUD DE PENONOMÉ", "PES MINSA-CAPSI DE PESÉ", "PHB POLICENTRO HERACLIO BARLETA JUAN DIAZ", "PLF POLICENTRO PARQUE LEFEVRE", "PNU CENTRO DE SALUD DE PUEBLO NUEVO", "POC CENTRO DE SALUD DE POCRI", "PON CENTRO DE SALUD PONUGA", "POR CENTRO DE SALUD PORTOBELO", "POS CENTRO DE SALUD POCRI LOS SANTOS", "POT CENTRO DE SALUD POTRERILOS ABAJO (SEC.11)", "PTR SUB-CENTRO DE SALUD POTRERILLO ARRIBA", "PRA CENTRO DE SALUD DE PARITILLA", "PRO CENTRO DE SALUD PROGRESO", "PUE POLICENTRO PUERTO ARMUELLES", "PZA CENTRO DE SALUD POZO AZUL", "RAB CENTRO DE SALUD RIO ABAJO", "RHA CENTRO DE SALUD DE RIO HATO", "ROT CENTRO DE SALUD ROSA TAZON", "SAB SUBCENTRO DE SALUD AGUA BUENA", "SAN CENTRO DE SALUD SANTA ANA", "SCA CENTRO DE SALUD DE SAN CARLOS", "SCL CENTRO DE SALUD SANTA CLARA", "SCR CENTRO DE SALUD SAN CRISTOBAL", "SDO CENTRO DE SALUD DE SANTO DOMINGO (LOS SANTOS)", "SFE CENTRO DE SALUD SANTA FE", "SFP CENTRO DE SALUD SAN FELIPE", "SFR CENTRO DE SALUD SAN FRANCISCO", "SGR CENTRO DE SALUD DE SÁBANA GRANDE", "SJN CENTRO DE SALUD SAN JUAN", "SJO POLICENTRO SAN JOSE", "SJS CENTRO DE SALUD SAN JOSE", "SMA CENTRO DE SALUD DE SANTA MARÍA", "SMB CENTRO DE SALUD SAN MIGUEL (BALBOA)", "SMC SAN MIGUELITO-CLÍNICA DEL EMPLEADO", "SMT CENTRO DE SALUD SAN MATEO", "SMS CENTRO DE SALUD SAN MIGUEL (SAN MARTIN)", "SOR CENTRO DE SALUD SORTOVA", "SPE CENTRO DE SALUD SAN PEDRO DEL ESPINO", "SRT CENTRO DE SALUD SANTA RITA", "STA CENTRO DE SALUD SANTA ANA", "STG CENTRO DE SALUD SANTIAGO", "STM CENTRO DE SALUD SANTA MARTA", "TOC CENTRO DE SALUD TOCUMEN", "TOL CENTRO DE SALUD DE TOLÉ", "TON HOSPITAL DE TONOSÍ", "TOR CENTRO DE SALUD TORRIJOS CARTER", "TOT CENTRO DE SALUD DE TORTI", "VER CENTRO DE SALUD NUEVO VERANILLO", "VLL CENTRO DE SALUD VALLE DE URRACA", "VOL MINSA CAPSI VOLCÁN", "VRZ CENTRO DE SALUD VERACRUZ", "24D CENTRO DE SALUD 24 DE DICIEMBRE", "CIP CENT. INTEG. DE ATEN. PROVIS. COVID19 MOD", "RIC REINTEGRA COCLE", "HDN HOSPITAL DEL NIÑO DR. JOSÉ RENÁN ESQUIVEL", "CIT CENTRO DE ATENCION PROVISIONAL ITSE", "RCO REINTEGRA COLON", "SRO SUB-CENTRO DE SALUD SANTA ROSA", "RCQ REINTEGRA CHIRIQUÍ", "CLN CENTRO DE SALUD LOMA DE NARANJO", "CPN CENTRO PENITENCIARIO NUEVA ESPERANZA", "RCM REINTEGRA CHAME", "RCR REINTEGRA CHORRERA", "CPR CENTRO PENITENCIARIO RENACER", "CRF CENTRO DE REHABILITACION FEMENINO", "ION INSTITUTO ONCOLOGICO NACIONAL", "SCH SUB-CENTRO DE SALUD EL HIGO", "BON SUB-CENTRO DE SALUD BONGO ARRIBA", "CAC P. DE SALUD EL CACAO", "TRS P. DE SALUD LA TRANCA DE SIOGUI", "SPD P. DE SALUD SAN PEDRO", "ALC SUB-CENTRO DE SALUD ALTO CABALLERO", "SOL CENTRO DE SALUD SOLOY", "TOA CENTRO DE SALUD TOABRE", "RLS REINTEGRA LOS SANTOS", "RCH REINTEGRA CHITRE", "LVI MINSA CAPSI LA VILLA", "CPE CARCEL DE HOMBRES PENONOME", "CHA CARCEL DE HOMBRES AGUADULCE", "CMP CARCEL DE MUJERES PENONOME", "VCA SUB-CENTRO DE SALUD VILLA CARMEN", "GRU SUB-CENTRO DE SALUD GUARUMAL", "CUI SUB-CENTRO DE SALUD CUIPO", "CPS CENTRO PENITENCIARIO DE SANTIAGO", "EBA SUB-CENTRO DE SALUD EL BARRERO", "EPE SUB-CENTRO DE SALUD EL PEDREGOSO", "LCO SUB-CENTRO DE SALUD LA COLORADA", "VRI SUB-CENTRO DE SALUD VALLERRIQUITO", "GSI SUB-CENTRO DE SALUD GUASIMO", "LGU SUB-CENTRO DE SALUD LAS GUABAS", "LDQ P. DE SALUD LOMA DE QUEBRO", "RSA REINTEGRA SANTIAGO", "NAR CENTRO DE SALUD NUEVA ARENOSA", "OLL PUESTO DE SALUD OLLAS ARRIBA", "GYB SUB-CENTRO DE SALUD GUAYABAL", "LLA SUB-CENTRO DE SALUD LLANO LARGO", "CHC CENTRO DE SALUD HATO CHAMI", "SAL SUB-CENTRO DE SALUD EL SALTO", "AND CENTRO DE SALUD SAN ANDRES", "ERM P. DE SALUD LA ERMITA", "GOM SUB-CENTRO DE SALUD GOMEZ", "ARA SUB-CENTRO DE SALUD EL ARADO", "CGL SUB CENTRO DE SALUD CANGLON", "ESA P. DE SALUD EL SANTO", "STC PUESTO DE SALUD SANTA CLARA", "STO PUESTO DE SALUD SANTO TOMAS", "CGO SUBCENTRO DE SALUD CAÑAS GORDAS", "MINSA SEDE", "ECV EQUIPO DE SALUD COMPLEMENTARIO VERAGUAS", "SDO CENTRO DE SALUD DE SANTO DOMINGO", "CRC CENT. DE REFERENCIA NACIONAL DE CITOPATOLOGIA DIGNOSTICA", "PLA SUB-CENTRO DE SALUD PLATANILLA"];
+/*LECTOR*/
+const sin=s=>s.normalize('NFC').split('').map(c=>c.normalize('NFD')[0]).join('').toLowerCase();
+const MENORES=new Set(['de','del','la','las','los','el','y']);
+const titulo=s=>s.toLowerCase().split(' ').map((p,i)=>i&&MENORES.has(p)?p:p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
+const TILDE=Object.fromEntries('María Pérez Gómez González Rodríguez Martínez Hernández López Sánchez Ramírez García José Jesús Inés Díaz Fernández Jiménez Gutiérrez Vásquez Velásquez Domínguez Núñez Castañeda León Muñoz Andrés Rubén Héctor Víctor Mónica Verónica Sofía Lucía Raúl César Nicolás Tomás Julián Iván Adrián Martín Fabián Álvarez Suárez Méndez Vázquez Cortés Ríos Chávez Peña Ibáñez Marín Durán Beltrán Román Rocío Belén'.split(' ').map(p=>[p.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),p]));
+const nombrar=s=>titulo(s).split(' ').map(p=>TILDE[sin(p)]||p).join(' ');
+const CARGOS={enfermera:'Enfermera',enfermero:'Enfermero',doctora:'Doctora',doctor:'Doctor',dra:'Doctora',dr:'Doctor',medico:'Médico',medica:'Médica',odontologa:'Odontóloga',odontologo:'Odontólogo',farmaceutica:'Farmacéutica',farmaceutico:'Farmacéutico',secretaria:'Secretaria',secretario:'Secretario',laboratorista:'Laboratorista',psicologa:'Psicóloga',psicologo:'Psicólogo',nutricionista:'Nutricionista',recepcionista:'Recepcionista',administradora:'Administradora',administrador:'Administrador',directora:'Directora',director:'Director',fisioterapeuta:'Fisioterapeuta',tecnica:'Técnica',tecnico:'Técnico',estadistica:'Estadística',registros:'Registros Médicos'};
+/* palabra mal escrita -> bien escrita */
+const BIEN={q:'que',k:'que',qe:'que',ke:'que',xq:'porque',pq:'porque',porq:'porque',porqe:'porque',x:'por',d:'de',tb:'también',tmb:'también',tbn:'también',tambien:'también',pa:'para',toy:'estoy',xfa:'por favor',porfa:'por favor',msj:'mensaje',contrasena:'contraseña',contracena:'contraseña',contraceña:'contraseña',contrsena:'contraseña',contrasenia:'contraseña',pasword:'contraseña',password:'contraseña',usario:'usuario',usuaro:'usuario',ususario:'usuario',eskritorio:'escritorio',escritorrio:'escritorio',ecritorio:'escritorio',clinico:'clínico',clinica:'clínica',klinico:'clínico',cistema:'sistema',sitema:'sistema',sistma:'sistema',inpresora:'impresora',impresoa:'impresora',inprime:'imprime',inprimir:'imprimir',ingrezar:'ingresar',ingresr:'ingresar',secion:'sesión',cesion:'sesión',sesion:'sesión',seccion:'sección',coneccion:'conexión',conexion:'conexión',conecion:'conexión',pasiente:'paciente',pasientes:'pacientes',cedula:'cédula',telefono:'teléfono',medico:'médico',medicos:'médicos',medica:'médica',dias:'días',dia:'día',manana:'mañana',aqui:'aquí',ahi:'ahí',asi:'así',mas:'más',ningun:'ningún',algun:'algún',segun:'según',despues:'después',ademas:'además',ultimo:'último',ultima:'última',pagina:'página',paginas:'páginas',numero:'número',codigo:'código',modulo:'módulo',boton:'botón',electronico:'electrónico',habia:'había',podria:'podría',tenia:'tenía',caido:'caído',caida:'caída',danado:'dañado',danada:'dañada',aser:'hacer',aserlo:'hacerlo',haser:'hacer',ase:'hace',restableser:'restablecer',restablecr:'restablecer',reestablecer:'restablecer',necesitto:'necesito',nesesito:'necesito',necesitio:'necesito',necezito:'necesito',ajenda:'agenda',ajendas:'agendas',odontologia:'odontología',psicologia:'psicología',ginecologia:'ginecología',pediatria:'pediatría',estadistica:'estadística',compania:'compañía',companera:'compañera',companeras:'compañeras',companero:'compañero',companeros:'compañeros',farmacéutica:'farmacéutica',diagnostico:'diagnóstico',diagnosticos:'diagnósticos',catalogo:'catálogo',sabado:'sábado',miercoles:'miércoles',todabia:'todavía',todavia:'todavía',iso:'hizo',ahorita:'ahorita',funsiona:'funciona',funcona:'funciona',funicona:'funciona',parese:'parece',aparese:'aparece',enciede:'enciende',ensiende:'enciende',prende:'prende',hcis:'HCIS',his:'HIS',xhis:'xHIS',xfarma:'xFarma',patwin:'PatWin',ups:'UPS',pc:'PC',minsa:'MINSA',capsi:'CAPSI',intenet:'internet',interne:'internet',inter:'internet',red:'red'};
+function bonito(s){
+  let t=s.normalize('NFC').replace(/\s+/g,' ').trim();
+  const letras=t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g,'');
+  if(letras.length>12&&letras.replace(/[^A-ZÁÉÍÓÚÑ]/g,'').length/letras.length>.7)t=t.toLowerCase();
+  t=t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,(p,i)=>{const antes=t[i-1]||'',despues=t[i+p.length]||'';if(/[\d@._-]/.test(antes)&&antes!=='.'||/[\d@_]/.test(despues)||(despues==='.'&&/[a-z]/i.test(t[i+p.length+1]||'')))return p;
+    const b=sin(p),v=Object.hasOwn(BIEN,b)?BIEN[b]:/[a-z]{3}cion$/.test(b)&&!/ó/.test(p)?p.slice(0,-2)+'ón':p;return v!==p&&/^[A-ZÁÉÍÓÚÑ]/.test(p)&&v===v.toLowerCase()?v[0].toUpperCase()+v.slice(1):v});
+  t=t.replace(/\b(no (?:me |le |se |nos )?)habre\b/gi,'$1abre').replace(/\bhaber si\b/gi,'a ver si').replace(/(?<!no )\bolvide\b/gi,'olvidé').replace(/\bescritorio cl[ií]nico\b/gi,'Escritorio Clínico').replace(/\bx farma\b/gi,'xFarma').replace(/\bpor farma\b/gi,'xFarma')
+    .replace(/\b(sistema|el|del|en|al) seis\b/gi,'$1 SEIS').replace(/\besta (?=(?:muy |bien |tan |super )?(?:lent[oa]|ca[ií]d[oa]|trabad[oa]|bloquead[oa]|cerrad[oa]|dañad[oa]|apagad[oa]|pegad[oa]|mal\b|abiert[oa]|\w+[ai][eé]?ndo\b))/gi,'está ')
+    .replace(/\s+([,.;:!?])/g,'$1').replace(/([,;!?])(?=[A-Za-zÁÉÍÓÚÑáéíóúñ¿¡])/g,'$1 ');
+  t=t.replace(/(^|[.!?]\s+)([a-záéíóúñ])(?!Farma|HIS)/g,(m,a,c)=>a+c.toUpperCase());
+  return t&&!/[.!?…]$/.test(t)?t+'.':t;
+}
+const CORTA=new Set('a al ante con contra de del desde dice dise en entre es esta estoy hace hay la las le lo los me mi mis necesito no nos o para pero por porque pq q que quiero quisiera se si sin solo soy su tengo tiene trabajo y ya yo hola buenas buenos buen dias dia tardes noches favor ayuda problema error sistema usuario usuaria clave contrasena correo telefono tel cel celular cedula numero nueva nuevo encargada encargado jefa jefe funcionaria funcionario personal estudiante paciente cs centro hospital hosp policentro puesto minsa capsi internet escritorio impresora computadora pc hcis xfarma farmacia agenda agendas cita citas crear restablecer el un una ayer hoy puede puedo abre funciona entra sale aparece olvido olvide'.split(' '));
+function nombreEn(b,i){ /* palabras seguidas que pueden ser un nombre, desde i */
+  const r=/[a-zñ]+|[^a-zñ\s]+/g;r.lastIndex=i;let m,v=[],fin=i,sig='',hasta=i;
+  while((m=r.exec(b))&&v.length<5){ if(b.slice(hasta,m.index).trim()){sig=b.slice(hasta,m.index).trim();break}
+    const de=v.length&&/^(?:de (?:leon|gracia|la cruz|la rosa|la torre|obaldia|jesus)|del (?:rosario|cid|carmen|rio))(?![a-zñ])/.exec(b.slice(m.index));if(de){v.push(de[0]);r.lastIndex=fin=hasta=m.index+de[0].length;continue}
+    const w=m[0];if(!/^[a-zñ]{2,}$/.test(w)||CORTA.has(w)||Object.hasOwn(CARGOS,w)){sig=w;break}
+    v.push(w);fin=hasta=r.lastIndex}
+  return{palabras:v,fin,sig}}
+const QUITA=/^(?:(?:sub-?\s?centro|centro|puesto|p\.|policentro|hospital|minsa[- ]capsi|minsa[- ]?|materno infantil|carcel|clinica|instituto)\s+)?(?:materno infantil\s+|integral\s+|regional\s+|penitenciario\s+)?(?:de salud\s+)?(?:materno infantil\s+)?(?:d\.s\.dr\.)?(?:de |del |d )?/;
+const nucleo=c=>sin(c).replace(/^\S+\s+/,'').replace(/\(.*?\)/g,'').replace(QUITA,'').replace(/\s+/g,' ').trim();
+const dist1=(a,b)=>{if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;let x=a.length-1,y=b.length-1;while(x>=i&&y>=i&&a[x]===b[y]){x--;y--}return Math.max(x,y)-i<=0&&Math.min(x,y)<=i};
+let NUCLEOS=null;
+function centroEn(b){
+  NUCLEOS=NUCLEOS||CENTROS.map(c=>({c,n:nucleo(c),h:/hospital/i.test(c)}));
+  const t=' '+b.replace(/mesa de ayuda/g,' ').replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ')+' ',PIE='(?:de|del|en|desde|cs|salud|centro|hospital|hosp|policentro|capsi|puesto|minsa|subcentro)';
+  const saca=ok=>{let v=NUCLEOS.filter(ok);if(!v.length)return v;const l=Math.max(...v.map(x=>x.n.length));v=v.filter(x=>x.n.length===l);return v};
+  const limpio=n=>n.replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
+  let v=saca(x=>{const n=limpio(x.n);return n.length>2&&new RegExp(` ${PIE} (?:la |el |los |las )?${n.replace(/^(?:la|el|los|las) /,'')} `).test(t)});
+  if(!v.length){const w=t.trim().split(' ');v=saca(x=>{const n=limpio(x.n).replace(/^(?:la|el|los|las) /,''),k=n.split(' ').length;if(n.length<6)return false;
+    for(let i=1;i+k<=w.length;i++)if(new RegExp(`^(?:${PIE}|la|el|los|las)$`).test(w[i-1])&&dist1(w.slice(i,i+k).join(' '),n))return true;return false})}
+  if(!v.length){const m=t.match(/ hosp(?:ital)? (?:de |del |la |el )*([a-zñ]{4,}) /);if(m)v=NUCLEOS.filter(x=>x.h&&limpio(x.n).split(' ').includes(m[1]))}
+  if(v.length>1)for(const[re,q]of[[/ policentro /,/policentro/],[/ hosp(?:ital)? /,/hospital/],[/ puesto /,/puesto|p\. de/],[/ sub ?centro /,/sub-?\s?centro/],[/ capsi /,/capsi/],[/ centro de salud | cs /,/ centro de salud/]])if(re.test(t)){const u=v.filter(x=>q.test(sin(x.c)));if(u.length)v=u;break}
+  if(v.length)return{v:v.map(x=>x.c)};
+  v=saca(x=>{const n=limpio(x.n);return n.length>7&&n.includes(' ')&&t.includes(' '+n+' ')});
+  return{v:v.map(x=>x.c),duda:true}}
+const PROGRAMAS=[[/e?s?[ck]ritorr?io cl|escritorio cli/,'Escritorio Clínico'],[/\bhcis\b/,'HCIS'],[/\bx ?farma\b/,'xFarma'],[/\bxhis\b/,'xHIS'],[/\bpat ?win\b/,'PatWin'],[/\binternet\b|\bintenet\b|\bsin red\b|no hay red|\bwifi\b|\bla red\b/,'Internet o red'],[/i[mn]presora|\bups\b|monitor|teclado|\bmouse\b|computadora|no (?:prende|enciende)/,'Computadora, impresora o UPS']];
+function leer(texto){
+  const t=texto.normalize('NFC').replace(/\s+/g,' ').trim().replace(/^(?:(?:hola|buen[oa]s?|d[ií]as?|tardes|noches|saludos|estimados?)[\s,.!]+)+/i,''),b=sin(t),r={},usados=[];
+  let m;
+  const ceds=[...b.matchAll(/(?<![\w-])(?:pe|e|n|\d{1,2}(?:av|pi)?) ?- ?\d{1,4} ?- ?\d{1,6}(?![\w-])/g)];
+  for(const c of ceds){const v=c[0].replace(/ /g,'').toUpperCase(),antes=b.slice(Math.max(0,c.index-60),c.index),p=antes.lastIndexOf('pacient'),q=Math.max(antes.lastIndexOf('mi ced'),antes.lastIndexOf('usuari'),antes.lastIndexOf('doctor'));
+    const k=p>q?'paciente':'cedula';r[k]=r[k]?r[k]+', '+v:v;usados.push([c.index,c.index+c[0].length])}
+  const sinCed=ceds.reduce((x,c)=>x.slice(0,c.index)+'#'.repeat(c[0].length)+x.slice(c.index+c[0].length),b);
+  const tel=/(?<![\w#-])(?:6\d{3}[ -]?\d{4}|\d{3}[ -]?\d{4})(?![\w#-])/g;
+  while(m=tel.exec(sinCed)){if(/(?:caso|ticket|activo|serie|nhc|incidencia)[^\d]{0,12}$/.test(sinCed.slice(0,m.index)))continue;const n=m[0].replace(/\D/g,'');r.telefono=n.slice(0,-4)+'-'+n.slice(-4);usados.push([m.index,m.index+m[0].length]);break}
+  const roles=Object.keys(CARGOS).join('|');let sinNombre=sinCed;
+  const tapa=(i,f)=>{sinNombre=sinNombre.slice(0,i)+'#'.repeat(f-i)+sinNombre.slice(f)};
+  if(m=new RegExp(`(?:^|[\\s,.])(?:soy|me llamo|mi nombre es|les? (?:habla|escribe|saluda))\\s+(?:(?:la|el)\\s+)?(?:(${roles})\\.?\\s+)?`).exec(b)){
+    const n=nombreEn(b,m.index+m[0].length);if(m[1])r.cargo=CARGOS[m[1]];if(n.palabras.length){r.nombre=nombrar(t.slice(m.index+m[0].length,n.fin));tapa(m.index,n.fin);usados.push([m.index,n.fin]);if(Object.hasOwn(CARGOS,n.sig)&&!r.cargo)r.cargo=CARGOS[n.sig]}}
+  else{const n=nombreEn(b,0);if(n.palabras.length>1&&n.palabras.length<5&&(Object.hasOwn(CARGOS,n.sig)||/^(?:de|del|en|[\d,#])/.test(n.sig))){r.nombre=nombrar(t.slice(0,n.fin));tapa(0,n.fin);usados.push([0,n.fin]);if(Object.hasOwn(CARGOS,n.sig))r.cargo=CARGOS[n.sig]}}
+  if(!r.cargo&&(m=new RegExp(`\\bsoy (?:la |el )?(${roles})\\b`).exec(b)))r.cargo=CARGOS[m[1]];
+  if(m=new RegExp(`\\b(?:a|al|para|de|la|el|compa[nñ]er[oa]|funcionari[oa]|usuari[oa])\\s+(?:la |el )?(?:${roles}|compa[nñ]er[oa]|funcionari[oa]|usuari[oa])\\.?\\s+`).exec(sinNombre)){const n=nombreEn(sinNombre,m.index+m[0].length);if(n.palabras.length>1){r.afectado=nombrar(t.slice(m.index+m[0].length,n.fin));r.alcance='A otra persona';tapa(m.index,n.fin)}}
+  if(!r.afectado){if(/\b(?:a todos|a tod[ao]s|varios usuarios|varias personas|mis companer[oa]s|nadie puede|todo el (?:centro|personal)|ninguno)\b/.test(b))r.alcance='A varias personas';else if(/\bsolo (?:a )?mi\b/.test(b))r.alcance='Solo a mí'}
+  const{v:cs,duda}=centroEn(sinNombre);if(cs.length===1&&!duda)r.centro=cs[0];else if(cs.length)r.centros=cs.slice(0,6);
+  for(const[re,v]of PROGRAMAS)if(re.test(b)){r.programa=v;break}
+  if(/(?:restable|recuper|cambi|olvid|venci|expir|reset|desbloque)\w*[^.]{0,30}(?:contra(?:[sc]|\b)|clave|pasw|password)|(?:contra[sc]\w*|clave)[^.]{0,30}(?:venci|expir|olvid|no (?:me )?(?:sirve|funciona|acepta)|bloque)/.test(b))r.tipo='Restablecer contraseña';
+  else if(/\bcrear(?:me|le|les)?\b[^.]{0,20}\bu\w*s\w*ari|\busuario nuevo|nuevo usuario|no tengo usuario|creacion de usuario/.test(b))r.tipo='Crear un usuario';
+  else if(/\basoci\w+|agregar(?:me|le)?[^.]{0,25}a(?:l| la| el)? (?:agenda|centro)/.test(b))r.tipo='Asociar un usuario a un centro o agenda';
+  else if(/\bno (?:me |le |les |se |nos |hay |tengo |tenemos )*(?:h?abre|entra|carga|funci?s?o?n\w*|sirve|deja|permite|puedo|puede|podemos|pueden|prende|enciende|imprime|inprime|sale|aparece|internet|red|guarda|responde|da)\b|error|lent[oa]|caid[oa]|trabad|bloquead|falla|se (?:cierra|sale|traba|pega|congela)|sin (?:internet|red|sistema)|danad/.test(b))r.tipo='Algo no funciona';
+  else if(/\b(?:necesito|quiero|quisiera|solicito|favor|pueden|podrian)\b/.test(b))r.tipo='Otra solicitud';
+  if(m=/\b(?:desde )?(hace (?:\d+|una?|dos|tres|cuatro|cinco|varios|varias|unos|unas) (?:minutos?|horas?|dias?|semanas?|mes(?:es)?)|(?:hoy|ayer|anoche|antier|esta (?:manana|tarde|semana))(?: (?:en la manana|en la tarde|a las? \d{1,2}(?::\d\d)?(?: ?[ap]\.? ?m\b\.?)?))?|(?<!santo )(?:el |este )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b(?: pasado)?|las? \d{1,2}(?::\d\d)?(?: ?[ap]\.? ?m\b\.?)?)/.exec(b)){
+    const ini=m.index+m[0].length-m[1].length;if(/^las? \d/.test(m[1])&&!/^desde/.test(m[0])){}else r.desde=bonito(t.slice(ini,ini+m[1].length)).replace(/\.$/,'')}
+  if(m=/["“«]([^"”»]{4,160})["”»]/.exec(t))r.error=m[1];
+  else if(m=/\berror\s+(?:#|n\w*\.?\s*)?[\w-]*\d[\w-]*(?:\s*[:,-]\s*[^.]{3,80})?/i.exec(t))r.error=bonito(m[0]).replace(/\.$/,'');
+  else if(m=/\b(?:me sale|sale|aparece|me aparece|me da)\s+(?:un |el )?(?:error|mensaje)(?:\s+(?:que|q))?\s+(?:dice|dise|de)\s+([^.,;]{4,120})/i.exec(t))r.error=bonito(m[1]).replace(/\.$/,'');
+  /* El relato empieza donde termina la presentación; el texto original también viaja en el correo. */
+  const ini=b.search(/\b(?:(?:(?<!\bde )(?:el|la|los|las|mi) (?!#)[a-zñ]+ (?:[a-zñ]+ )?)?no (?:me|le|les|se|nos|hay|tengo|tenemos|puedo|puede|podemos|abre|entra|carga|funciona|sirve|prende|imprime|inprime)|necesito|nesesito|necezito|quiero|quisiera|solicito|tengo (?:un )?(?:problema|error)|tenemos|me sale|me aparece|me da|el sistema|el escritorio|la impresora|la computadora|el internet|estamos sin|estoy sin|se me|olvide|crear|restablecer|reestablecer|asociar|ayuda con)\b/);
+  let cuerpo=ini>0&&usados.some(([i])=>i<ini)?t.slice(ini):t;
+  cuerpo=cuerpo.replace(/[\s,.;]*(?:y )?(?:mi |el |su )?(?:n[uú]mero|tel[eé]fono|tel|cel|celular|contacto)(?: de (?:tel[eé]fono|contacto|celular))?\.?:?(?: es(?: el)?)?\s*(?:6\d{3}|\d{3})[ -]?\d{4}(?![\d-])/i,'').replace(/[\s,]*(?<![\d-])6\d{3}[ -]?\d{4}(?![\d-])\s*/,' ').replace(/^(?:dice|dise) (?:que|q) /i,'');
+  r.problema=bonito(cuerpo);
+  const lugares=(r.centro?[r.centro]:r.centros||[]).map(x=>{const n=nucleo(x),i=sin(x).lastIndexOf(n);return n.length>2&&i>0?titulo(x.slice(i,i+n.length)):''});
+  for(const v of[r.nombre,r.afectado,...lugares].filter(Boolean)){const i=sin(r.problema).search(new RegExp('(?<![a-zñ])'+sin(v).replace(/[^a-z0-9ñ ]/g,'.')+'(?![a-zñ])'));if(i>=0&&!/^(?:la|el) (?:mesa|red)$/.test(sin(v)))r.problema=r.problema.slice(0,i)+v+r.problema.slice(i+v.length)}
+  return r}
+/*FIN LECTOR*/
+const $=s=>document.querySelector(s),f=$('#f'),MESA='mesadeayudaSEIS@cwpanama.com',CAMPOS=['nombre','telefono','centro','servicio','cargo','problema','tipo','programa','desde','haciendo','error','activo','alcance','afectado','cedula','paciente'];
+const lindo=c=>/^\S{3} /.test(c)&&!/^(?:VER|CHI|COC)\d/.test(c)?titulo(c.slice(4)).replace(/\b(Minsa|Capsi)\b/g,x=>x.toUpperCase())+' ('+c.slice(0,3)+')':titulo(c);
+const OPCIONES=new Map(CENTROS.map(c=>[lindo(c),c]));
+$('#centros').append(...[...OPCIONES.keys()].sort((a,b)=>a.localeCompare(b,'es')).map(v=>Object.assign(document.createElement('option'),{value:v})));
+const archivos=[];let original='',suyos=new Set();
+const val=k=>(f.elements[k].value||'').trim();
+function pon(k,v){if(!v||suyos.has(k))return false;f.elements[k].value=v;const e=f.elements[k];if(e.classList){e.classList.add('puesto');e.classList.remove('falta')}return true}
+function afectado(){const o=val('alcance')==='A otra persona';$('#zonaAfectado').hidden=!o;f.elements.afectado.required=o}
+$('#llenar').onclick=()=>{const t=$('#libre').value.trim();if(t.length<8){$('#dicho').textContent='Escribe un poco más.';$('#libre').focus();return}
+  for(const k of CAMPOS)if(!suyos.has(k)){f.elements[k].value='';f.elements[k].classList&&f.elements[k].classList.remove('puesto')}
+  original=t;const r=leer(t);if(r.centro)r.centro=lindo(r.centro);let n=0;for(const k of CAMPOS)if(pon(k,r[k]))n++;afectado();$('#salida').hidden=true;
+  const c=$('#cuales');c.hidden=!r.centros||suyos.has('centro');if(r.centros)c.replaceChildren('¿Cuál es tu instalación?',Object.assign(document.createElement('div'),{className:'pie'}));
+  if(r.centros)c.lastChild.append(...r.centros.map(x=>Object.assign(document.createElement('button'),{type:'button',textContent:lindo(x),onclick(){pon('centro',lindo(x));c.hidden=true;resumen()}})));
+  resumen();($('#cuales').hidden?f:$('#cuales')).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})};
+const ROTULO={nombre:'tu nombre',telefono:'tu teléfono',centro:'la instalación',problema:'qué está pasando',tipo:'qué necesitas',programa:'el programa o equipo',afectado:'el nombre de la persona afectada'};
+const faltan=()=>Object.keys(ROTULO).filter(k=>f.elements[k].required&&!val(k));
+const frase=v=>v.length>1?v.slice(0,-1).join(', ')+' y '+v.at(-1):v[0];
+function resumen(){const x=faltan();$('#dicho').textContent=x.length?'Lo lleno quedó en celeste. Falta '+frase(x.map(k=>ROTULO[k]))+'.':'Listo. Revisa lo que quedó en celeste.'}
+f.addEventListener('input',e=>{const k=e.target.name;if(!k)return;val(k)?suyos.add(k):suyos.delete(k);e.target.classList.remove('puesto','falta');afectado();$('#salida').hidden=true});
+f.onsubmit=e=>e.preventDefault();
+
+const peso=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1)+' MB';
+async function achicar(a){ /* una foto de más de 1 MB se aligera aquí mismo; si no se puede, va como está */
+  if(!a.type.startsWith('image/')||a.size<=95e4&&/jpe?g|png|gif/.test(a.type))return a;
+  try{const im=await createImageBitmap(a),c=document.createElement('canvas');
+    for(const[l,q]of[[2400,.85],[2000,.78],[1600,.7]]){const z=Math.min(1,l/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b&&b.size<=95e4)return new File([b],a.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'})}}catch{}
+  return a}
+async function agrega(v,pegado){const mal=[];for(const a of v){
+    if(!/^image\//.test(a.type)&&!/\.(pdf|docx?|jpe?g|png|gif|heic|heif|webp|bmp)$/i.test(a.name)){mal.push(a.name+' no es foto, PDF ni Word.');continue}
+    const g=pegado?new File([a],`captura-${archivos.length+1}.${a.type.split('/')[1]||'png'}`,{type:a.type}):a,n=await achicar(g);
+    if(archivos.reduce((s,x)=>s+x.a.size,n.size)>2e7){mal.push(a.name+' no cabe: el máximo son 20 MB en total.');continue}
+    archivos.push({a:n,url:URL.createObjectURL(n),nuevo:pegado||n!==g})}
+  $('#malArchivo').hidden=!mal.length;$('#malArchivo').textContent=mal.join(' ');verArchivos()}
+function verArchivos(){$('#salida').hidden=true;$('#lista').replaceChildren(...archivos.map((x,i)=>{const li=document.createElement('li'),s=document.createElement('span'),q=Object.assign(document.createElement('button'),{type:'button',textContent:'Quitar',onclick(){URL.revokeObjectURL(x.url);archivos.splice(i,1);verArchivos()}});
+  q.setAttribute('aria-label','Quitar '+x.a.name);s.textContent=x.a.name+' · '+peso(x.a.size);if(/image\/(jpe?g|png|gif|webp|bmp)/.test(x.a.type))li.append(Object.assign(new Image(),{src:x.url,alt:''}));li.append(s,q);return li}))}
+$('#archivo').onchange=async e=>{const v=[...e.target.files];e.target.value='';await agrega(v)};
+addEventListener('paste',e=>{const v=[...e.clipboardData.files];if(v.length){e.preventDefault();agrega(v,true)}});
+for(const n of['dragover','drop'])addEventListener(n,e=>e.preventDefault());
+$('#suelta').ondragover=()=>$('#suelta').classList.add('encima');$('#suelta').ondragleave=()=>$('#suelta').classList.remove('encima');
+$('#suelta').ondrop=e=>{$('#suelta').classList.remove('encima');agrega([...e.dataTransfer.files])};
+
+function correo(){const c=val('centro'),cod=OPCIONES.get(c)||c,l=(t,v)=>v?t+': '+v:null,arreglado=val('problema');
+  return{asunto:'Solicitud SEIS - '+cod+' - '+val('tipo'),cuerpo:['SOLICITUD PARA MESA DE AYUDA SEIS','',l('Qué está pasando',arreglado),l('Qué necesita',val('tipo')),l('Programa o equipo',val('programa')),l('Desde cuándo',val('desde')),l('Qué estaba haciendo',val('haciendo')),l('Mensaje de error',val('error')),l('A quién le pasa',val('alcance')),l('Persona afectada',val('alcance')==='A otra persona'?val('afectado'):''),l('Cédula de quien tiene el problema',val('cedula')),l('Cédula del paciente',val('paciente')),l('Número de activo',val('activo')),'',
+    l('Reporta',val('nombre')),l('Cargo',val('cargo')),l('Teléfono',val('telefono')),l('Instalación',cod),l('Servicio',val('servicio')),
+    ...(archivos.length?['','Archivos: '+archivos.map(x=>x.a.name).join(', ')]:[]),...(original&&sin(original)!==sin(arreglado).replace(/\.$/,'')?['','Como lo escribió: '+original]:[])].filter(x=>x!==null).join('\n')}}
+const comparte=()=>archivos.length&&navigator.canShare&&navigator.canShare({files:archivos.map(x=>x.a)});
+$('#revisar').onclick=()=>{const x=faltan();for(const k of Object.keys(ROTULO))f.elements[k].classList.toggle('falta',x.includes(k));const mal=$('#malForm');mal.hidden=!x.length;$('#salida').hidden=!!x.length;
+  if(x.length){mal.textContent='Falta '+frase(x.map(k=>ROTULO[k]))+'.';f.elements[x[0]].focus();return}
+  const m=correo();$('#vista').textContent='Para: '+MESA+'\nAsunto: '+m.asunto+'\n\n'+m.cuerpo;const s=comparte();$('#conArchivos').hidden=!s;$('#rotulo').textContent=s?'O ábrelo en tu correo y adjunta los archivos allá':'¿Dónde usas tu correo?';$('#pasos').hidden=true;$('#copiado').textContent='';$('#vista').scrollIntoView({block:'nearest'})};
+async function copia(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=Object.assign(document.createElement('textarea'),{value:t});document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}}
+$('#copiaDir').onclick=async()=>{$('#copiado').textContent=await copia(MESA)?'Dirección copiada.':'No se pudo copiar.'};
+$('#copiaMsg').onclick=async()=>{$('#copiado').textContent=await copia(correo().cuerpo)?'Mensaje copiado.':'No se pudo copiar.'};
+$('#compartir').onclick=async()=>{const m=correo();copia(MESA);try{await navigator.share({title:m.asunto,text:m.cuerpo,files:archivos.map(x=>x.a)});pasos(['En «Para» pega la dirección: '+MESA,'Revisa que estén los archivos y presiona Enviar.'])}catch(e){if(e.name!=='AbortError')pasos(['Este equipo no pudo pasar los archivos. Usa una de las opciones de abajo.'])}};
+function pasos(v,bajar){const p=$('#pasos'),o=document.createElement('ol');o.append(...v.map(t=>Object.assign(document.createElement('li'),{textContent:t,style:'display:list-item;border:0;padding:2px 0'})));o.style.listStyle='decimal';p.replaceChildren(Object.assign(document.createElement('b'),{textContent:'Lo que falta'}),o);
+  if(bajar)for(const x of archivos.filter(x=>x.nuevo))p.append(Object.assign(document.createElement('a'),{className:'boton',href:x.url,download:x.a.name,textContent:'Guardar '+x.a.name,style:'margin:10px 10px 0 0'}));p.hidden=false;p.scrollIntoView({block:'nearest'})}
+for(const b of document.querySelectorAll('[data-por]'))b.onclick=()=>{const m=correo(),as=encodeURIComponent(m.asunto),adj=archivos.length?['Adjunta '+(archivos.length>1?'estos archivos: ':'este archivo: ')+archivos.map(x=>x.a.name).join(', ')+'.']:[],fin='Presiona Enviar en tu correo.';
+  const todo='mailto:'+MESA+'?subject='+as+'&body='+encodeURIComponent(m.cuerpo.replace(/\n/g,'\r\n'));
+  if(b.dataset.por==='app'&&todo.length<1900){location.href=todo;return pasos([...adj,fin],true)}
+  copia(m.cuerpo); /* al navegador solo va el asunto: los datos personales no quedan en la dirección ni en el historial */
+  if(b.dataset.por==='app')location.href='mailto:'+MESA+'?subject='+as;
+  else window.open(b.dataset.por==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&to='+MESA+'&su='+as:'https://outlook.'+(b.dataset.por==='hotmail'?'live.com/mail/0':'office.com/mail')+'/deeplink/compose?to='+MESA+'&subject='+as,'_blank','noopener');
+  pasos(['Pega el mensaje en el correo (Ctrl+V). Ya está copiado.',...adj,fin],true)};
+</script>
+</body>
+</html>
