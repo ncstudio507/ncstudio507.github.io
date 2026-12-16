@@ -31,13 +31,15 @@
 /* directorio de rostros: al elegir una cara solo queda esa (23-11-2026) */
 .volver-caras{margin:0 0 12px}
 .cara.elegida{cursor:default}
+/* 15-12-2026 (Nelson): álbum privado = sin menú ni «Todos los eventos»; solo se muestran si el álbum sale en Eventos */
+body:not(.publica) .solo-publica{display:none}
 </style>
 <script src="nc-carga.js?v=20261206"></script>
 </head>
 <body class="protegida">
 <header class="hd">
-  <a href="index.html" aria-label="NC Studio, página principal"><img src="logo.png" alt="NC Studio"></a>
-  <nav aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html" class="on" aria-current="page">📸 Eventos</a><a href="vip.html">👑 Zona VIP</a></nav>
+  <a id="logoInicio" aria-label="NC Studio"><img src="logo.png" alt="NC Studio"></a>
+  <nav class="solo-publica" aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html" class="on" aria-current="page">📸 Eventos</a><a href="vip.html">👑 Zona VIP</a></nav>
 </header>
 <!-- 24-11-2026: se ve al instante mientras el servidor manda el álbum (tarda 4-6 s) -->
 <div class="cargando" id="carga" role="status">
@@ -91,7 +93,7 @@
   <small id="cargaTxt">Estamos trayendo las fotos del álbum.</small>
 </div>
 <main class="wrap" id="principal" hidden>
-  <a href="news.html" class="nota" style="text-decoration:none">← Todos los eventos</a>
+  <a href="news.html" class="nota solo-publica" style="text-decoration:none">← Todos los eventos</a>
   <div class="portada"><div class="foto" id="portada" role="img"></div><div class="txt"><h1 id="titulo"></h1><p class="sub" id="meta"></p><a href="#tabs" class="ver" id="verFotos">VER LAS FOTOS</a></div></div>
   <div class="fila"><button class="btn sec" id="compartir">↗ Compartir este álbum</button></div>
   <div id="modo"></div>
@@ -178,6 +180,15 @@
   var necesitaMios = qs.get('elegir') || qs.get('reclamo');
   // solo ESE pedido (ticket + celular): la lista completa de pedidos se ve en la Zona VIP, con contraseña
   var misUno = necesitaMios && telQ ? A.gal('estadoPedido', [necesitaMios, telQ]).then(function (r) { return { ok: true, pedidos: r && r.pedido ? [r.pedido] : [] }; }) : null;
+  // 15-12-2026 (Nelson): el menú y «Todos los eventos» solo salen si este álbum está en la lista pública de Eventos.
+  // Si es privado (o la lista no responde) se quedan ocultos: no hay camino a las demás galerías.
+  function verSiPublica() {
+    A.gal('listaEventos', []).then(function (l) {
+      if (!(l || []).some(function (e) { return e.id === id; })) return;
+      document.body.classList.add('publica'); document.getElementById('logoInicio').href = 'index.html';
+    }).catch(function () {});
+  }
+  if (window.NC_CARGA) window.NC_CARGA.silencio(verSiPublica); else verSiPublica();
   // pantalla de carga: mensajes que cambian para que se note que sigue trabajando
   var cargaMsjs = ['Estamos trayendo las fotos del álbum.', 'Son muchas fotos: ya casi…', 'Preparando el directorio de rostros…', 'Un momentito más…'], cargaN = 0;
   var cargaT = setInterval(function () { cargaN = (cargaN + 1) % cargaMsjs.length; document.getElementById('cargaTxt').textContent = cargaMsjs[cargaN]; }, 3000);
