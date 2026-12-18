@@ -31,6 +31,9 @@
     return fetch(original(x.url)).then(function (r) { if (!r.ok) throw new Error('foto'); return r.blob(); }).then(function (b) {
       var t = tipoDe(x.nombre, b.type), n = conExt(String(x.nombre || 'foto').replace(/[\\/:*?"<>|]+/g, '-'), t);
       return new File([b], n, { type: t });
+    }).catch(function (e) {   // 18-12-2026: si el original no abre, se baja la copia (x.respaldo)
+      if (!x.respaldo) throw e;
+      return bajarUna({ nombre: x.nombre, url: x.respaldo });
     });
   }
   function conTiempo(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('trabada')); }, ESPERA); })]); }

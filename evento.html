@@ -174,7 +174,7 @@ body:not(.publica) .solo-publica{display:none}
 <script src="tienda.js?v=20261215c"></script>
 <script src="nc-api.js?v=20261215d"></script>
 <script src="galeria-visor.js?v=20261206"></script>
-<script src="nc-guardar.js?v=20261129b"></script>
+<script src="nc-guardar.js?v=20261218"></script>
 <script>
 (function () {
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), A = window.NC_API;
@@ -249,9 +249,11 @@ body:not(.publica) .solo-publica{display:none}
   // foto editada se compra con ❤ a $EX. Sin selfie ni descuento por seguir a NC.
   var DESC = PAQ && !!P.patrocinio.descarga;
   var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-  function bajarFoto(f) { NCGuardar.fotos([{ nombre: f.nombre, url: srcDe(f) }], { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
+  function bajarFoto(f) { NCGuardar.fotos([{ nombre: f.nombre, url: f.completa || srcDe(f), respaldo: srcDe(f) }], { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   var VISTA = P.vista, LIMPIO = VISTA.modo === 'limpio';   // 15-12-2026 (Nelson): color, segundos y logo se eligen en el panel
+  // 18-12-2026 (Nelson): la descarga gratis baja el ORIGINAL; su id viene pegado a la copia limpia (…#o=<id>)
+  E.fotos.forEach(function (f) { var q = String(f.limpia || '').split('#o='); if (q[1]) { f.limpia = q[0]; f.completa = 'https://lh3.googleusercontent.com/d/' + q[1] + '=d'; } });
   function srcDe(f) { return LIMPIO && f.limpia ? f.limpia : LIMPIO && E.limpiasClave ? f.src.replace('/previas/', '/limpias-' + E.limpiasClave + '/') : f.src; }
   // 24-11: Drive frena (429) si se le piden muchas fotos grandes. En la cuadrícula va una miniatura liviana
   // (480 px); la de 1200 px solo en el visor. Si una foto falla, se reintenta sola por otra dirección de Drive.

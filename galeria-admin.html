@@ -585,6 +585,51 @@ function panel() {
     if (r === 'patrocinio') return '🎉 Regla: patrocinio' + (L.patrocinador ? ' de ' + esc(L.patrocinador) : '') + '. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude) y extras a ' + T.dinero(P.patrocinio.extra) + '.';
     return '💲 Regla: venta normal. ' + T.textoVista(P.vista) + '; 1 foto ' + T.dinero(P.tabla[0]) + ' · 4 o más ' + T.dinero(P.tabla[3]) + ' todas · descuento por seguir a NC.' + (P.propio ? ' (precios propios)' : '');
   }
+  // 18-12-2026 (Nelson): «que la regla de uniformes me sirva para otros colegios». En el directorio de rostros salen solo los
+  // estudiantes: él toca 2 a 6 de ejemplo y la PC busca a los que van vestidos igual (uniforme.py). Después corrige tocando.
+  // Viaja en precios.patrocinio.uniforme = { on, v, ejemplos, quitar, poner }; cada persona es { c: id, f: hasta 3 de sus fotos }.
+  // El vigilante la ve en unos 5 min, rearma el álbum y deja en el álbum directorio: 'uniforme' y reglaV: la versión aplicada.
+  function uniformeActual(e) { var u = T.precios(e.id).patrocinio.uniforme; return { on: u ? !!u.on : e.directorio === 'uniforme', listo: !u || u.v === (e.reglaV || 0) }; }
+  function textoUniforme(e) {
+    var u = uniformeActual(e);
+    return (u.on ? ' 👕 Directorio: solo estudiantes de uniforme.' : '') + (u.listo ? '' : ' ⏳ El directorio se está actualizando (unos minutos); Necty te avisa.');
+  }
+  function uniformeCaja(e, guardado, div) {
+    if (!div) return { falta: function () { return false; }, valor: function () { return guardado; } };
+    var puesto = e.directorio === 'uniforme', U = JSON.parse(JSON.stringify(guardado || { on: puesto, ejemplos: [], quitar: [], poner: [] })), antes = JSON.stringify(U), todas = false;
+    var fotosDe = {}; e.corredores.forEach(function (c) { fotosDe[c.id] = []; });
+    e.fotos.forEach(function (f) { (f.corredores || []).forEach(function (c) { if (fotosDe[c]) fotosDe[c].push(f.nombre); }); });
+    var ref = function (id) { return { c: id, f: fotosDe[id].slice(0, 3) }; };
+    var esta = function (l, id) { return l.some(function (r) { return r.c === id && r.f.every(function (n) { return fotosDe[id].indexOf(n) >= 0; }); }); };
+    var tocar = function (l, id) { var k = JSON.stringify(ref(id)), i = l.map(function (r) { return JSON.stringify(r); }).indexOf(k); if (i >= 0) l.splice(i, 1); else l.push(ref(id)); };
+    var cara = function (c, on) { var n = fotosDe[c.id].length; return '<button type="button" class="un-cara' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" data-u="' + esc(c.id) + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(c.cara) + '" alt=""><span>' + n + (n === 1 ? ' foto' : ' fotos') + '</span></button>'; };
+    var caras = e.corredores.slice().sort(function (a, b) { return fotosDe[b.id].length - fotosDe[a.id].length; });
+    var dentro = caras.filter(function (c) { return !c.oculto; }), fuera = caras.filter(function (c) { return c.oculto; });
+    function grupo(l, marcadas, quien) { return '<div class="un-grid" data-g="' + quien + '">' + l.map(function (c) { return cara(c, esta(marcadas, c.id)); }).join('') + '</div>'; }
+    function pintar() {
+      var h = '<label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;cursor:pointer"><input type="checkbox" data-uon' + (U.on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824"> <span>👕 En el directorio de rostros, <b>solo estudiantes de uniforme</b></span></label>';
+      if (U.on && !puesto) h += '<div class="nota"><b>Toca de 2 a 6 estudiantes con uniforme</b> (chicas y chicos; si hay toga y uniforme, uno de cada uno). Yo busco a los que van vestidos igual. Llevas ' + U.ejemplos.length + '.</div>' + grupo(dentro, U.ejemplos, 'ejemplos');
+      if (U.on && puesto) h += '<div class="nota"><b>Salen en el directorio (' + dentro.length + ').</b> Toca a quien NO es estudiante para quitarlo.</div>' + grupo(dentro, U.quitar, 'quitar') +
+        '<div class="nota" style="margin-top:10px"><b>No salen.</b> Toca a quien SÍ es estudiante para ponerlo.</div>' + grupo(todas ? fuera : fuera.slice(0, 24), U.poner, 'poner') +
+        (fuera.length > 24 && !todas ? '<button type="button" class="mini-btn" data-umas style="margin-top:8px">Ver los otros ' + (fuera.length - 24) + '</button>' : '');
+      div.innerHTML = h;
+      div.querySelector('[data-uon]').onchange = function () { U.on = this.checked; pintar(); };
+      var m = div.querySelector('[data-umas]'); if (m) m.onclick = function () { todas = true; pintar(); };
+      div.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () {
+        var g = b.parentNode.dataset.g, id = b.dataset.u;
+        if (g === 'ejemplos' && U.ejemplos.length >= 6 && !esta(U.ejemplos, id)) { alert('Con 6 ejemplos basta.'); return; }
+        tocar(U[g], id);
+        if (g === 'quitar') U.poner = U.poner.filter(function (r) { return r.c !== id; });   // se había puesto a mano y ahora se quita
+        if (g === 'poner') U.quitar = U.quitar.filter(function (r) { return r.c !== id; });
+        pintar();
+      }; });
+    }
+    pintar();
+    return {
+      falta: function () { return U.on && !puesto && U.ejemplos.length < 2; },
+      valor: function () { if (JSON.stringify(U) === antes) return guardado; U.v = Date.now(); return U; }
+    };
+  }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
     var cats = [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']];
@@ -610,7 +655,7 @@ function panel() {
           ((e.corredores || []).length > 1 ? '<button class="mini-btn" data-unir="' + i + '">👥 Unir personas' + (T.uniones(e.id).length ? ' (' + T.uniones(e.id).length + ')' : '') + '</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
-          '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + '</p>' +
+          '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + '</p>' +
           '<div data-prbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
@@ -627,7 +672,7 @@ function panel() {
           opc('normal', '💲 <b>Venta normal</b>: tabla de precios y descuento por seguir a NC') +
           opc('patrocinio', '🎉 <b>Patrocinio</b>: fotos gratis por persona con el logo del patrocinador') +
           opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
-          opc('descarga', '📥 <b>Descarga gratis</b>: bajan la foto sin editar gratis y compran la que quieran editada (sin selfie ni descuento)') +
+          opc('descarga', '📥 <b>Descarga gratis</b>: bajan la foto sin editar gratis, en tamaño completo, y compran la que quieran editada (sin selfie ni descuento)') +
           campoVista(P.vista) +
           '<div data-r="normal"><div class="nota">Normal: 1 · 2 · 3 · 4 o más</div><div class="link">' + inp('t0', P.tabla[0]) + inp('t1', P.tabla[1]) + inp('t2', P.tabla[2]) + inp('t3', P.tabla[3]) + '</div>' +
           '<div class="nota">Siguiendo a NC: 1 foto · todas</div><div class="link">' + inp('c0', P.captura[0]) + inp('c1', P.captura[1]) + '</div></div>' +
@@ -635,15 +680,19 @@ function panel() {
           '<div data-r="patrocinio"><div class="nota">¿Quién patrocina? (opcional, sale en el álbum)</div><div class="link"><input data-k="pat" value="' + esc(L && R === 'patrocinio' ? L.patrocinador : '') + '" placeholder="Nombre del patrocinador"></div></div>' +
           '<div data-r="descarga"><div class="nota">Precio de cada foto editada</div><div class="link">' + inp('pd', PP.extra) + '</div><div class="nota">Aviso de arriba (después de «Estas fotos están sin editar.»)</div><div class="link"><textarea data-k="red" rows="4" style="width:100%">' + esc(R === 'descarga' && PP.texto || textoDescarga(PP.extra)) + '</textarea></div></div>' +
           '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(R !== 'descarga' && PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
+          (catEvento(e) === 'cobertura' && (e.corredores || []).length ? '<div data-uni></div>' : '') +
           '<div class="acciones"><button class="mini-btn na" data-prok>Guardar</button><button class="mini-btn" data-prbase>Precios de siempre</button></div></div>';
         var v = function (k) { return +q.querySelector('[data-k=' + k + ']').value || 0; };
         var elegida = function () { return q.querySelector('input[name="regla' + i + '"]:checked').value; };
         var verCampos = function () { var r = elegida(); q.querySelectorAll('[data-r]').forEach(function (d) { d.hidden = d.dataset.r.split(' ').indexOf(r) < 0; }); };
         q.querySelectorAll('input[name="regla' + i + '"]').forEach(function (x) { x.onchange = function () { verCampos(); var m = q.querySelector('[data-vm]'); m.value = elegida() === 'normal' ? 'bn' : 'limpio'; m.onchange(); }; }); verCampos(); activarVista(q);   // al cambiar la regla se propone su color de siempre
+        var uni = uniformeCaja(e, PP.uniforme, q.querySelector('[data-uni]'));
         q.querySelector('[data-prok]').onclick = function () {
+          if (uni.falta()) { alert('Toca por lo menos 2 estudiantes con uniforme (una chica y un chico).'); return; }
           var r = elegida(), pat = { gratis: Math.round(v('pg')), extra: v('pe') };
           if (r === 'paquete') { var tx = q.querySelector('[data-k=rec]').value.trim(); pat.modo = 'paquete'; pat.texto = !tx || (!pat.gratis && /incluye/i.test(tx)) || tx === T.textoPaquete(e.nombre, P) ? '' : T.ponerAlDia(tx, PP.gratis, pat.gratis, PP.extra, pat.extra); }
           if (r === 'descarga') { var td = q.querySelector('[data-k=red]').value.trim(); pat = { gratis: 0, extra: v('pd'), modo: 'paquete', descarga: true, texto: !td || td === textoDescarga(PP.extra) ? '' : T.ponerAlDia(td, 0, 0, PP.extra, v('pd')) }; }
+          if (uni.valor()) pat.uniforme = uni.valor();
           T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat });
           if (r === 'normal') { if (L) T.liberar(e.id, false); }
           else T.liberar(e.id, r === 'patrocinio' ? q.querySelector('[data-k=pat]').value.trim() : '');
@@ -653,6 +702,7 @@ function panel() {
           var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista };   // la regla y el color se quedan
           if (R === 'paquete') np.patrocinio = { gratis: PP.gratis ? b0.gratis : 0, extra: b0.extra, modo: 'paquete', texto: T.ponerAlDia(PP.texto, PP.gratis, b0.gratis, PP.extra, b0.extra) };
           if (R === 'descarga') np.patrocinio = { gratis: 0, extra: b0.extra, modo: 'paquete', descarga: true, texto: T.ponerAlDia(PP.texto, 0, 0, PP.extra, b0.extra) };
+          if (PP.uniforme) np.patrocinio = Object.assign(np.patrocinio || { gratis: b0.gratis, extra: b0.extra }, { uniforme: PP.uniforme });   // el directorio no cambia
           T.guardarPrecios(e.id, np); eventos(); } };
       };
     });
