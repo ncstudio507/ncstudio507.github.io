@@ -33,6 +33,9 @@
 .cara.elegida{cursor:default}
 /* 15-12-2026 (Nelson): álbum privado = sin menú ni «Todos los eventos»; solo se muestran si el álbum sale en Eventos */
 body:not(.publica) .solo-publica{display:none}
+/* 18-12-2026 (Nelson): regla «Descarga gratis»: ⬇ en cada foto, al otro lado del ❤ */
+.mini .bajar{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
+.bajar svg{width:22px;height:22px;display:block}
 </style>
 <script src="nc-carga.js?v=20261206"></script>
 </head>
@@ -97,7 +100,7 @@ body:not(.publica) .solo-publica{display:none}
   <div class="portada"><div class="foto" id="portada" role="img"></div><div class="txt"><h1 id="titulo"></h1><p class="sub" id="meta"></p><a href="#tabs" class="ver" id="verFotos">VER LAS FOTOS</a></div></div>
   <div class="fila"><button class="btn sec" id="compartir">↗ Compartir este álbum</button></div>
   <div id="modo"></div>
-  <div class="aviso"><span>📷</span><div><b>Fotos sin editar.</b> Elige con ❤ las que quieras; las tuyas te llegan editadas. <span id="cola"></span></div></div>
+  <div class="aviso" id="avisoSin"><span>📷</span><div><b>Fotos sin editar.</b> Elige con ❤ las que quieras; las tuyas te llegan editadas. <span id="cola"></span></div></div>
   <div class="promo" id="promoNC"></div>
 
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -156,7 +159,7 @@ body:not(.publica) .solo-publica{display:none}
   <div class="top"><span id="vNombre"></span><span class="nota" id="vPos"></span><button class="btn sec x" id="vCerrar" aria-label="Cerrar">✕</button></div>
   <div class="marco" id="vMarco" oncontextmenu="return false">
     <div class="cuadro" id="vCuadro"><img class="foto" id="vFoto" alt="">
-      <div class="acciones"><button id="vCor" aria-label="Me gusta">♡</button><button id="vComp" aria-label="Compartir esta foto">↗</button></div></div>
+      <div class="acciones"><button id="vCor" aria-label="Me gusta">♡</button><button id="vComp" aria-label="Compartir esta foto">↗</button><button id="vBajar" class="bajar" aria-label="Descargar esta foto gratis, sin editar" hidden></button></div></div>
     <div class="marca"><img src="logo.png" alt=""></div>
     <button class="nav prev" id="vPrev" aria-label="Anterior">‹</button>
     <button class="nav next" id="vNext" aria-label="Siguiente">›</button>
@@ -171,6 +174,7 @@ body:not(.publica) .solo-publica{display:none}
 <script src="tienda.js?v=20261215c"></script>
 <script src="nc-api.js?v=20261215d"></script>
 <script src="galeria-visor.js?v=20261206"></script>
+<script src="nc-guardar.js?v=20261129b"></script>
 <script>
 (function () {
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), A = window.NC_API;
@@ -241,6 +245,11 @@ body:not(.publica) .solo-publica{display:none}
   // no son regaladas: vienen en el paquete que ya pagaron (Nelson, 12-12-2026)
   var GW = PAQ ? 'incluidas' : 'gratis', GW1 = PAQ ? 'incluida' : 'gratis';
   var REC = P.patrocinio.texto || T.textoPaquete(E.nombre, P);
+  // 18-12-2026 (Nelson): regla «Descarga gratis» (se elige en el panel): la foto sin editar se descarga gratis y cada
+  // foto editada se compra con ❤ a $EX. Sin selfie ni descuento por seguir a NC.
+  var DESC = PAQ && !!P.patrocinio.descarga;
+  var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+  function bajarFoto(f) { NCGuardar.fotos([{ nombre: f.nombre, url: srcDe(f) }], { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   var VISTA = P.vista, LIMPIO = VISTA.modo === 'limpio';   // 15-12-2026 (Nelson): color, segundos y logo se eligen en el panel
   function srcDe(f) { return LIMPIO && f.limpia ? f.limpia : LIMPIO && E.limpiasClave ? f.src.replace('/previas/', '/limpias-' + E.limpiasClave + '/') : f.src; }
@@ -275,7 +284,12 @@ body:not(.publica) .solo-publica{display:none}
       '🎉 <div><b>Este álbum tiene patrocinio<span></span>: tienes ' + GR + ' fotos gratis.</b> Elígelas con ❤ y te llegan editadas; desde la ' + (GR + 1) + '.ª, ' + $(EX) + ' cada una.' + (LIMPIO ? ' Aquí las ves a color y sin marca de agua.' : '') + '</div>';
     if (PAQ) av.querySelector('.rec').textContent = REC;
     else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
-    document.querySelector('.aviso').before(av);
+    if (DESC) {   // un solo aviso, sin repetir
+      var as = document.getElementById('avisoSin').querySelector('div');
+      as.innerHTML = '<b>Estas fotos están sin editar.</b> <span class="rec"></span> <span id="cola"></span>';
+      as.querySelector('.rec').textContent = P.patrocinio.texto || 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.';
+      as.querySelector('#cola').textContent = vp ? 'NC va por el turno ' + vp + '.' : '';
+    } else document.querySelector('.aviso').before(av);
     document.getElementById('promoNC').hidden = true;
   }
 
@@ -295,7 +309,8 @@ body:not(.publica) .solo-publica{display:none}
   var CLAVE = ELEGIR ? 'nc-sel-pv-' + ELEGIR.ticket : 'nc-sel-' + E.id, sel = [];
   try { sel = JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { sel = []; }
   var CF = 'nc-fin-' + E.id, finisher = '';
-  try { finisher = localStorage.getItem(CF) || ''; } catch (e) {}
+  // la imagen de Finisher es solo para carreras (Nelson, 18-12-2026): en coberturas no se ofrece
+  if (!COB) try { finisher = localStorage.getItem(CF) || ''; } catch (e) {}
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(sel)); localStorage.setItem(CF, finisher); } catch (e) {} }
   function elegida(n) { return sel.indexOf(n) >= 0; }
   function alternar(n) {
@@ -355,7 +370,8 @@ body:not(.publica) .solo-publica{display:none}
   // lo que no aplica (el dorsal en coberturas) se salta. Lo demás va después.
   var TABS = (VER.length ? [['compartidas', '💛 Te compartieron']] : [])
     .concat(COB ? [] : [['dorsal', 'Buscar por dorsal']])
-    .concat([['caras', 'Directorio de rostros'], ['todas', 'Todas las fotos'], ['selfie', 'Sube una selfie']])
+    .concat([['caras', 'Directorio de rostros'], ['todas', 'Todas las fotos']])
+    .concat(DESC ? [] : [['selfie', 'Sube una selfie']])
     .concat(Object.keys(COLORES).length && !COB ? [['color', 'Color de camiseta']] : [])
     .concat(Object.keys(PUNTOS).length > 1 ? [['punto', COB ? 'Parte del evento' : 'Punto del recorrido']] : [])
     .concat(hayGrupales ? [['grupales', 'Grupales · gratis']] : []);
@@ -389,11 +405,13 @@ body:not(.publica) .solo-publica{display:none}
     visibles.forEach(function (f, i) {
       var d = document.createElement('div'); d.className = 'mini' + (MIAS.indexOf(f.nombre) >= 0 ? ' mia' : ''); d.dataset.n = f.nombre; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Ver ' + f.nombre);
       d.innerHTML = '<img loading="lazy" alt="">' + (MIAS.indexOf(f.nombre) >= 0 ? '<span class="tag-mia">✓ tuya</span>' : RECL.indexOf(f.nombre) >= 0 ? '<span class="tag-mia" style="color:#F99824;background:#3a3128">⏳ reclamada</span>' : esGrupal(f.nombre) ? '<span class="gratis">GRATIS</span>' : '') +
-        (RECLAMO ? '' : '<button class="like" aria-label="Me gusta">♡</button>') + (finisher === f.nombre ? '<span class="estrella">⭐ historia</span>' : '');
+        (RECLAMO ? '' : '<button class="like" aria-label="Me gusta">♡</button>') + (finisher === f.nombre ? '<span class="estrella">⭐ historia</span>' : '') +
+        (DESC ? '<button class="bajar" aria-label="Descargar gratis, sin editar">' + FLECHA + '</button>' : '');
       fotoSegura(d.querySelector('img'), miniDe(f), respaldoDe(f, false)); NCVisor.forma(d, d.querySelector('img'));
       d.onclick = function () { abrir(i); };
       d.onkeydown = function (ev) { if (ev.key === 'Enter') abrir(i); };
       var lk = d.querySelector('.like'); if (lk) lk.onclick = function (ev) { ev.stopPropagation(); alternar(f.nombre); };
+      var bj = d.querySelector('.bajar'); if (bj) bj.onclick = function (ev) { ev.stopPropagation(); bajarFoto(f); };
       g.appendChild(d);
     });
     marcarGrid();
@@ -544,7 +562,7 @@ body:not(.publica) .solo-publica{display:none}
     document.getElementById('vNombre').textContent = f.nombre;
     document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
     pintarBotones();
-    document.getElementById('vNota').textContent = esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB && !GR ? $(EX) + ' cada foto editada' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' ' + GW + ' · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
+    document.getElementById('vNota').textContent = DESC ? 'Sin editar: descárgala gratis ⬇ · Editada: ❤ ' + $(EX) : esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB && !GR ? $(EX) + ' cada foto editada' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' ' + GW + ' · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
     marco.classList.toggle('conlogo', VISTA.modo === 'logo');
     if (VISTA.modo !== 'bn') return;
     var ms = VISTA.segundos ? VISTA.segundos * 1000 : vistas[f.nombre] ? 1000 : 2000;
@@ -561,7 +579,7 @@ body:not(.publica) .solo-publica{display:none}
       lk.textContent = mia ? '✓ Ya es tuya' : rec ? '⏳ Reclamada' : '🙋 Esta también es mía'; lk.disabled = mia || rec; st.hidden = true; return;
     }
     cor.textContent = elegida(n) ? '❤' : '♡'; cor.classList.toggle('on', elegida(n)); cor.setAttribute('aria-label', elegida(n) ? 'Quitar de mis ❤' : 'Me gusta');
-    st.hidden = !elegida(n) || !!ELEGIR; st.textContent = finisher === n ? '⭐ Mi historia' : '☆ Para mi historia';
+    st.hidden = COB || !elegida(n) || !!ELEGIR; st.textContent = finisher === n ? '⭐ Mi historia' : '☆ Para mi historia';
   }
   document.getElementById('vCerrar').onclick = cerrar;
   document.getElementById('vPrev').onclick = function () { abrir(vi - 1); };
@@ -576,6 +594,8 @@ body:not(.publica) .solo-publica{display:none}
     var f = visibles[vi];
     NCVisor.compartir(linkBase() + '#foto=' + encodeURIComponent(f.nombre), E.nombre + ' · NC Studio', '📸 Mira esta foto de ' + E.nombre);
   };
+  var vBajar = document.getElementById('vBajar'); vBajar.hidden = !DESC; vBajar.innerHTML = FLECHA;
+  vBajar.onclick = function () { bajarFoto(visibles[vi]); };
   // ⭐ la foto que va en su imagen de Finisher para historias (gratis)
   document.getElementById('vEstrella').onclick = function () { var n = visibles[vi].nombre; finisher = finisher === n ? '' : n; guardar(); pintarBotones(); pintarGrid(); pintarCarro(); };
   document.addEventListener('keydown', function (ev) {
@@ -616,9 +636,9 @@ body:not(.publica) .solo-publica{display:none}
   }
   function paso1() {
     var n = pagadas().length, g = gratis().length;
-    mostrar('<h3>Tu pedido</h3><p class="res">' + [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : ''].filter(Boolean).join(' + ') +
+    mostrar('<h3>' + (DESC ? 'Tus fotos para editar' : 'Tu pedido') + '</h3><p class="res">' + [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : ''].filter(Boolean).join(' + ') +
       ' · <span id="p1t"></span></p>' + tablaPrecios() +
-      (finisher ? '<p class="nota">⭐ Con la foto ' + finisher + ' te armamos <b>gratis</b> tu imagen de Finisher para historias.</p>' : sel.length ? '<p class="nota">⭐ Tip: abre una de tus fotos y toca «Para mi historia»: te armamos gratis tu imagen de Finisher.</p>' : '') +
+      (COB ? '' : finisher ? '<p class="nota">⭐ Con la foto ' + finisher + ' te armamos <b>gratis</b> tu imagen de Finisher para historias.</p>' : sel.length ? '<p class="nota">⭐ Tip: abre una de tus fotos y toca «Para mi historia»: te armamos gratis tu imagen de Finisher.</p>' : '') +
       (n && !LIB ? '<div class="promo" style="margin:0 0 10px">⭐ <div><b>¿Sigues a @ncstudio507 en Instagram?</b> Sube la captura de pantalla y ' + promoTexto(n) + '. ' +
         '<a href="https://www.instagram.com/ncstudio507/" target="_blank" rel="noopener">Seguir ahora</a></div></div>' +
         '<p class="nota" style="margin:0">Cómo sacar tu captura: desde <b>tu</b> Instagram entra al perfil de <b>@ncstudio507</b> y toma la captura de pantalla donde se vea <b>el nombre ncstudio507</b> y el botón <b>«Siguiendo»</b>. Revisamos cada captura.</p>' +

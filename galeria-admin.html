@@ -572,10 +572,14 @@ function panel() {
   //   normal     = blanco y negro con marca; tabla de precios y descuento por seguir a NC
   //   patrocinio = liberado a color con el nombre del patrocinador; N gratis por persona y extras a $X
   //   paquete    = liberado a color; N fotos incluidas con recomendación (graduaciones) y promoción de extras a $X
+  //   descarga   = (18-12-2026, misa del CADI) la foto sin editar se descarga gratis; editada se compra a $X. Sin selfie.
+  //                Para el servidor es un «paquete» de 0 incluidas con descarga: true, así cobra igual sin cambiarlo.
   // La regla viaja dentro de precios.patrocinio.modo (el servidor la guarda y la devuelve tal cual).
-  function reglaDe(e) { var L = T.liberado(e.id); return !L ? 'normal' : T.precios(e.id).patrocinio.modo === 'paquete' ? 'paquete' : 'patrocinio'; }
+  function reglaDe(e) { var L = T.liberado(e.id), p = T.precios(e.id).patrocinio; return !L ? 'normal' : p.modo === 'paquete' ? (p.descarga ? 'descarga' : 'paquete') : 'patrocinio'; }
+  function textoDescarga(x) { return 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + T.dinero(x) + '.'; }
   function textoRegla(e) {
     var r = reglaDe(e), P = T.precios(e.id), L = T.liberado(e.id);
+    if (r === 'descarga') return '📥 Regla: descarga gratis sin editar. ' + T.textoVista(P.vista) + '; cada foto editada a ' + T.dinero(P.patrocinio.extra) + '.';
     if (r === 'paquete' && !P.patrocinio.gratis) return '🎓 Regla: sin fotos incluidas. ' + T.textoVista(P.vista) + '; cada foto a ' + T.dinero(P.patrocinio.extra) + '.';
     if (r === 'paquete') return '🎓 Regla: fotos incluidas. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' incluidas en el paquete de cada persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
     if (r === 'patrocinio') return '🎉 Regla: patrocinio' + (L.patrocinador ? ' de ' + esc(L.patrocinador) : '') + '. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' gratis por persona (con el logo del patrocinador que le pasas a Claude) y extras a ' + T.dinero(P.patrocinio.extra) + '.';
@@ -623,12 +627,14 @@ function panel() {
           opc('normal', '💲 <b>Venta normal</b>: tabla de precios y descuento por seguir a NC') +
           opc('patrocinio', '🎉 <b>Patrocinio</b>: fotos gratis por persona con el logo del patrocinador') +
           opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
+          opc('descarga', '📥 <b>Descarga gratis</b>: bajan la foto sin editar gratis y compran la que quieran editada (sin selfie ni descuento)') +
           campoVista(P.vista) +
           '<div data-r="normal"><div class="nota">Normal: 1 · 2 · 3 · 4 o más</div><div class="link">' + inp('t0', P.tabla[0]) + inp('t1', P.tabla[1]) + inp('t2', P.tabla[2]) + inp('t3', P.tabla[3]) + '</div>' +
           '<div class="nota">Siguiendo a NC: 1 foto · todas</div><div class="link">' + inp('c0', P.captura[0]) + inp('c1', P.captura[1]) + '</div></div>' +
           '<div data-r="patrocinio paquete"><div class="nota">Fotos incluidas por persona (0 = ninguna) · precio de cada extra</div><div class="link">' + inp('pg', PP.gratis) + inp('pe', PP.extra) + '</div></div>' +
           '<div data-r="patrocinio"><div class="nota">¿Quién patrocina? (opcional, sale en el álbum)</div><div class="link"><input data-k="pat" value="' + esc(L && R === 'patrocinio' ? L.patrocinador : '') + '" placeholder="Nombre del patrocinador"></div></div>' +
-          '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
+          '<div data-r="descarga"><div class="nota">Precio de cada foto editada</div><div class="link">' + inp('pd', PP.extra) + '</div><div class="nota">Aviso de arriba (después de «Estas fotos están sin editar.»)</div><div class="link"><textarea data-k="red" rows="4" style="width:100%">' + esc(R === 'descarga' && PP.texto || textoDescarga(PP.extra)) + '</textarea></div></div>' +
+          '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(R !== 'descarga' && PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
           '<div class="acciones"><button class="mini-btn na" data-prok>Guardar</button><button class="mini-btn" data-prbase>Precios de siempre</button></div></div>';
         var v = function (k) { return +q.querySelector('[data-k=' + k + ']').value || 0; };
         var elegida = function () { return q.querySelector('input[name="regla' + i + '"]:checked').value; };
@@ -637,14 +643,16 @@ function panel() {
         q.querySelector('[data-prok]').onclick = function () {
           var r = elegida(), pat = { gratis: Math.round(v('pg')), extra: v('pe') };
           if (r === 'paquete') { var tx = q.querySelector('[data-k=rec]').value.trim(); pat.modo = 'paquete'; pat.texto = !tx || (!pat.gratis && /incluye/i.test(tx)) || tx === T.textoPaquete(e.nombre, P) ? '' : T.ponerAlDia(tx, PP.gratis, pat.gratis, PP.extra, pat.extra); }
+          if (r === 'descarga') { var td = q.querySelector('[data-k=red]').value.trim(); pat = { gratis: 0, extra: v('pd'), modo: 'paquete', descarga: true, texto: !td || td === textoDescarga(PP.extra) ? '' : T.ponerAlDia(td, 0, 0, PP.extra, v('pd')) }; }
           T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat });
           if (r === 'normal') { if (L) T.liberar(e.id, false); }
           else T.liberar(e.id, r === 'patrocinio' ? q.querySelector('[data-k=pat]').value.trim() : '');
           eventos();
         };
-        q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a 3 y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) {
+        q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a ' + (R === 'descarga' ? 0 : 3) + ' y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) {
           var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista };   // la regla y el color se quedan
           if (R === 'paquete') np.patrocinio = { gratis: PP.gratis ? b0.gratis : 0, extra: b0.extra, modo: 'paquete', texto: T.ponerAlDia(PP.texto, PP.gratis, b0.gratis, PP.extra, b0.extra) };
+          if (R === 'descarga') np.patrocinio = { gratis: 0, extra: b0.extra, modo: 'paquete', descarga: true, texto: T.ponerAlDia(PP.texto, 0, 0, PP.extra, b0.extra) };
           T.guardarPrecios(e.id, np); eventos(); } };
       };
     });
