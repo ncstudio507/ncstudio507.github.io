@@ -4,7 +4,7 @@
 // Va en el <head> de cada página, antes de cualquier otro script que consulte al servidor.
 (function () {
   if (window.NC_CARGA) return;
-  var ESPERA = 500, pendientes = 0, temporizador = null, caja = null, msjT = null, callado = 0, manual = false;
+  var ESPERA = 500, pendientes = 0, temporizador = null, caja = null, msjT = null, callado = 0, manual = false, eligiendo = false;
   var MSJS = ['Un momentito…', 'Estamos trayendo tu información.', 'Ya casi…', 'Gracias por esperar 🧡'];
 
   var CSS = '' +
@@ -98,7 +98,7 @@
     var p = fetchOriginal.apply(this, arguments);
     if (callado || !esServidor(recurso)) return p;
     pendientes++;
-    if (!temporizador && !manual) temporizador = setTimeout(function () { temporizador = null; if (pendientes > 0 && !hayPropia()) mostrar(); }, ESPERA);
+    if (!temporizador && !manual) temporizador = setTimeout(function () { temporizador = null; if (pendientes > 0 && !hayPropia() && !eligiendo) mostrar(); }, ESPERA);
     var fin = function () { pendientes = Math.max(0, pendientes - 1); if (!pendientes && !manual) ocultar(); };
     p.then(function (r) { (r && r.clone ? r.clone().text() : Promise.resolve()).then(fin, fin); }, fin);
     return p;
@@ -109,6 +109,8 @@
     ocultar: function () { manual = false; if (!pendientes) ocultar(); },
     progreso: function (titulo, n, total) { manual = true; progreso(titulo, n, total); },
     terminar: function () { manual = false; ocultar(); },   // quita la cuenta aunque queden consultas por detrás
+    // 19-12-2026 (Nelson): mientras eligen fotos en la galería, la camarita NO sale sola (solo en la carga inicial y al Enviar). Así el like no se interrumpe.
+    eligiendo: function (v) { eligiendo = !!v; if (eligiendo && !manual) ocultar(); },
     // para consultas que corren solas por detrás (no deben tapar la pantalla)
     silencio: function (f) { callado++; try { var r = f(); return r; } finally { callado--; } }
   };

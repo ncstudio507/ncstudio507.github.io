@@ -53,7 +53,7 @@
 .cta .tot{border-top:1px solid var(--gris);font-weight:700;font-size:18px}
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124b">
-<script src="nc-carga.js?v=20261206"></script>
+<script src="nc-carga.js?v=20261219"></script>
 </head>
 <body class="nc-galerias">
 <header class="hd">
@@ -401,10 +401,12 @@
       document.getElementById('mImp').onclick = tamanos;
       document.getElementById('mOk').onclick = function () {
         this.disabled = true; this.textContent = 'Enviando…';
+        if (window.NC_CARGA) NC_CARGA.mostrar('Enviando tu selección…');   // 19-12-2026 (Nelson): aquí SÍ sale la camarita
         guardarYa().then(function () { return api('enviarMiSeleccion', [S.id, YO.tel, imp]); }).then(function (r) {
+          if (window.NC_CARGA) NC_CARGA.terminar();
           if (!r.ok) { caja.innerHTML = '<p class="nota">' + esc(r.title) + '</p>'; return; }
           enviada(r.cobro);
-        }).catch(function (e) { if (!falloVip(e)) caja.innerHTML = '<p class="nota">' + esc((e && e.title) || 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.') + '</p>'; });
+        }).catch(function (e) { if (window.NC_CARGA) NC_CARGA.terminar(); if (!falloVip(e)) caja.innerHTML = '<p class="nota">' + esc((e && e.title) || 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.') + '</p>'; });
       };
     }
     function enviada(cobro) {
@@ -449,6 +451,7 @@
     };
 
     pintarCuenta(); pintar();
+    if (window.NC_CARGA && NC_CARGA.eligiendo) NC_CARGA.eligiendo(true);   // 19-12-2026 (Nelson): ya cargó la galería; al dar like la camarita no interrumpe
     var hf = (location.hash.match(/foto=([^&]+)/) || [])[1];
     if (hf) { hf = decodeURIComponent(hf); var ix = visibles.map(function (f) { return f.nombre; }).indexOf(hf); if (ix >= 0) abrir(ix); }
   }
