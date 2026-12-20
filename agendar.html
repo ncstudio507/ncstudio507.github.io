@@ -2634,8 +2634,14 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     var s = $("pdls"); if (s) s.innerHTML = msg ? esc(msg) : '<span class="spin"></span>Descargando ' + hechas + ' de ' + total + '…';
     if (hechas >= total) botonesDl(true);
   };
+  // 19-12-2026 (Nelson): si un download se cortó (sin internet), el app avisa cuáles faltaron; al tocar «Guardar» otra vez se bajan SOLO esas
+  var FALTARON = {}, DLCLAVE = '';
+  window.ncFaltaron = function (json) { try { var a = JSON.parse(json); FALTARON[DLCLAVE] = (a && a.length) ? a : []; } catch (e) {} };
   function descargar(x, compartir, lista) {
-    var ids = (lista || ELEG).slice(); if (!ids.length) return;
+    var clave = x.id + ':' + (lista === CHL ? 'charlie' : 'elegidas');
+    var pend = FALTARON[clave];
+    var ids = (pend && pend.length ? pend : (lista || ELEG)).slice(); if (!ids.length) return;
+    DLCLAVE = clave; delete FALTARON[clave];
     botonesDl(false);
     window.ncProgreso(0, ids.length);
     if (APP) { window.NCApp.descargar(JSON.stringify({ base: SCRIPT, pin: PIN, id: x.id, fotos: ids, compartir: !!compartir })); return; }

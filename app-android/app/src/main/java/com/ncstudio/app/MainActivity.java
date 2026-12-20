@@ -318,16 +318,33 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     ArrayList<Uri> uris = new ArrayList<>();
+                    JSONArray faltaron = new JSONArray();   // 19-12-2026 (Nelson): las que no bajaron (sin internet) para seguir con esas al tocar de nuevo
                     for (int i = 0; i < total; i++) {
                         avisar(i, total, null);
-                        String url = o.getString("base") + "?a=foto&pin=" + enc(o.getString("pin")) + "&id=" + enc(o.getString("id")) + "&f=" + enc(fotos.getString(i));
-                        JSONObject r = new JSONObject(bajar(url));
-                        if (!r.optBoolean("ok")) continue;
-                        byte[] bytes = Base64.decode(r.getString("b64"), Base64.DEFAULT);
-                        Uri u = guardar(r.optString("name", "NC_" + i + ".jpg"), r.optString("mime", "image/jpeg"), bytes);
-                        if (u != null) uris.add(u);
+                        String foto = fotos.getString(i);
+                        String url = o.getString("base") + "?a=foto&pin=" + enc(o.getString("pin")) + "&id=" + enc(o.getString("id")) + "&f=" + enc(foto);
+                        boolean lista = false;
+                        // hasta 3 intentos por foto: un corte corto de internet NO bota el resto
+                        for (int intento = 0; intento < 3 && !lista; intento++) {
+                            try {
+                                JSONObject r = new JSONObject(bajar(url));
+                                if (!r.optBoolean("ok")) { lista = true; break; }   // el servidor dice que esa no está: no se reintenta
+                                byte[] bytes = Base64.decode(r.getString("b64"), Base64.DEFAULT);
+                                Uri u = guardar(r.optString("name", "NC_" + i + ".jpg"), r.optString("mime", "image/jpeg"), bytes);
+                                if (u != null) uris.add(u);
+                                lista = true;
+                            } catch (Exception ex) {
+                                if (intento < 2) { try { Thread.sleep(1200); } catch (InterruptedException ie) {} }
+                            }
+                        }
+                        if (!lista) faltaron.put(foto);
                     }
-                    avisar(total, total, "✓ " + uris.size() + (uris.size() == 1 ? " foto guardada" : " fotos guardadas") + " en tu galería (álbum NC Studio).");
+                    final String faltJson = faltaron.toString();
+                    runOnUiThread(() -> web.evaluateJavascript("window.ncFaltaron && window.ncFaltaron(" + JSONObject.quote(faltJson) + ")", null));
+                    if (faltaron.length() == 0)
+                        avisar(total, total, "✓ " + uris.size() + (uris.size() == 1 ? " foto guardada" : " fotos guardadas") + " en tu galería (álbum NC Studio).");
+                    else
+                        avisar(total, total, "✓ " + uris.size() + " guardadas · faltaron " + faltaron.length() + " por el internet. Toca otra vez «Guardar» para seguir con esas.");
                     if (o.optBoolean("compartir") && !uris.isEmpty()) runOnUiThread(() -> compartir(uris));
                 } catch (Exception e) {
                     avisar(1, 1, "No se pudieron descargar: " + e.getMessage());
