@@ -47,7 +47,7 @@
       var cob = this.reglaCobertura(eventoId), sin = cob && this.SIN_PAQUETE.indexOf(eventoId) >= 0;
       if (cob && (sin || pt.modo !== 'paquete')) pt = { gratis: sin ? 0 : pt.gratis, extra: sin ? 5 : pt.extra, modo: 'paquete', texto: '' };
       return { vista: this.vista(p.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: pt, propio: !!(p.tabla || p.captura || p.patrocinio || p.vista),
-        juntar: Array.isArray(p.juntar) && p.juntar.length > 1 ? p.juntar : null };
+        juntar: Array.isArray(p.juntar) && p.juntar.length > 1 ? p.juntar : null, impresas: this.impresasIncluidas(p.impresas) };
     },
     // 20-12-2026 (Nelson): álbumes juntos en pestañas (ej. Pregraduación y Graduación del CADI). Cada uno guarda la misma
     // lista [{ id, nombre }] y la galería pública pinta una pestaña por álbum, cada una con su directorio y su regla.
@@ -194,7 +194,7 @@
       var p = this.pedido(ticket); if (!p) return;
       if (ok) { this.actualizar(ticket, { capturaEstado: 'ok' }); return; }
       // falsa: se cobra la diferencia y el pedido se pausa (no avanza en la fila) hasta que pague
-      var lleno = this.calcular(p.evento, p.fotos.length - (p.gratis || []).length - (p.regaloFotos || []).length, false, false), dif = Math.max(0, lleno - Number(p.monto));
+      var lleno = this.calcular(p.evento, p.fotos.length - (p.gratis || []).length - (p.regaloFotos || []).length, false, false), dif = Math.max(0, lleno - this.partesCobro(p).extras);
       this.actualizar(ticket, { capturaEstado: 'falsa', estado: dif ? 'pausado' : p.estado });
       if (dif) {
         var d = this.crear({ tipo: 'diferencia', de: ticket, evento: p.evento, eventoNombre: p.eventoNombre, nombre: p.nombre, tel: p.tel, correo: p.correo, fotos: [], gratis: [], monto: dif });
@@ -272,7 +272,7 @@
         texto: (Number(p.monto) ? '💰 ' : p.cortesia ? '🎟 ' : '🎁 ') + quien + (g ? ' · ' + g : '') + ' escogió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de ' + p.eventoNombre +
           (Number(p.monto) ? ' y pagó ' + dinero(p.monto) + ' por Yappy' : p.cortesia ? ' · 🎟 GRATIS con tu código ' + p.cortesia : p.patrocinio ? ' (gratis por patrocinio' + (p.patrocinio !== 'sí' ? ' de ' + p.patrocinio : '') + ')' : ' (gratis)') +
           ((p.regaloFotos || []).length ? ' · 🎁 usó su regalo (' + p.regaloFotos.length + ' gratis)' : '') +
-          (p.captura ? ' · 📸 con captura' : '') + '\n🎟 Turno ' + p.turno + ' · vas por el ' + this.vaPor(p.evento) + (k ? '' : '\n🆕 No lo tienes en tus contactos') +
+          (p.captura ? ' · 📸 con captura' : '') + ((p.impresas || []).length ? '\n🖼️ Impresas: ' + this.textoImpresas(p.impresas) + (p.impresasIncluidas ? ' (incluidas: ' + this.textoIncluidas(p.impresasIncluidas) + ')' : '') : '') + '\n🎟 Turno ' + p.turno + ' · vas por el ' + this.vaPor(p.evento) + (k ? '' : '\n🆕 No lo tienes en tus contactos') +
           (inv && inv.codigo ? '\n🔐 El mensaje lleva su código para crear su usuario' : '') });
     },
     // panel de Nelson: código nuevo para alguien que lo perdió o se le venció (te devuelve el mensaje listo para WhatsApp)
@@ -569,7 +569,8 @@
       var a = leerK('nc-sesion-fotos', {})[S.id] || {};
       return { vista: this.vista(a.vista, 'bn'), incluidas: Number(a.incluidas != null ? a.incluidas : S.incluidas) || 0, ilimitada: !!(a.ilimitada || S.ilimitada), precio: Number(a.precio) || 0,
         texto: a.texto || '',   // texto de arriba que escribe Nelson
-        pagado: !!a.pagado, debe: a.pagado ? 0 : Number(a.debe) || 0 };   // 15-12-2026: ¿ya pagó su paquete? Si no, cuánto debe
+        pagado: !!a.pagado, debe: a.pagado ? 0 : Number(a.debe) || 0,   // 15-12-2026: ¿ya pagó su paquete? Si no, cuánto debe
+        impresas: this.impresasIncluidas(a.impresas) };   // 20-12-2026: impresas que trae su paquete
     },
     ponerFotosSesion: function (id, c) {
       c = c || {}; var m = leerK('nc-sesion-fotos', {}), a = m[id] || {};
@@ -580,6 +581,7 @@
       if ('texto' in c) { var tx = String(c.texto || '').trim().slice(0, 1000); if (tx) a.texto = tx; else delete a.texto; }
       if ('pagado' in c) { a.pagado = !!c.pagado; if (a.pagado) delete a.debe; }
       if ('debe' in c) { var db = Math.round(Number(c.debe) * 100) / 100; if (db > 0) { a.debe = db; a.pagado = false; } else delete a.debe; }
+      if ('impresas' in c) { var ii = this.impresasIncluidas(c.impresas); if (Object.keys(ii).length) a.impresas = ii; else delete a.impresas; }
       m[id] = a; guardarK('nc-sesion-fotos', m);
       // si ya envió su selección y espera pagar, el cobro se ajusta al cambio (o se anula si ya no hay extras)
       var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], L = S ? this.selSesion(id) : null;
@@ -626,20 +628,56 @@
     IMPRESAS: ['4x6', '5x7', '8x10', '11x17', 'cartera'],   // los mismos tamaños de «crear paquete»
     partesCobro: function (q) { var p = q.partes || { extras: q.monto }; return { extras: Number(p.extras) || 0, paquete: Number(p.paquete) || 0, impresas: Number(p.impresas) || 0 }; },
     textoPartes: function (p) { return [['extras', 'fotos extra'], ['paquete', 'saldo del paquete'], ['impresas', 'fotos impresas']].filter(function (x) { return p[x[0]] > 0; }).map(function (x) { return x[1] + ' ' + dinero(p[x[0]]); }).join(' + '); },
-    textoImpresas: function (l) { return (l || []).map(function (i) { return i.cant + ' × ' + String(i.nombre).replace('Foto impresa ', ''); }).join(', '); },
-    // el nombre y el precio salen del catálogo, nunca de lo que mande el teléfono; lo que ya pagó no se puede quitar
-    limpiarImpresas: function (l, pagadas) {
-      var yo = this; pagadas = pagadas || {};
+    // 20-12-2026 (Nelson): cada impresa dice QUÉ foto es (i.fotos = [{ foto, cant }]); las de antes solo traían la cantidad
+    textoImpresas: function (l) {
+      return (l || []).map(function (i) {
+        var f = (i.fotos || []).map(function (x) { return x.foto + (x.cant > 1 ? ' ×' + x.cant : ''); }).join(', ');
+        return i.cant + ' × ' + String(i.nombre).replace('Foto impresa ', '') + (f ? ' (' + f + ')' : '');
+      }).join(' · ');
+    },
+    // 20-12-2026 (Nelson): impresas que trae el paquete de cada persona = { '8x10': 1, ... }. Se ponen en cada galería:
+    // sesión → donde van las fotos incluidas; cobertura o carrera → ⚙️ Regla y precios. Precios: los del catálogo de siempre.
+    impresasIncluidas: function (x) {
+      var r = {}; this.IMPRESAS.forEach(function (id) { var n = Math.floor(Number(x && x[id])) || 0; if (n > 0) r[id] = Math.min(20, n); }); return r;
+    },
+    nombreImpresa: function (id) { var c = this.CATALOGO.filter(function (x) { return x.id === id; })[0]; return c ? c.nombre.replace('Foto impresa ', '') : id; },
+    textoIncluidas: function (inc) {
+      var yo = this; return this.IMPRESAS.filter(function (id) { return inc && inc[id]; }).map(function (id) { return inc[id] + (inc[id] === 1 ? ' impresa ' : ' impresas ') + yo.nombreImpresa(id); }).join(' y ');
+    },
+    // las que hay que cobrar: lo pedido menos lo incluido menos lo ya pagado (por tamaño)
+    impresasACobrar: function (l, inc, pagadas) {
+      inc = inc || {}; pagadas = pagadas || {};
+      return (l || []).map(function (i) { return { producto: i.producto, nombre: i.nombre, precio: i.precio, cant: Math.max(0, i.cant - (inc[i.producto] || 0) - (pagadas[i.producto] || 0)) }; }).filter(function (i) { return i.cant > 0; });
+    },
+    montoImpresas: function (l) { return Math.round((l || []).reduce(function (t, i) { return t + i.cant * i.precio; }, 0) * 100) / 100; },
+    // el nombre y el precio salen del catálogo, nunca de lo que mande el teléfono; lo que ya pagó no se puede quitar.
+    // fotosOk: solo se imprimen fotos de esa lista (sus ❤). inc: las incluidas (si ya pagó alguna, esas tampoco se quitan).
+    limpiarImpresas: function (l, pagadas, inc, fotosOk) {
+      var yo = this; pagadas = pagadas || {}; inc = inc || {}; l = Array.isArray(l) ? l : [];
       return this.IMPRESAS.map(function (id) {
-        var n = 0; (Array.isArray(l) ? l : []).forEach(function (i) { if (i && i.producto === id) n = Math.floor(Number(i.cant)) || 0; });
-        var c = yo.CATALOGO.filter(function (x) { return x.id === id; })[0];
-        return { producto: id, nombre: c.nombre, precio: c.precio, cant: Math.max(pagadas[id] || 0, Math.min(50, Math.max(0, n))) };
+        var n = 0, conFoto = false, porFoto = {};
+        l.forEach(function (i) {
+          if (!i || i.producto !== id) return;
+          if (Array.isArray(i.fotos)) {
+            conFoto = true;
+            i.fotos.forEach(function (x) {
+              var nom = String((x && x.foto) || '').slice(0, 120), k = Math.min(20, Math.max(0, Math.floor(Number(x && x.cant)) || 0));
+              if (nom && k && (!fotosOk || fotosOk.indexOf(nom) >= 0)) porFoto[nom] = Math.min(20, (porFoto[nom] || 0) + k);
+            });
+          } else n = Math.floor(Number(i.cant)) || 0;
+        });
+        var fotos = Object.keys(porFoto).slice(0, 50).map(function (k) { return { foto: k, cant: porFoto[k] }; });
+        if (conFoto) n = fotos.reduce(function (t, x) { return t + x.cant; }, 0);
+        var c = yo.CATALOGO.filter(function (x) { return x.id === id; })[0], min = pagadas[id] ? pagadas[id] + (inc[id] || 0) : 0;
+        var o = { producto: id, nombre: c.nombre, precio: c.precio, cant: Math.max(min, Math.min(50, Math.max(0, n))) };
+        if (fotos.length) o.fotos = fotos;
+        return o;
       }).filter(function (i) { return i.cant > 0; });
     },
     cuentaSesion: function (S, L) {
       var x = this.extrasSesion(S, (L.fotos || []).length), c = this.cobroExtras(S.id);
-      var nuevas = (L.impresas || []).map(function (i) { return { producto: i.producto, nombre: i.nombre, precio: i.precio, cant: i.cant - (c.impresas[i.producto] || 0) }; }).filter(function (i) { return i.cant > 0; });
-      var p = { extras: Math.max(0, x.monto - c.pagado), paquete: x.fotos.debe, impresas: nuevas.reduce(function (t, i) { return t + i.cant * i.precio; }, 0) };
+      var nuevas = this.impresasACobrar(L.impresas, x.fotos.impresas, c.impresas);   // 20-12-2026: las incluidas en su paquete no se cobran
+      var p = { extras: Math.max(0, x.monto - c.pagado), paquete: x.fotos.debe, impresas: this.montoImpresas(nuevas) };
       return { x: x, cobro: c, partes: p, nuevas: nuevas, falta: Math.round((p.extras + p.paquete + p.impresas) * 100) / 100 };
     },
     // las fotos extra y las impresas se cobran solo cuando ya envió su selección; antes, nada más el saldo del paquete
@@ -672,7 +710,7 @@
     },
     enviarSelSesion: function (S, tel, impresas) {
       var L = this.listaSesion(S.id, tel); L.enviada = iso();
-      if (impresas) L.impresas = this.limpiarImpresas(impresas, this.cobroExtras(S.id).impresas);   // sin el dato (página vieja abierta) quedan las de antes
+      if (impresas) L.impresas = this.limpiarImpresas(impresas, this.cobroExtras(S.id).impresas, this.fotosSesion(S).impresas, L.fotos);   // sin el dato (página vieja abierta) quedan las de antes
       this.guardarListaSesion(S.id, tel, L);
       var n = L.fotos.length, x = this.extrasSesion(S, n), inc = x.fotos.incluidas, notas = Object.keys(L.notas || {}).filter(function (k) { return L.notas[k]; }).length;
       // 06-12-2026: si vuelve a enviar, se ajusta el MISMO cobro (antes se creaba otro); si ya pagó una parte, solo se cobra la diferencia
@@ -683,7 +721,7 @@
         texto: '❤ ' + S.cliente + ' eligió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de prueba de ' + S.sesion +
           (x.fotos.ilimitada ? ' (sesión ilimitada)' : inc ? ' (' + inc + ' incluidas' + (x.n ? ' + ' + x.n + ' extra = ' + dinero(x.monto) + (k.partes.extras ? '' : ' · ya pagadas') : '') + ')' : ' (sin cantidad de fotos: no se cobraron extras)') +
           (notas ? ' · ' + notas + ' con nota' : '') +
-          (imp ? '\n🖼️ Impresas: ' + imp : '') + (falta ? '\n⏳ Le toca pagar ' + dinero(falta) + ' por Yappy' + (det.indexOf(' + ') > 0 ? ' (' + det + ')' : ': ' + det) : '') +
+          (imp ? '\n🖼️ Impresas: ' + imp + (Object.keys(x.fotos.impresas).length ? ' (su paquete incluye ' + this.textoIncluidas(x.fotos.impresas) + ')' : '') : '') + (falta ? '\n⏳ Le toca pagar ' + dinero(falta) + ' por Yappy' + (det.indexOf(' + ') > 0 ? ' (' + det + ')' : ': ' + det) : '') +
           (raiz.NC_SITIO ? '\n✏️ Ya está en tu cola: ' + raiz.NC_SITIO + 'galeria-admin.html#ediciones' : '') });
       return L;
     },
@@ -806,6 +844,11 @@
     eventos: function () { return raiz.NC_EVENTOS || leerK('nc-eventos', []); },
     eventoCrudo: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
     evento: function (id) { return this.conUniones(this.eventoCrudo(id)); },   // 12-12-2026: con las uniones del directorio
+    impresasUsadas: function (eventoId, tel) {
+      var r = {}, t = soloDigitos(tel);
+      leer().forEach(function (q) { if (q.evento !== eventoId || q.tel !== t || q.borrado || q.estado === 'vencido' || q.tipo) return; (q.impresas || []).forEach(function (i) { r[i.producto] = (r[i.producto] || 0) + i.cant; }); });
+      return r;
+    },
     pedidoCarrera: function (eventoId, d) {
       var E = this.evento(eventoId); if (!E) return { ok: false, title: 'No encontramos ese álbum' };
       var yo = this, porNombre = {}; E.fotos.forEach(function (f) { porNombre[f.nombre] = f; });
@@ -833,10 +876,17 @@
       if (regalo.length) { var okR = false; try { okR = vip().usarRegalo(tel, ticketNuevo); } catch (e) {} if (!okR) { regalo = []; monto = this.calcular(E.id, pag.length, !!cap, !!lib, yaUso); } }
       // el uso del código se cuenta al pedir (el aviso a Nelson sale al crearlo, porque entra gratis a la fila)
       if (cort) this.usarCodigoFotos(cort.codigo);
+      // 20-12-2026 (Nelson): impresas al pedir. Las incluidas son por persona en ese álbum (las ya usadas en otro pedido no se repiten).
+      var imp = this.limpiarImpresas(d.impresas, null, null, fotos), incE = P.impresas || {}, usadas = this.impresasUsadas(E.id, tel), incQ = {};
+      Object.keys(incE).forEach(function (k) { incQ[k] = Math.max(0, incE[k] - (usadas[k] || 0)); });
+      var impCobrar = this.impresasACobrar(imp, incQ, {}), montoImp = this.montoImpresas(impCobrar), impInc = {};
+      imp.forEach(function (i) { var k = Math.min(i.cant, incQ[i.producto] || 0); if (k) impInc[i.producto] = k; });
+      var montoFotos = monto; monto = Math.round((monto + montoImp) * 100) / 100;
       var p = this.crear({ evento: E.id, eventoNombre: E.nombre, evTipo: E.tipo || 'carrera', nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
         dorsal: dor || (c && c.dorsal) || '', fotos: fotos, gratis: gratis, regaloFotos: regalo, monto: monto, captura: cap, capturaArchivo: d.capturaArchivo || null,
         finisher: fotos.indexOf(d.finisher) >= 0 ? d.finisher : null, patrocinio: lib && !cort ? (lib.patrocinador || 'sí') : null, cortesia: cort ? cort.codigo : null,
-        gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null });
+        gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null,
+        impresas: imp.length ? imp : undefined, impresasIncluidas: Object.keys(impInc).length ? impInc : undefined, partes: montoImp ? { extras: montoFotos, impresas: montoImp } : undefined });
       return { ok: true, pedido: p, vaPor: this.vaPor(E.id) };
     },
     // el álbum para la página pública: las copias LIMPIAS (sin logo) solo salen si Nelson lo liberó por patrocinio
@@ -954,7 +1004,7 @@
       pub.incluidas = f.incluidas;
       return { ok: true, sesion: pub, duena: duena, mia: this.listaSesion(id, t), otros: otros, plazo: this.plazoSesion(S).toISOString(),
         // precio: el propio que puso Nelson (menor a $15 = descuento VIP; la galería le avisa a la dueña)
-        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, texto: f.texto, vista: f.vista, precio: f.precio, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0, debe: duena ? f.debe : 0, impresasPagadas: c ? c.impresas : {},
+        cuenta: { incluidas: f.incluidas, ilimitada: f.ilimitada, texto: f.texto, vista: f.vista, precio: f.precio, precios: precios, porFoto: porFoto, pagado: c ? c.pagado : 0, debe: duena ? f.debe : 0, impresasPagadas: c ? c.impresas : {}, impresasIncluidas: f.impresas,
           cobro: c && c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel, partes: this.partesCobro(c.espera) } : null, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '' } };
     },
     guardarMiLista: function (id, tel, nombre, fotos, notas) {

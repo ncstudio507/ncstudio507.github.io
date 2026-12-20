@@ -178,8 +178,9 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261220"></script>
+<script src="tienda.js?v=20261220b"></script>
 <script src="nc-api.js?v=20261220"></script>
+<script src="nc-impresas.js?v=20261220"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261218"></script>
 <script>
@@ -674,10 +675,19 @@ body:not(.publica) .solo-publica{display:none}
     var cap = document.getElementById('cap');
     if (cap) cap.onchange = function () { if (this.files.length) { captura = this.files[0].name; capFile = this.files[0]; tot(); pintarCarro(); } };
     document.getElementById('p1x').onclick = function () { modal.hidden = true; };
-    document.getElementById('p1ok').onclick = paso2;
+    document.getElementById('p1ok').onclick = pasoImp;
+  }
+  // 20-12-2026 (Nelson): impresas al pedir, escogidas entre sus ❤. Las incluidas por persona se ponen en ⚙️ Regla y precios;
+  // el resto se paga en el mismo Yappy. El servidor lo recalcula (y no repite las incluidas que ya usó en otro pedido).
+  var IMPS = [], INCIMP = P.impresas || {};
+  function costoImp() { return NCImpresas.monto(IMPS, INCIMP, {}); }
+  function pasoImp() {
+    var mias = sel.map(function (n) { return porNombre[n]; }).filter(Boolean).map(function (f) { return { nombre: f.nombre, src: miniDe(f) }; });
+    modal.hidden = false;
+    NCImpresas.paso(caja, { fotos: mias, inc: INCIMP, actual: IMPS, listo: function (l) { IMPS = l; paso2(); }, volver: function (l) { IMPS = l; paso1(); } });
   }
   function paso2() {
-    var t = total();
+    var t = Math.round((total() + costoImp()) * 100) / 100;
     mostrar('<h3>Tus datos</h3><p class="nota" style="margin-top:0">Te avisamos por WhatsApp cuando tus fotos estén listas.</p>' +
       '<label class="campo">Nombre y apellido<input type="text" id="fNom" autocomplete="name"></label>' +
       '<label class="campo">Celular (WhatsApp)<input type="tel" id="fTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
@@ -689,12 +699,12 @@ body:not(.publica) .solo-publica{display:none}
       (t && !captura && !LIB ? '<p class="nota" id="fRecCap" style="margin:0 0 10px">⭐ Recuerda: con la captura de que sigues a NC ' + promoTexto(pagadas().length) + '. <a href="#" id="volverCap">Subir captura</a></p>' : '') +
       '<p class="nota" id="fErr" style="color:#ffb4a8"></p>' +
       '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : PAQ && GR ? 'Pedir mis fotos' : 'Pedir mis fotos gratis') + '</button></div>');
-    document.getElementById('p2b').onclick = paso1;
+    document.getElementById('p2b').onclick = pasoImp;
     var vc = document.getElementById('volverCap'); if (vc) vc.onclick = function (ev) { ev.preventDefault(); paso1(); };
     // regalo de bienvenida de la Zona VIP: si ese número lo tiene sin usar, se ofrece (el servidor lo vuelve a revisar)
     var REG = T.REGALO || { fotos: 3 }, conRegalo = false, telVisto = '', codigoOk = '';
     function botonPagar() {
-      var n = pagadas().length, x = codigoOk ? 0 : conRegalo ? precio(Math.max(0, n - REG.fotos), !!captura) : t;
+      var n = pagadas().length, x = (codigoOk ? 0 : conRegalo ? precio(Math.max(0, n - REG.fotos), !!captura) : total()) + costoImp();   // el código y el regalo son de fotos, no de impresas
       document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : PAQ && GR ? 'Pedir mis fotos' : 'Pedir mis fotos gratis';
     }
     document.getElementById('fTel').addEventListener('blur', function () {
@@ -746,7 +756,7 @@ body:not(.publica) .solo-publica{display:none}
     var mejor = Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a]; })[0];
     return E.corredores.filter(function (x) { return x.id === mejor; })[0] || null;
   }
-  function fin() { sel = []; captura = null; capFile = null; finisher = ''; guardar(); modal.hidden = true; pintarCarro(); irTab('todas'); }
+  function fin() { sel = []; IMPS = []; captura = null; capFile = null; finisher = ''; guardar(); modal.hidden = true; pintarCarro(); irTab('todas'); }
   // el pedido se guarda al momento (así queda el contacto) pero NO entra a la fila hasta que llega el Yappy.
   // El servidor recalcula el precio, las grupales y las gratis de patrocinio: lo de esta página es solo para mostrar.
   function confirmar(datos) {
@@ -754,7 +764,7 @@ body:not(.publica) .solo-publica{display:none}
     var subir = capFile && !LIB ? A.subirFoto('captura', capFile, { tel: datos.tel }).catch(function () { return null; }) : Promise.resolve(null);
     subir.then(function (c) {
       return A.gal('pedidoCarrera', [E.id, { nombre: datos.nombre, tel: datos.tel, correo: datos.correo, dorsal: datos.dorsal, fotos: sel.slice(),
-        captura: LIB ? null : captura, capturaArchivo: c && c.archivo, finisher: finisher || null, regalo: !!datos.regalo, codigo: datos.codigo || '' }]);
+        captura: LIB ? null : captura, capturaArchivo: c && c.archivo, finisher: finisher || null, regalo: !!datos.regalo, codigo: datos.codigo || '', impresas: IMPS }]);
     }).then(function (r) {
       if (!r || !r.ok) { var e = document.getElementById('fErr'); if (e) e.textContent = (r && r.title) || 'No se pudo guardar.'; if (b) { b.disabled = false; b.textContent = 'Intentar otra vez'; } return; }
       if (r.pedido.estado === 'esperando') esperarYappy(r.pedido); else ticketListo(r.pedido, r.vaPor);

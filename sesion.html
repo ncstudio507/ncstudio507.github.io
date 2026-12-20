@@ -100,8 +100,9 @@
 <script src="nc-guardar.js?v=20261129b"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261220"></script>
+<script src="tienda.js?v=20261220b"></script>
 <script src="nc-api.js?v=20261220"></script>
+<script src="nc-impresas.js?v=20261220"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="vip-menu.js?v=20261124"></script>
 <script>/* Zona VIP unificada (24-11-2026): mismo menú si la clienta entró a su VIP en este celular */ window.NCVip && NCVip.usar("galerias");</script>
@@ -354,19 +355,23 @@
     document.getElementById('soloFav').onclick = function () { soloFav = !soloFav; this.textContent = soloFav ? 'Ver todas' : 'Ver mis ♡'; pintar(); pintarCuenta(); window.scrollTo(0, 0); };
     // 15-12-2026 (Nelson): antes de pagar se ofrecen las impresas, igual que en «crear paquete»; después, la cuenta completa
     // (fotos extra + lo que debe de su paquete + impresas) en un solo Yappy. El servidor vuelve a calcularlo todo.
-    var IMP = {}, YAIMP = CU.impresasPagadas || {}, TAM = T.IMPRESAS.map(function (id) { return T.CATALOGO.filter(function (c) { return c.id === id; })[0]; });
-    (L.impresas || []).forEach(function (i) { IMP[i.producto] = i.cant; });
-    function impLista() { return TAM.filter(function (c) { return IMP[c.id] > 0; }).map(function (c) { return { producto: c.id, nombre: c.nombre, precio: c.precio, cant: IMP[c.id] }; }); }
+    // 20-12-2026 (Nelson): cada impresa dice QUÉ foto es (se escoge entre sus ❤) y su paquete puede traer impresas incluidas
+    var YAIMP = CU.impresasPagadas || {}, INCIMP = CU.impresasIncluidas || {};
+    var IMPS = (L.impresas || []).filter(function (i) { return i.fotos; }).map(function (i) { return { producto: i.producto, fotos: i.fotos }; });
+    function impLista() {   // con nombre y cantidad, para mostrar (el servidor pone el precio)
+      return IMPS.map(function (i) { var c = T.CATALOGO.filter(function (x) { return x.id === i.producto; })[0]; return { producto: i.producto, nombre: c.nombre, precio: c.precio, fotos: i.fotos, cant: i.fotos.reduce(function (t, x) { return t + x.cant; }, 0) }; });
+    }
     function cuentaYa() {
       var p = { extras: Math.max(0, precioDe(inc ? Math.max(0, fav.length - inc) : 0) - (CU.pagado || 0)), paquete: CU.debe || 0,
-        impresas: impLista().reduce(function (t, i) { return t + Math.max(0, i.cant - (YAIMP[i.producto] || 0)) * i.precio; }, 0) };
+        impresas: NCImpresas.monto(IMPS, INCIMP, YAIMP) };
       p.total = p.extras + p.paquete + p.impresas; return p;
     }
     function cuentaHtml(p, total) {
       return '<div class="cta">' + [['extras', '📸 Fotos extra'], ['paquete', '💵 Saldo de tu paquete'], ['impresas', '🖼️ Fotos impresas']].filter(function (x) { return p[x[0]] > 0; })
         .map(function (x) { return '<div><span>' + x[1] + '</span><span>' + $(p[x[0]]) + '</span></div>'; }).join('') + '<div class="tot"><span>Total</span><span>' + $(total) + '</span></div></div>';
     }
-    document.getElementById('enviar').onclick = function () { if (impLista().length) tamanos(); else ofrecer(); };
+    // con impresas incluidas va directo a escogerlas; si no, primero se le pregunta
+    document.getElementById('enviar').onclick = function () { if (IMPS.length || Object.keys(INCIMP).length) tamanos(); else ofrecer(); };
     function ofrecer() {
       caja.innerHTML = '<h3>¿Deseas fotos impresas?</h3><p class="nota" style="margin-top:0">Lleva tus fotos favoritas en papel fotográfico profesional: desde tamaño cartera hasta 11×17 para enmarcar.</p>' +
         '<div class="fila"><button class="btn" id="ofSi">Sí, quiero ver los tamaños</button><button class="btn sec" id="ofNo">No, gracias</button></div>';
@@ -375,19 +380,10 @@
       document.getElementById('ofNo').onclick = resumen;
     }
     function tamanos() {
-      caja.innerHTML = '<h3>Elige tus fotos impresas</h3><div class="guia-tam">' + document.getElementById('guiaTam').innerHTML + '</div><p class="nota">¿Cuántas quieres de cada tamaño?</p>' +
-        TAM.map(function (c) {
-          return '<div class="tam"><span>' + esc(c.nombre) + '<small>' + $(c.precio) + ' c/u' + (YAIMP[c.id] ? ' · ya pagaste ' + YAIMP[c.id] : '') + '</small></span><span class="pm"><button data-menos="' + c.id + '" aria-label="Quitar uno: ' + esc(c.nombre) + '">−</button>' +
-            '<b data-cuantas="' + c.id + '" aria-live="polite"></b><button data-mas="' + c.id + '" aria-label="Agregar uno: ' + esc(c.nombre) + '">+</button></span></div>';
-        }).join('') + '<p class="res" id="tamTot"></p><p class="nota">¿Quieres imprimir una foto en especial? Ábrela, toca «Nota» y escribe el tamaño.</p>' +
-        '<div class="fila"><button class="btn sec" id="tamX">Volver a las fotos</button><button class="btn" id="tamOk">Continuar</button></div>';
+      var mias = fav.map(function (n) { return fotos.filter(function (f) { return f.nombre === n; })[0]; }).filter(Boolean);
       modal.hidden = false;
-      function pinta() { TAM.forEach(function (c) { caja.querySelector('[data-cuantas="' + c.id + '"]').textContent = IMP[c.id] || 0; }); document.getElementById('tamTot').textContent = 'Impresas: ' + $(cuentaYa().impresas); }
-      caja.querySelectorAll('[data-mas]').forEach(function (b) { b.onclick = function () { var k = b.dataset.mas; IMP[k] = Math.min(50, (IMP[k] || 0) + 1); pinta(); }; });
-      caja.querySelectorAll('[data-menos]').forEach(function (b) { b.onclick = function () { var k = b.dataset.menos; IMP[k] = Math.max(YAIMP[k] || 0, (IMP[k] || 0) - 1); pinta(); }; });
-      document.getElementById('tamX').onclick = function () { modal.hidden = true; };
-      document.getElementById('tamOk').onclick = resumen;
-      pinta();
+      NCImpresas.paso(caja, { fotos: mias, inc: INCIMP, pagadas: YAIMP, actual: IMPS,
+        listo: function (l) { IMPS = l; resumen(); }, volver: function (l) { IMPS = l; modal.hidden = true; } });
     }
     function resumen() {
       var extra = inc ? Math.max(0, fav.length - inc) : 0, falta = inc ? inc - fav.length : 0, nn = Object.keys(L.notas).length, p = cuentaYa(), imp = impLista();

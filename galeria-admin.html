@@ -93,7 +93,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261220"></script>
+<script src="tienda.js?v=20261220b"></script>
 <script src="nc-api.js?v=20261220"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -170,6 +170,20 @@ function panel() {
   }
 
   // ---------------- sesiones: galerías privadas de la Zona VIP (nunca en News)
+  // 20-12-2026 (Nelson): impresas incluidas en el paquete (cuántas de cada tamaño). Sesiones y ⚙️ Regla y precios.
+  // Los precios de las que piden aparte son los del catálogo de siempre.
+  function campoImpresas(inc, titulo) {
+    inc = inc || {};
+    return '<div class="nota" style="margin:8px 0 2px">🖼️ <b>' + titulo + '</b> (0 = ninguna; las demás las pagan aparte a precio de siempre)</div><div class="link" style="flex-wrap:wrap;gap:8px">' +
+      T.IMPRESAS.map(function (id) {
+        return '<label class="nota" style="display:flex;gap:4px;align-items:center;margin:0">' + esc(T.nombreImpresa(id)) + ' <input type="number" min="0" max="20" data-impn="' + id + '" value="' + (inc[id] || '') + '" placeholder="0" style="width:56px"></label>';
+      }).join('') + '</div>';
+  }
+  function leerImpresas(div) {
+    var r = {}; if (!div) return r;
+    div.querySelectorAll('[data-impn]').forEach(function (x) { var n = Math.floor(+x.value) || 0; if (n > 0) r[x.dataset.impn] = n; });
+    return r;
+  }
   // 15-12-2026 (Nelson): qué impresas pidió (tamaño y cantidad) y qué le falta pagar
   function impresasHtml(l, espera) {
     return '<div class="nota">🖼️ ' + ((l || []).length ? 'Impresas: <b>' + esc(T.textoImpresas(l)) + '</b>' + (espera && T.partesCobro(espera).impresas ? ' · <span class="mal">⏳ sin pagar</span>' : ' · <span class="ok">✅ pagadas</span>') : 'No pidió impresas') + '</div>' +
@@ -205,13 +219,14 @@ function panel() {
           ['pruebas', 'finales'].filter(function (t) { return s[t]; }).map(function (t) {
             return '<div class="link"><input readonly value="' + esc(lk(s, t)) + '" aria-label="Link"><button class="mini-btn" data-scop="' + i + ':' + t + '">Copiar ' + t + '</button><a class="mini-btn" target="_blank" href="' + esc(lk(s, t)) + '">Abrir</a></div>';
           }).join('') +
-          '<div class="nota">' + (s.pruebas ? s.pruebas.length + ' pruebas' : 'sin pruebas') + (fs.ilimitada ? ' · ilimitada' : fs.incluidas ? ' · paquete de ' + fs.incluidas : ' · <span class="mal">sin cantidad de fotos</span>') + ' · ' + (s.finales ? s.finales.length + ' finales' : 'finales pendientes') + '</div>' +
+          '<div class="nota">' + (s.pruebas ? s.pruebas.length + ' pruebas' : 'sin pruebas') + (fs.ilimitada ? ' · ilimitada' : fs.incluidas ? ' · paquete de ' + fs.incluidas : ' · <span class="mal">sin cantidad de fotos</span>') + (Object.keys(fs.impresas || {}).length ? ' · 🖼️ ' + esc(T.textoIncluidas(fs.impresas)) : '') + ' · ' + (s.finales ? s.finales.length + ' finales' : 'finales pendientes') + '</div>' +
           // 06-12-2026 (Nelson): cuántas incluye, si es ilimitada y el precio de cada extra (vacío = la escala que baja, como «crear paquete»)
           (s.finales ? '' : '<div class="link" style="flex-wrap:wrap;gap:6px;align-items:center"><span class="nota">📸 Incluidas</span>' +
             '<input type="number" min="1" data-finc="' + i + '" value="' + (fs.incluidas || '') + '" placeholder="?" style="width:70px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
             '<label class="nota" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-filim="' + i + '"' + (fs.ilimitada ? ' checked' : '') + '> ilimitada</label>' +
             '<span class="nota">· $ por extra</span><input type="number" min="0" step="0.5" data-fpre="' + i + '" value="' + (fs.precio || '') + '" placeholder="baja solo" style="width:90px"' + (fs.ilimitada ? ' disabled' : '') + '>' +
             '</div><div data-fvis="' + i + '">' + campoVista(fs.vista, true) + '</div><textarea data-ftxt="' + i + '" rows="4" maxlength="1000" aria-label="Texto de arriba que ve la clienta" placeholder="Texto de arriba que ve la clienta (opcional). Ej.: Tu paquete incluye ' + (fs.incluidas || 10) + ' fotos editadas. Márcalas con ♡ y te las editamos. ¡Gracias por compartir este día con nosotros! 🧡" style="width:100%;margin:6px 0">' + esc(fs.texto) + '</textarea>' +
+            '<div data-fimp="' + i + '">' + campoImpresas(fs.impresas, 'Impresas que trae su paquete') + '</div>' +
             '<button class="mini-btn na" data-fok="' + i + '">Guardar</button>' +
             (fs.incluidas && !fs.ilimitada ? '<div class="nota">Extras: ' + [1, 2, 3, 5, 10].map(function (k) { return '+' + k + ' = ' + $(T.precioExtras(fs, k)); }).join(' · ') + '</div>' : '')) +
           // 15-12-2026 (Nelson): ¿ya pagó su paquete? Si no, lo que debe se suma a sus extras e impresas cuando envía su selección
@@ -262,6 +277,7 @@ function panel() {
       var c = il ? { ilimitada: true } : n ? { incluidas: n, ilimitada: false, precio: pr } : {};
       c.vista = leerVista(box.querySelector('[data-fvis="' + i + '"]'), f0.vista);
       c.texto = il ? txt : T.ponerAlDia(txt, f0.incluidas, n, f0.precio, pr);
+      c.impresas = leerImpresas(box.querySelector('[data-fimp="' + i + '"]'));
       T.ponerFotosSesion(L[i].id, c);
       b.textContent = '✓ Guardado'; setTimeout(function () { sesiones(cat); }, 700);
     }; });
@@ -634,8 +650,9 @@ function panel() {
   // Se juntan álbumes de cobertura: el link de cualquiera abre con pestañas arriba; cada pestaña es su álbum, con su regla y precios.
   function nombrePestana(e) { return /pre.?gradua/i.test(e.nombre) ? 'Pregraduación' : /gradua/i.test(e.nombre) ? 'Graduación' : e.nombre; }
   function textoJuntar(e) {
-    var j = T.precios(e.id).juntar; if (!j) return '';
-    return ' 🗂 En pestañas: ' + j.map(function (x) { return x.id === e.id ? '<b>' + esc(x.nombre) + '</b>' : esc(x.nombre); }).join(' · ') + '.';
+    var ii = T.precios(e.id).impresas, ti = ii && Object.keys(ii).length ? ' 🖼️ Cada persona tiene incluida(s): ' + esc(T.textoIncluidas(ii)) + '.' : '';
+    var j = T.precios(e.id).juntar; if (!j) return ti;
+    return ti + ' 🗂 En pestañas: ' + j.map(function (x) { return x.id === e.id ? '<b>' + esc(x.nombre) + '</b>' : esc(x.nombre); }).join(' · ') + '.';
   }
   function juntarCaja(e, q) {
     var J = T.precios(e.id).juntar || [], nom = {}; J.forEach(function (x) { nom[x.id] = x.nombre; });
@@ -708,6 +725,7 @@ function panel() {
           '<div data-r="patrocinio"><div class="nota">¿Quién patrocina? (opcional, sale en el álbum)</div><div class="link"><input data-k="pat" value="' + esc(L && R === 'patrocinio' ? L.patrocinador : '') + '" placeholder="Nombre del patrocinador"></div></div>' +
           '<div data-r="descarga"><div class="nota">Precio de cada foto editada</div><div class="link">' + inp('pd', PP.extra) + '</div><div class="nota">Aviso de arriba (después de «Estas fotos están sin editar.»)</div><div class="link"><textarea data-k="red" rows="4" style="width:100%">' + esc(R === 'descarga' && PP.texto || textoDescarga(PP.extra)) + '</textarea></div></div>' +
           '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(R !== 'descarga' && PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
+          '<div data-primp>' + campoImpresas(P.impresas, 'Impresas incluidas por persona') + '</div>' +
           (catEvento(e) === 'cobertura' && (e.corredores || []).length ? '<div data-uni></div>' : '') +
           '<div class="acciones"><button class="mini-btn na" data-prok>Guardar</button><button class="mini-btn" data-prbase>Precios de siempre</button></div></div>';
         var v = function (k) { return +q.querySelector('[data-k=' + k + ']').value || 0; };
@@ -721,13 +739,13 @@ function panel() {
           if (r === 'paquete') { var tx = q.querySelector('[data-k=rec]').value.trim(); pat.modo = 'paquete'; pat.texto = !tx || (!pat.gratis && /incluye/i.test(tx)) || tx === T.textoPaquete(e.nombre, P) ? '' : T.ponerAlDia(tx, PP.gratis, pat.gratis, PP.extra, pat.extra); }
           if (r === 'descarga') { var td = q.querySelector('[data-k=red]').value.trim(); pat = { gratis: 0, extra: v('pd'), modo: 'paquete', descarga: true, texto: !td || td === textoDescarga(PP.extra) ? '' : T.ponerAlDia(td, 0, 0, PP.extra, v('pd')) }; }
           if (uni.valor()) pat.uniforme = uni.valor();
-          T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat });
+          T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat, impresas: leerImpresas(q.querySelector('[data-primp]')) });
           if (r === 'normal') { if (L) T.liberar(e.id, false); }
           else T.liberar(e.id, r === 'patrocinio' ? q.querySelector('[data-k=pat]').value.trim() : '');
           eventos();
         };
         q.querySelector('[data-prbase]').onclick = function () { if (confirm('¿Volver a los precios de siempre? La regla queda igual, pero las fotos gratis y el precio de las extras vuelven a ' + (R === 'descarga' ? 0 : 3) + ' y ' + T.dinero(T.PRECIOS_BASE.patrocinio.extra) + '.')) {
-          var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista };   // la regla y el color se quedan
+          var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista, impresas: P.impresas };   // la regla, el color y las impresas incluidas se quedan
           if (R === 'paquete') np.patrocinio = { gratis: PP.gratis ? b0.gratis : 0, extra: b0.extra, modo: 'paquete', texto: T.ponerAlDia(PP.texto, PP.gratis, b0.gratis, PP.extra, b0.extra) };
           if (R === 'descarga') np.patrocinio = { gratis: 0, extra: b0.extra, modo: 'paquete', descarga: true, texto: T.ponerAlDia(PP.texto, 0, 0, PP.extra, b0.extra) };
           if (PP.uniforme) np.patrocinio = Object.assign(np.patrocinio || { gratis: b0.gratis, extra: b0.extra }, { uniforme: PP.uniforme });   // el directorio no cambia
