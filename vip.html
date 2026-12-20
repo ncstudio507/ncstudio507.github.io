@@ -487,6 +487,7 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   if (q.get("tel")) TEL = q.get("tel").replace(/\D/g, "").slice(-8);
   // 24-11-2026: viene de su galería de sesión para elegir; si en este celular está abierta la VIP de OTRO número, se cierra
   if (VOLVER && TEL && get("ncVipTok") && String(get("ncVipTok")).split(".")[0].slice(-8) !== TEL) { put("ncVipTok", ""); put("ncVipCache", ""); }
+  window.addEventListener("hashchange", function () { if (/^#admin$/i.test(location.hash)) location.replace("agendar.html"); });
   if (/^#admin$/i.test(location.hash)) location.replace("agendar.html");
   else if (get("ncVipTok")) cargar(); else if (q.get("cliente") || TEL) telefono(); else quien();
 })();
