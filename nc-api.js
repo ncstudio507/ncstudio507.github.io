@@ -86,7 +86,8 @@
         'ponerFotosSesion' /* 06-12-2026: fotos incluidas, ilimitada y precio de extras por sesión */,
         'unirPersonas', 'separarPersonas' /* 12-12-2026: unir personas repetidas del directorio */,
         'marcarPrivado' /* 12-12-2026: álbum privado, no sale en Eventos */,
-        'juntarAlbumes' /* 20-12-2026: álbumes juntos en pestañas */].forEach(function (fn) {
+        'juntarAlbumes' /* 20-12-2026: álbumes juntos en pestañas */,
+        'quitarFoto' /* 20-12-2026: 🗑️ quitar (o devolver) una foto de la galería y del directorio */].forEach(function (fn) {
         var orig = T[fn];
         T[fn] = function () {
           if (dentro) return orig.apply(T, arguments);

@@ -22,6 +22,19 @@
 .ev-adm .por{width:96px;height:96px;border-radius:10px;background-size:cover;background-position:center}
 .ev-adm h3{margin:0;font-family:Montserrat,sans-serif;color:var(--blanco);font-size:17px}
 .link{display:flex;gap:8px;margin:8px 0}
+/* 20-12-2026 (Nelson): «🖼️ Ver fotos» de una galería, con 🗑️ para quitar */
+.gfotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.gf{position:relative;border-radius:10px;overflow:hidden;background:#1d1c1c;display:flex;flex-direction:column}
+.gf .gfv{display:block;padding:0;border:0;background:none;cursor:zoom-in;aspect-ratio:1}
+.gf img{width:100%;height:100%;object-fit:cover;display:block}
+.gf small{font-size:11px;color:#bdb3a6;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gf .gfx{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.65);font-size:17px;cursor:pointer}
+.gf .gfx:hover,.gf .gfx:focus-visible{background:#b42318}
+.gf .gfu{position:absolute;top:6px;left:6px;background:#F99824;color:#222020;font:700 12px/1 Montserrat,sans-serif;padding:4px 7px;border-radius:999px}
+.gf .gfd{border:0;background:#F99824;color:#222020;font:700 12px Montserrat,sans-serif;padding:6px;cursor:pointer}
+.gf.fuera img{opacity:.45;filter:grayscale(1)}
+.gfgrande{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.gfgrande img{max-width:100%;max-height:100%;border-radius:8px}
 .link input,.sel,textarea{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--gris);background:#1d1c1c;color:var(--blanco);font:inherit;font-size:14px}
 textarea{width:100%;min-height:110px;padding:10px}
 .mini-btn{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--gris);background:transparent;color:var(--crema);cursor:pointer;font-family:Montserrat,sans-serif;font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
@@ -93,8 +106,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261220b"></script>
-<script src="nc-api.js?v=20261220"></script>
+<script src="tienda.js?v=20261220c"></script>
+<script src="nc-api.js?v=20261220b"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -201,6 +214,37 @@ function panel() {
     var m = q.querySelector('[data-vm]').value, s = +q.querySelector('[data-vs]').value || 2;
     return { modo: m, segundos: m !== 'bn' || (s === 2 && !antes.segundos) ? null : s };
   }
+  // 20-12-2026 (Nelson): «🖼️ Ver fotos» como en «Por publicar». Toca una para verla en grande; 🗑️ la quita de la galería
+  // y del directorio de rostros en todos lados (lo que subió la PC no se toca). Abajo quedan las «Quitadas» por si te equivocas.
+  var FOTOS_ABIERTAS = {};   // id|clase → la caja sigue abierta cuando el servidor repinta el panel
+  function fotosCaja(id, clase, q) {
+    if (!q) return; FOTOS_ABIERTAS[id + '|' + clase] = 1;
+    var L = T.fotosGaleria(id, clase), vivas = L.filter(function (f) { return !f.quitada; }), fuera = L.filter(function (f) { return f.quitada; });
+    var mini = function (f) { return f.mini || String(f.src || '').replace(/(lh3\.googleusercontent\.com\/d\/[\w-]+)=w\d+$/, '$1=w480'); };
+    var celda = function (f) {
+      return '<div class="gf' + (f.quitada ? ' fuera' : '') + '"><button class="gfv" data-gfv="' + esc(f.src) + '" aria-label="Ver en grande: ' + esc(f.nombre) + '"><img src="' + esc(mini(f)) + '" alt="' + esc(f.nombre) + '" loading="lazy"></button>' +
+        (f.usos ? '<span class="gfu" title="' + (clase ? 'Personas que la marcaron con ❤' : 'Pedidos pagados que la tienen') + '">' + (clase ? '❤ ' : '💲 ') + f.usos + '</span>' : '') +
+        (f.quitada ? '<button class="gfd" data-gfdev="' + esc(f.nombre) + '">↩️ Devolver</button>' : '<button class="gfx" data-gfx="' + esc(f.nombre) + '" aria-label="Quitar ' + esc(f.nombre) + '" title="Quitar de la galería">🗑️</button>') +
+        '<small>' + esc(f.nombre) + '</small></div>';
+    };
+    q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="acciones" style="justify-content:space-between;align-items:center;margin:0 0 8px"><b>' + vivas.length + ' fotos' + (clase ? ' (' + clase + ')' : '') + '</b><button class="mini-btn" data-gfcerrar>Cerrar</button></div>' +
+      '<p class="nota" style="margin:0 0 8px">Toca una para verla en grande · 🗑️ la quita de la galería' + (clase ? '' : ' y del directorio de rostros') + ' en todos lados.' + (clase ? ' ❤ = cuántas personas la marcaron.' : ' 💲 = cuántos pedidos pagados la tienen (la siguen teniendo).') + '</p>' +
+      (vivas.length ? '<div class="gfotos">' + vivas.map(celda).join('') + '</div>' : '<p class="vacio">No quedan fotos en esta galería.</p>') +
+      (fuera.length ? '<details style="margin-top:10px"><summary class="nota" style="cursor:pointer">🗑️ Quitadas (' + fuera.length + ') · por si te equivocaste</summary><div class="gfotos" style="margin-top:8px">' + fuera.map(celda).join('') + '</div></details>' : '') + '</div>';
+    q.querySelector('[data-gfcerrar]').onclick = function () { delete FOTOS_ABIERTAS[id + '|' + clase]; q.innerHTML = ''; };
+    q.querySelectorAll('[data-gfv]').forEach(function (b) { b.onclick = function () {
+      var w = document.createElement('div'); w.className = 'gfgrande'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Foto en grande');
+      w.innerHTML = '<img src="' + esc(b.dataset.gfv) + '" alt="">'; w.onclick = function () { w.remove(); }; document.body.appendChild(w);
+    }; });
+    q.querySelectorAll('[data-gfx]').forEach(function (b) { b.onclick = function () {
+      var n = b.dataset.gfx, f = L.filter(function (x) { return x.nombre === n; })[0];
+      if (f && f.usos && !confirm(clase ? f.usos + ' persona(s) la marcaron con ❤. Si no han enviado su selección, se les quita de sus ❤. ¿Quitarla?' : 'Esta foto ya la pagaron ' + f.usos + ' persona(s). La siguen teniendo en su pedido, pero sale de la galería. ¿Quitarla?')) return;
+      T.quitarFoto(id, n, clase); fotosCaja(id, clase, q);
+    }; });
+    q.querySelectorAll('[data-gfdev]').forEach(function (b) { b.onclick = function () { T.quitarFoto(id, b.dataset.gfdev, clase, true); fotosCaja(id, clase, q); }; });
+  }
+  // al repintar, vuelve a abrir las cajas de fotos que estaban abiertas
+  function reabrirFotos(box) { box.querySelectorAll('[data-ftbox]').forEach(function (q) { var k = q.dataset.ftbox; if (FOTOS_ABIERTAS[k]) { var p = k.split('|'); fotosCaja(p[0], p[1] || '', q); } }); }
   var LINKS = {};   // links de pago ya pedidos (se vacían al cambiar el monto)
   function sesiones(cat) {
     // 29-11-2026 (Nelson): por categoría. Pruebas = las que todavía no tienen finales; Finales = las que ya las tienen.
@@ -217,7 +261,8 @@ function panel() {
         var fs = T.fotosSesion(s), xs = T.extrasSesion(s, sel.fotos.length), cb = T.cobroExtras(s.id);
         return '<div class="tarjeta"><b>' + esc(s.cliente) + '</b> · ' + esc(s.sesion) + ' <span class="nota">· ' + esc(s.fecha) + '</span>' +
           ['pruebas', 'finales'].filter(function (t) { return s[t]; }).map(function (t) {
-            return '<div class="link"><input readonly value="' + esc(lk(s, t)) + '" aria-label="Link"><button class="mini-btn" data-scop="' + i + ':' + t + '">Copiar ' + t + '</button><a class="mini-btn" target="_blank" href="' + esc(lk(s, t)) + '">Abrir</a></div>';
+            return '<div class="link"><input readonly value="' + esc(lk(s, t)) + '" aria-label="Link"><button class="mini-btn" data-scop="' + i + ':' + t + '">Copiar ' + t + '</button><a class="mini-btn" target="_blank" href="' + esc(lk(s, t)) + '">Abrir</a>' +
+              '<button class="mini-btn" data-sfot="' + i + ':' + t + '">🖼️ Ver fotos</button></div><div data-ftbox="' + esc(s.id) + '|' + t + '"></div>';
           }).join('') +
           '<div class="nota">' + (s.pruebas ? s.pruebas.length + ' pruebas' : 'sin pruebas') + (fs.ilimitada ? ' · ilimitada' : fs.incluidas ? ' · paquete de ' + fs.incluidas : ' · <span class="mal">sin cantidad de fotos</span>') + (Object.keys(fs.impresas || {}).length ? ' · 🖼️ ' + esc(T.textoIncluidas(fs.impresas)) : '') + ' · ' + (s.finales ? s.finales.length + ' finales' : 'finales pendientes') + '</div>' +
           // 06-12-2026 (Nelson): cuántas incluye, si es ilimitada y el precio de cada extra (vacío = la escala que baja, como «crear paquete»)
@@ -249,6 +294,11 @@ function panel() {
       '<details class="tarjeta"><summary class="nota" style="cursor:pointer">Cómo crear una a mano</summary><div class="lista">procesar-sesion.ps1 -Link "&lt;carpeta Drive&gt;" -Cliente "Nombre" -Sesion "Sesión de …" -Tipo pruebas -Incluidas 10 -Tel 6xxxxxxx</div>' +
       '<p class="nota" style="margin:0">Para las finales, lo mismo con <b>-Tipo finales</b>: queda en la misma galería, con el mismo link. (Normalmente lo hace solo el vigilante de carpetas.)</p></details>';
     box.querySelectorAll('[data-scop]').forEach(function (b) { b.onclick = function () { var p = b.dataset.scop.split(':'); copiar(lk(L[p[0]], p[1]), b); }; });
+    box.querySelectorAll('[data-sfot]').forEach(function (b) { b.onclick = function () {
+      var p = b.dataset.sfot.split(':'), k = L[p[0]].id + '|' + p[1], q = box.querySelector('[data-ftbox="' + k.replace(/"/g, '\\"') + '"]');
+      if (q.innerHTML) { delete FOTOS_ABIERTAS[k]; q.innerHTML = ''; return; } fotosCaja(L[p[0]].id, p[1], q);
+    }; });
+    reabrirFotos(box);
     box.querySelectorAll('[data-slr]').forEach(function (b) { b.onclick = function () { copiar(T.selSesion(L[b.dataset.slr].id).fotos.join(', '), b); }; });
     box.querySelectorAll('[data-ext]').forEach(function (b) { b.onclick = function () { T.extenderSesion(L[b.dataset.ext].id, 2); sesiones(cat); }; });
     box.querySelectorAll('[data-fvis]').forEach(activarVista);
@@ -685,7 +735,7 @@ function panel() {
         if (EVCAT && catEvento(e) !== EVCAT) return '';
         var u = link(e);
         return '<div class="tarjeta ev-adm"><div class="por" style="background-image:url(&quot;' + esc(e.portada) + '&quot;)"></div><div>' +
-          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + e.fotos.length + ' fotos · ' + T.conUniones(e).corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
+          '<h3>' + esc(e.nombre) + '</h3><div class="nota">' + esc(e.fecha) + ' · ' + esc(e.lugar) + (e.fotos.length ? ' · ' + (e.fotos.length - T.quitadas(e.id).length) + ' fotos' + (T.quitadas(e.id).length ? ' (' + T.quitadas(e.id).length + ' quitadas)' : '') + ' · ' + T.conUniones(e).corredores.filter(function (c) { return !c.oculto; }).length + (e.tipo === 'cobertura' ? ' personas' : ' corredores') : '') + '</div>' +
           '<div class="link"><input readonly value="' + esc(u) + '" aria-label="Link del álbum"><button class="mini-btn na" data-copiar="' + i + '">Copiar</button></div>' +
           // 12-12-2026 (Nelson): pública = sale en Eventos; privada = solo con el link
           '<label class="nota" style="display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer"><input type="checkbox" data-priv="' + i + '"' + (T.privado(e.id) ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824">' +
@@ -698,10 +748,11 @@ function panel() {
           (e.tipo === 'carrera' || e.fotos.length ? '<button class="mini-btn na" data-precios="' + i + '">⚙️ Regla y precios</button>' : '') +
           ((e.corredores || []).length > 1 ? '<button class="mini-btn" data-unir="' + i + '">👥 Unir personas' + (T.uniones(e.id).length ? ' (' + T.uniones(e.id).length + ')' : '') + '</button>' : '') +
           (catEvento(e) === 'cobertura' ? '<button class="mini-btn" data-juntar="' + i + '">🗂 Juntar en pestañas' + (T.precios(e.id).juntar ? ' (' + T.precios(e.id).juntar.length + ')' : '') + '</button>' : '') +
+          (e.fotos.length ? '<button class="mini-btn na" data-evfot="' + i + '">🖼️ Ver fotos</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
           '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + textoJuntar(e) + '</p>' +
-          '<div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
+          '<div data-ftbox="' + esc(e.id) + '|"></div><div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
     box.querySelectorAll('[data-priv]').forEach(function (c) { c.onchange = function () { T.marcarPrivado(EV[c.dataset.priv].id, c.checked); eventos(); }; });
@@ -755,6 +806,11 @@ function panel() {
     box.querySelectorAll('[data-juntar]').forEach(function (b) {
       b.onclick = function () { var i = b.dataset.juntar, q = box.querySelector('[data-jnbox="' + i + '"]'); if (q.innerHTML) { q.innerHTML = ''; return; } juntarCaja(EV[i], q); };
     });
+    box.querySelectorAll('[data-evfot]').forEach(function (b) { b.onclick = function () {
+      var e = EV[b.dataset.evfot], k = e.id + '|', q = box.querySelector('[data-ftbox="' + k.replace(/"/g, '\\"') + '"]');
+      if (q.innerHTML) { delete FOTOS_ABIERTAS[k]; q.innerHTML = ''; return; } fotosCaja(e.id, '', q);
+    }; });
+    reabrirFotos(box);
     // 12-12-2026 (Nelson): unir a una persona que salió dos veces en el directorio de rostros.
     // Toca primero la cara que sobra y después la buena: las fotos de la que sobra pasan a la buena.
     box.querySelectorAll('[data-unir]').forEach(function (b) {

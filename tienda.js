@@ -30,6 +30,28 @@
   function dinero(x) { return '$' + Number(x || 0).toFixed(2); }
   function primero(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
   var ACTIVOS = { pagado: 1, edicion: 1 };
+  // 20-12-2026 (Nelson): fotos quitadas desde el panel (🗑️ en «Ver fotos»). No salen en la galería, el directorio de rostros
+  // ni los álbumes de grupo. Lo que sube la PC no se toca: la lista va aparte y aguanta que la PC vuelva a subir la galería.
+  // Clave: el id del álbum (eventos) o «id|pruebas» / «id|finales» (sesiones).
+  function quitadasK() { return leerK('nc-galeria-quitadas', {}) || {}; }
+  function sinQuitadas(lista, q) { if (!lista || !q || !q.length) return lista; return lista.filter(function (f) { return q.indexOf(typeof f === 'string' ? f : f && f.nombre) < 0; }); }
+  function copia(o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = o[k]; }); return x; }
+  function sesionesVivas() {
+    var m = quitadasK();
+    return (raiz.NC_SESIONES || []).map(function (S) {
+      if (!S || !(m[S.id + '|pruebas'] || m[S.id + '|finales'])) return S;
+      var X = copia(S); ['pruebas', 'finales'].forEach(function (c) { if (X[c]) X[c] = sinQuitadas(X[c], m[S.id + '|' + c]); });
+      return X;
+    });
+  }
+  function eventoSinQuitadas(E, m) {
+    var q = E && m[E.id]; if (!q || !q.length || !E.fotos) return E;
+    var X = copia(E); X.fotos = sinQuitadas(E.fotos, q);
+    var tiene = function (L, id) { return L.some(function (f) { return (f.corredores || []).indexOf(id) >= 0; }); };
+    if (E.corredores) X.corredores = E.corredores.filter(function (c) { return !tiene(E.fotos, c.id) || tiene(X.fotos, c.id); })   // sin fotos = sale del directorio
+      .map(function (c) { if (!c.fotos) return c; var d = copia(c); d.fotos = sinQuitadas(c.fotos, q); return d; });
+    return X;
+  }
 
   // dirección de la página (en el servidor la pone galeria.gs con CFG.SITE)
   function sitio() { return raiz.NC_SITIO || 'https://ncstudio507.github.io/'; }
@@ -373,7 +395,8 @@
       if (!E || !E.fotos || !E.corredores) return E;
       var yo = this, ids = {}, mapa = {}, n = 0;
       E.corredores.forEach(function (c) { ids[c.id] = 1; });
-      this.uniones(E.id).forEach(function (u) { if (ids[u.quitar] && ids[u.queda] && yo._fotosDe(E, u.quitar).join('|') === (u.fotos || []).join('|')) { mapa[u.quitar] = u.queda; n++; } });
+      var qu = quitadasK()[E.id];
+      this.uniones(E.id).forEach(function (u) { if (ids[u.quitar] && ids[u.queda] && yo._fotosDe(E, u.quitar).join('|') === (sinQuitadas(u.fotos || [], qu) || []).join('|')) { mapa[u.quitar] = u.queda; n++; } });
       if (!n) return E;
       var fin = function (id) { var k = 0; while (mapa[id] && k++ < 20) id = mapa[id]; return id; };
       var X = {}; Object.keys(E).forEach(function (k) { X[k] = E[k]; });
@@ -390,6 +413,38 @@
       return X;
     },
 
+    // ================================================================ 20-12-2026 (Nelson): ver y quitar fotos desde el panel (🗑️)
+    // clase = '' en coberturas y carreras; 'pruebas' o 'finales' en sesiones.
+    _claveQuitadas: function (id, clase) { return clase ? id + '|' + clase : id; },
+    quitadas: function (id, clase) { return quitadasK()[this._claveQuitadas(id, clase)] || []; },
+    // todas las fotos tal como las subió la PC, con las quitadas marcadas (para el panel)
+    fotosGaleria: function (id, clase) {
+      var lista = [];
+      if (clase) { var S = (raiz.NC_SESIONES || []).filter(function (x) { return x && x.id === id; })[0]; lista = S ? S[clase] || [] : []; }
+      else { var E = (raiz.NC_EVENTOS || leerK('nc-eventos', [])).filter(function (x) { return x && x.id === id; })[0]; lista = E ? E.fotos || [] : []; }
+      var q = this.quitadas(id, clase), uso = this.usosFotos(id, clase);
+      return lista.map(function (f) { return { nombre: f.nombre, src: f.src, mini: f.mini || '', quitada: q.indexOf(f.nombre) >= 0, usos: uso[f.nombre] || 0 }; });
+    },
+    // eventos: cuántos pedidos PAGADOS la tienen · sesiones: cuántas personas la marcaron con ❤
+    usosFotos: function (id, clase) {
+      var r = {}, suma = function (n) { r[n] = (r[n] || 0) + 1; };
+      if (clase) { var L = this.listasSesion(id); Object.keys(L).forEach(function (k) { (L[k].fotos || []).forEach(suma); }); }
+      else leer().forEach(function (p) { if (p.evento === id && !p.borrado && p.pagado) (p.fotos || []).forEach(suma); });
+      return r;
+    },
+    quitarFoto: function (id, nombre, clase, devolver) {
+      var m = quitadasK(), k = this._claveQuitadas(id, clase), l = (m[k] || []).filter(function (n) { return n !== nombre; });
+      if (!devolver) l.push(nombre);
+      if (l.length) m[k] = l; else delete m[k];
+      guardarK('nc-galeria-quitadas', m);
+      // sesiones: también sale de los ❤ de quien todavía no envió su selección (las enviadas no se tocan)
+      if (clase && !devolver) {
+        var ls = leerK('nc-sesion-listas', {}), x = ls[id];
+        if (x) { Object.keys(x).forEach(function (t) { if (!x[t].enviada) x[t].fotos = (x[t].fotos || []).filter(function (n) { return n !== nombre; }); }); guardarK('nc-sesion-listas', ls); }
+      }
+      return { ok: true };
+    },
+
     // ================================================================ grupales y álbumes de grupo
     esGrupal: function (eventoId, nombre, defecto) {
       if (this.albumDe(eventoId, nombre)) return true;
@@ -398,7 +453,7 @@
     },
     marcasGrupales: function () { return leerK('nc-galeria-grupales', {}); },
     marcarGrupal: function (eventoId, nombre, valor) { var m = this.marcasGrupales(); m[eventoId] = m[eventoId] || {}; m[eventoId][nombre] = valor; guardarK('nc-galeria-grupales', m); },
-    albumes: function (eventoId) { return (leerK('nc-galeria-albumes', {})[eventoId]) || []; },
+    albumes: function (eventoId) { var q = quitadasK()[eventoId]; return ((leerK('nc-galeria-albumes', {})[eventoId]) || []).map(function (a) { if (!q) return a; var x = copia(a); x.fotos = sinQuitadas(a.fotos || [], q); return x; }); },
     _guardarAlbumes: function (eventoId, l) { var m = leerK('nc-galeria-albumes', {}); m[eventoId] = l; guardarK('nc-galeria-albumes', m); },
     crearAlbum: function (eventoId, nombre) {
       var l = this.albumes(eventoId), id = String(nombre).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grupo';
@@ -555,7 +610,7 @@
     guardarListaSesion: function (id, tel, lista) { var m = leerK('nc-sesion-listas', {}); m[id] = m[id] || {}; m[id][soloDigitos(tel)] = lista; guardarK('nc-sesion-listas', m); },
     // compatibilidad: la selección oficial (la de la dueña)
     selSesion: function (id) {
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0];
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0];
       return S && S.tel ? this.listaSesion(id, S.tel) : { fotos: [], notas: {}, enviada: null };
     },
     plazoSesion: function (S) {
@@ -584,7 +639,7 @@
       if ('impresas' in c) { var ii = this.impresasIncluidas(c.impresas); if (Object.keys(ii).length) a.impresas = ii; else delete a.impresas; }
       m[id] = a; guardarK('nc-sesion-fotos', m);
       // si ya envió su selección y espera pagar, el cobro se ajusta al cambio (o se anula si ya no hay extras)
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], L = S ? this.selSesion(id) : null;
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0], L = S ? this.selSesion(id) : null;
       if (S && (this.cobroExtras(id).espera || (L.enviada && Number(a.debe) > 0))) this._ajustarCobro(S, this._listaCobro(S));
       return { ok: true, fotos: a };
     },
@@ -685,7 +740,7 @@
     // 15-12-2026 (Nelson): «por si se me fue sin pagar»: link para que pague lo que debe sin entrar a su Zona VIP.
     // La clave del link no se adivina; el link sirve siempre y muestra lo que deba en ese momento.
     linkCobro: function (id) {
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0]; if (!S) return { ok: false, title: 'No encontré esa sesión' };
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0]; if (!S) return { ok: false, title: 'No encontré esa sesión' };
       if (!S.tel) return { ok: false, title: 'Esta sesión no tiene el celular de la clienta' };
       var k = this._ajustarCobro(S, this._listaCobro(S)); if (!k.falta) return { ok: false, title: 'No debe nada. Pon cuánto debe y toca Guardar.' };
       var m = leerK('nc-sesion-clave', {});
@@ -695,7 +750,7 @@
       return { ok: true, link: link, monto: k.falta, texto: texto, wa: this.linkWa({ tel: S.tel, saludo: texto }) };
     },
     cobroPublico: function (id, clave) {
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0], m = leerK('nc-sesion-clave', {});
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0], m = leerK('nc-sesion-clave', {});
       if (!S || !m[id] || String(clave || '') !== m[id]) return { ok: false, title: 'Link no válido' };
       var k = this._ajustarCobro(S, this._listaCobro(S)), e = k.falta ? this.cobroExtras(id).espera : null;
       return { ok: true, nombre: primero(S.cliente), sesion: S.sesion, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '',
@@ -729,7 +784,7 @@
     // fotos finales. Al subir las editadas (finales) se quitan solas. La primera que eligió va primero.
     edicionesPendientes: function () {
       var yo = this;
-      return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado && !(S.finales && S.finales.length); })
+      return sesionesVivas().filter(function (S) { return S && !S.borrado && !(S.finales && S.finales.length); })
         .map(function (S) {
           var L = yo.selSesion(S.id); if (!L.enviada || leerK('nc-sesion-edicion', {})[S.id] === 'entregado') return null;
           var n = (L.fotos || []).length, x = yo.extrasSesion(S, n), c = yo.cobroExtras(S.id);
@@ -796,7 +851,7 @@
     // sesiones que ya eligieron, con su estado de edición (entregado = ya tiene finales, o Nelson lo marcó)
     trabajosSesion: function () {
       var yo = this, est = leerK('nc-sesion-edicion', {});
-      return (raiz.NC_SESIONES || []).filter(function (S) { return S && !S.borrado; }).map(function (S) {
+      return sesionesVivas().filter(function (S) { return S && !S.borrado; }).map(function (S) {
         var L = yo.selSesion(S.id); if (!L.enviada) return null;
         var n = (L.fotos || []).length, fin = !!(S.finales && S.finales.length), e = yo.entregaSesion(S.id), x = yo.extrasSesion(S, n), c = yo.cobroExtras(S.id);
         return { id: S.id, cliente: S.cliente, sesion: S.sesion, fecha: S.fecha, tel: S.tel || '', enviada: L.enviada, fotos: L.fotos || [],
@@ -829,7 +884,7 @@
     },
     revisarPlazosSesiones: function () {
       var yo = this, t = ahora().getTime(), m = leerK('nc-sesion-recordatorios', {});
-      (raiz.NC_SESIONES || []).forEach(function (S) {
+      sesionesVivas().forEach(function (S) {
         if (!S.pruebas || !S.tel || yo.selSesion(S.id).enviada) return;
         var fin = yo.plazoSesion(S).getTime(), r = m[S.id] = m[S.id] || {};
         if (t >= fin && !r.vencio) { r.vencio = iso(); yo._aviso({ tipo: 'sesion', sesion: S.id, tel: S.tel, texto: '⌛ ' + S.cliente + ' no eligió sus fotos de prueba (' + S.sesion + '). Dale más tiempo desde el panel → Sesiones.' }); }
@@ -841,7 +896,7 @@
 
     // ================================================================ funciones PÚBLICAS (las únicas que la página pública puede pedirle al servidor)
     // El servidor recalcula todo (precio, gratis, corredor): lo que mande el teléfono no se cree a ciegas.
-    eventos: function () { return raiz.NC_EVENTOS || leerK('nc-eventos', []); },
+    eventos: function () { var m = quitadasK(); return (raiz.NC_EVENTOS || leerK('nc-eventos', [])).map(function (E) { return eventoSinQuitadas(E, m); }); },
     eventoCrudo: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
     evento: function (id) { return this.conUniones(this.eventoCrudo(id)); },   // 12-12-2026: con las uniones del directorio
     impresasUsadas: function (eventoId, tel) {
@@ -993,7 +1048,7 @@
     },
     // sesión: los ♡ de los demás se ven por NOMBRE, nunca su celular; solo la dueña puede enviar
     sesionPublica: function (id, tel) {   // lo que debe y sus cobros solo los ve la dueña
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0]; if (!S) return { ok: false, title: 'Galería no encontrada' };
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0]; if (!S) return { ok: false, title: 'Galería no encontrada' };
       var t = soloDigitos(tel), duena = !!S.tel && t.slice(-8) === String(S.tel).slice(-8), L = this.listasSesion(id);
       var otros = duena ? Object.keys(L).filter(function (k) { return k.slice(-8) !== t.slice(-8) && L[k].fotos.length; }).map(function (k) { return { nombre: L[k].nombre || 'Alguien', fotos: L[k].fotos }; }) : [];
       var pub = {}; Object.keys(S).forEach(function (k) { if (k !== 'tel') pub[k] = S[k]; });
@@ -1008,14 +1063,14 @@
           cobro: c && c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel, partes: this.partesCobro(c.espera) } : null, yappy: (typeof CFG !== 'undefined' && CFG.YAPPY) || '' } };
     },
     guardarMiLista: function (id, tel, nombre, fotos, notas) {
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0]; if (!S || soloDigitos(tel).length < 7) return { ok: false };
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0]; if (!S || soloDigitos(tel).length < 7) return { ok: false };
       var L = this.listaSesion(id, tel), validas = (S.pruebas || []).map(function (f) { return f.nombre; });
       L.nombre = String(nombre || L.nombre || '').slice(0, 60); L.fotos = (fotos || []).filter(function (n) { return validas.indexOf(n) >= 0; });
       L.notas = {}; Object.keys(notas || {}).forEach(function (k) { if (validas.indexOf(k) >= 0 && notas[k]) L.notas[k] = String(notas[k]).slice(0, 300); });
       this.guardarListaSesion(id, tel, L); return { ok: true };
     },
     enviarMiSeleccion: function (id, tel, impresas) {
-      var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === id; })[0];
+      var S = sesionesVivas().filter(function (x) { return x.id === id; })[0];
       if (!S || !S.tel || soloDigitos(tel).slice(-8) !== String(S.tel).slice(-8)) return { ok: false, title: 'Solo la dueña de la sesión puede enviar la selección' };
       var L = this.enviarSelSesion(S, S.tel, impresas), c = this.cobroExtras(id);
       return { ok: true, lista: L, cobro: c.espera ? { ticket: c.espera.ticket, monto: c.espera.monto, tel: S.tel, partes: this.partesCobro(c.espera) } : null };
@@ -1025,7 +1080,7 @@
     avisarDescarga: function (tipo, ref, n) {
       var nombre, que, tel = '', total;
       if (tipo === 'sesion') {
-        var S = (raiz.NC_SESIONES || []).filter(function (x) { return x.id === ref; })[0];
+        var S = sesionesVivas().filter(function (x) { return x.id === ref; })[0];
         if (!S || !(S.finales || []).length) return { ok: false };
         nombre = S.cliente || 'Una clienta'; total = S.finales.length; tel = S.tel || ''; que = 'fotos finales de ' + (S.sesion || 'su sesión');
       } else if (tipo === 'carrera') {
