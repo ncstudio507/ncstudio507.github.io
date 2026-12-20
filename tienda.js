@@ -46,7 +46,22 @@
       var pt = p.patrocinio || b.patrocinio;
       var cob = this.reglaCobertura(eventoId), sin = cob && this.SIN_PAQUETE.indexOf(eventoId) >= 0;
       if (cob && (sin || pt.modo !== 'paquete')) pt = { gratis: sin ? 0 : pt.gratis, extra: sin ? 5 : pt.extra, modo: 'paquete', texto: '' };
-      return { vista: this.vista(p.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: pt, propio: !!leerK('nc-galeria-precios', {})[eventoId] };
+      return { vista: this.vista(p.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: pt, propio: !!(p.tabla || p.captura || p.patrocinio || p.vista),
+        juntar: Array.isArray(p.juntar) && p.juntar.length > 1 ? p.juntar : null };
+    },
+    // 20-12-2026 (Nelson): álbumes juntos en pestañas (ej. Pregraduación y Graduación del CADI). Cada uno guarda la misma
+    // lista [{ id, nombre }] y la galería pública pinta una pestaña por álbum, cada una con su directorio y su regla.
+    // Viaja en precios.juntar; guardar precios sin «juntar» no la borra. lista vacía = separarlos.
+    juntarAlbumes: function (lista) {
+      var m = leerK('nc-galeria-precios', {}), ids = (lista || []).map(function (x) { return x.id; });
+      Object.keys(m).forEach(function (k) {   // los que estaban en un grupo con alguno de estos salen de él
+        var j = m[k].juntar; if (!Array.isArray(j) || !j.some(function (x) { return ids.indexOf(x.id) >= 0; })) return;
+        var resto = j.filter(function (x) { return ids.indexOf(x.id) < 0; });
+        if (resto.length > 1 && ids.indexOf(k) < 0) m[k].juntar = resto; else delete m[k].juntar;
+      });
+      if (lista && lista.length > 1) ids.forEach(function (k) { m[k] = m[k] || {}; m[k].juntar = lista.map(function (x) { return { id: String(x.id), nombre: String(x.nombre || '').slice(0, 40) }; }); });
+      Object.keys(m).forEach(function (k) { if (!Object.keys(m[k]).length) delete m[k]; });
+      guardarK('nc-galeria-precios', m); return { ok: true };
     },
     // 15-12-2026 (Nelson): cómo se ven las fotos en cada galería (coberturas, carreras y pruebas). Se elige en el panel:
     //   bn = a color unos segundos y luego blanco y negro con el logo · logo = siempre a color con el logo · limpio = siempre a color sin logo
@@ -77,7 +92,12 @@
       if (p0 && p1 && p0 !== p1) t = t.replace(/\$\s*(\d+(?:\.\d+)?)/g, function (m, x) { return Number(x) === Number(p0) ? dinero(p1) : m; });
       return t;
     },
-    guardarPrecios: function (eventoId, p) { var m = leerK('nc-galeria-precios', {}); if (p) m[eventoId] = p; else delete m[eventoId]; guardarK('nc-galeria-precios', m); },
+    guardarPrecios: function (eventoId, p) {
+      var m = leerK('nc-galeria-precios', {}), j = m[eventoId] && m[eventoId].juntar;
+      if (p) { if (j && !('juntar' in p)) { p = Object.assign({}, p); p.juntar = j; } m[eventoId] = p; }   // las pestañas se quedan
+      else if (j) m[eventoId] = { juntar: j }; else delete m[eventoId];
+      guardarK('nc-galeria-precios', m);
+    },
     // precio de n fotos pagables en esa carrera (sigue = subió la captura; lib = liberada por patrocinio; yaGratis = gratis de patrocinio ya usadas)
     calcular: function (eventoId, n, sigue, lib, yaGratis) {
       if (!n) return 0;

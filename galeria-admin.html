@@ -93,8 +93,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261215c"></script>
-<script src="nc-api.js?v=20261215d"></script>
+<script src="tienda.js?v=20261220"></script>
+<script src="nc-api.js?v=20261220"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -630,6 +630,33 @@ function panel() {
       valor: function () { if (JSON.stringify(U) === antes) return guardado; U.v = Date.now(); return U; }
     };
   }
+  // 20-12-2026 (Nelson): «que la galería tenga dos pestañas, Pregraduación y Graduación, y en cada una su directorio de caras».
+  // Se juntan álbumes de cobertura: el link de cualquiera abre con pestañas arriba; cada pestaña es su álbum, con su regla y precios.
+  function nombrePestana(e) { return /pre.?gradua/i.test(e.nombre) ? 'Pregraduación' : /gradua/i.test(e.nombre) ? 'Graduación' : e.nombre; }
+  function textoJuntar(e) {
+    var j = T.precios(e.id).juntar; if (!j) return '';
+    return ' 🗂 En pestañas: ' + j.map(function (x) { return x.id === e.id ? '<b>' + esc(x.nombre) + '</b>' : esc(x.nombre); }).join(' · ') + '.';
+  }
+  function juntarCaja(e, q) {
+    var J = T.precios(e.id).juntar || [], nom = {}; J.forEach(function (x) { nom[x.id] = x.nombre; });
+    var cobs = EV.filter(function (x) { return catEvento(x) === 'cobertura'; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; });
+    var dentro = function (x) { return x.id === e.id || J.some(function (k) { return k.id === x.id; }); };
+    q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="nota"><b>¿Con qué álbumes va en pestañas?</b> Marca los que van juntos y escribe el nombre de cada pestaña. El link de cualquiera de ellos abre con las pestañas arriba; cada pestaña tiene su directorio de rostros, su regla y sus precios.</div>' +
+      cobs.map(function (x) {
+        return '<div class="link" style="align-items:center;gap:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;cursor:pointer;min-width:0"><input type="checkbox" data-jid="' + esc(x.id) + '"' + (dentro(x) ? ' checked' : '') + (x.id === e.id ? ' disabled' : '') + ' style="width:20px;height:20px;accent-color:#F99824"> <span style="overflow:hidden;text-overflow:ellipsis">' + esc(x.nombre) + ' <span class="nota">· ' + esc(x.fecha) + '</span></span></label>' +
+          '<input data-jnom="' + esc(x.id) + '" value="' + esc(nom[x.id] || nombrePestana(x)) + '" maxlength="40" aria-label="Nombre de la pestaña" style="max-width:170px"></div>';
+      }).join('') +
+      '<div class="acciones"><button class="mini-btn na" data-jok>Guardar</button>' + (J.length ? '<button class="mini-btn" data-jquitar>Sacar de las pestañas</button>' : '') + '</div></div>';
+    q.querySelector('[data-jok]').onclick = function () {
+      var lista = cobs.filter(function (x) { var c = q.querySelector('[data-jid="' + x.id + '"]'); return c.checked || x.id === e.id; })
+        .map(function (x) { return { id: x.id, nombre: q.querySelector('[data-jnom="' + x.id + '"]').value.trim() || nombrePestana(x) }; });
+      if (lista.length < 2) { alert('Marca por lo menos otro álbum para juntarlo con este.'); return; }
+      T.juntarAlbumes(lista); eventos();
+    };
+    var qt = q.querySelector('[data-jquitar]');
+    // saca ESTE álbum del grupo; si quedaba uno solo, ese también vuelve a abrir sin pestañas
+    if (qt) qt.onclick = function () { if (confirm('¿Sacar este álbum de las pestañas? Su link vuelve a abrir solo este álbum.')) { T.juntarAlbumes([{ id: e.id }]); eventos(); } };
+  }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
     var cats = [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']];
@@ -653,10 +680,11 @@ function panel() {
           (e.revision ? '<a class="mini-btn" href="' + esc(e.revision) + '" target="_blank">Revisar grupos</a>' : '') +
           (e.tipo === 'carrera' || e.fotos.length ? '<button class="mini-btn na" data-precios="' + i + '">⚙️ Regla y precios</button>' : '') +
           ((e.corredores || []).length > 1 ? '<button class="mini-btn" data-unir="' + i + '">👥 Unir personas' + (T.uniones(e.id).length ? ' (' + T.uniones(e.id).length + ')' : '') + '</button>' : '') +
+          (catEvento(e) === 'cobertura' ? '<button class="mini-btn" data-juntar="' + i + '">🗂 Juntar en pestañas' + (T.precios(e.id).juntar ? ' (' + T.precios(e.id).juntar.length + ')' : '') + '</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
-          '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + '</p>' +
-          '<div data-prbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
+          '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + textoJuntar(e) + '</p>' +
+          '<div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
     box.querySelectorAll('[data-priv]').forEach(function (c) { c.onchange = function () { T.marcarPrivado(EV[c.dataset.priv].id, c.checked); eventos(); }; });
@@ -705,6 +733,9 @@ function panel() {
           if (PP.uniforme) np.patrocinio = Object.assign(np.patrocinio || { gratis: b0.gratis, extra: b0.extra }, { uniforme: PP.uniforme });   // el directorio no cambia
           T.guardarPrecios(e.id, np); eventos(); } };
       };
+    });
+    box.querySelectorAll('[data-juntar]').forEach(function (b) {
+      b.onclick = function () { var i = b.dataset.juntar, q = box.querySelector('[data-jnbox="' + i + '"]'); if (q.innerHTML) { q.innerHTML = ''; return; } juntarCaja(EV[i], q); };
     });
     // 12-12-2026 (Nelson): unir a una persona que salió dos veces en el directorio de rostros.
     // Toca primero la cara que sobra y después la buena: las fotos de la que sobra pasan a la buena.

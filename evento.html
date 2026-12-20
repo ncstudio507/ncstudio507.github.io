@@ -36,6 +36,12 @@ body:not(.publica) .solo-publica{display:none}
 /* 18-12-2026 (Nelson): regla «Descarga gratis»: ⬇ en cada foto, al otro lado del ❤ */
 .mini .bajar{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
 .bajar svg{width:22px;height:22px;display:block}
+/* 20-12-2026 (Nelson): álbumes juntos en pestañas (Pregraduación / Graduación); cada una abre su álbum con su directorio */
+.albumes{display:flex;gap:6px;margin:12px 0 0;padding:5px;background:#2b2929;border:1px solid var(--gris);border-radius:999px}
+.albumes a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:999px;color:#F2E4D2;text-decoration:none;font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;letter-spacing:.04em;text-align:center;line-height:1.15}
+.albumes a:hover{background:rgba(249,152,36,.14);color:#FEFEFE}
+.albumes a.on{background:#F99824;color:#222020;cursor:default}
+.albumes a:focus-visible{outline:2px solid #FEFEFE;outline-offset:2px}
 </style>
 <script src="nc-carga.js?v=20261219"></script>
 </head>
@@ -97,6 +103,7 @@ body:not(.publica) .solo-publica{display:none}
 </div>
 <main class="wrap" id="principal" hidden>
   <a href="news.html" class="nota solo-publica" style="text-decoration:none">← Todos los eventos</a>
+  <nav class="albumes" id="albumes" aria-label="Álbumes de este evento" hidden></nav>
   <div class="portada"><div class="foto" id="portada" role="img"></div><div class="txt"><h1 id="titulo"></h1><p class="sub" id="meta"></p><a href="#tabs" class="ver" id="verFotos">VER LAS FOTOS</a></div></div>
   <div class="fila"><button class="btn sec" id="compartir">↗ Compartir este álbum</button></div>
   <div id="modo"></div>
@@ -171,8 +178,8 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261215c"></script>
-<script src="nc-api.js?v=20261215d"></script>
+<script src="tienda.js?v=20261220"></script>
+<script src="nc-api.js?v=20261220"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261218"></script>
 <script>
@@ -210,6 +217,19 @@ body:not(.publica) .solo-publica{display:none}
   if (!E) { document.querySelector('main').innerHTML = '<h1>Álbum no encontrado</h1><p class="nota"><a href="news.html">Ver todos los eventos</a></p>'; return; }
   function miPedido(t) { return MIS && MIS.ok ? MIS.pedidos.filter(function (p) { return p.ticket === t; })[0] || null : (A.real ? null : T.pedido(t)); }
   var P = T.precios(E.id), $ = T.dinero;
+  // 20-12-2026 (Nelson): álbumes juntos en pestañas (se juntan en el panel → 🗂 Juntar en pestañas). Cada pestaña abre
+  // su propio álbum, con su directorio de rostros y su regla; los ❤ de cada uno se quedan guardados en el celular.
+  (function () {
+    var J = P.juntar, nav = document.getElementById('albumes');
+    if (!J || !J.some(function (x) { return x.id === E.id; })) return;
+    J.forEach(function (x) {
+      var a = document.createElement('a'); a.textContent = x.nombre;
+      if (x.id === E.id) { a.className = 'on'; a.setAttribute('aria-current', 'page'); }
+      else a.href = 'evento.html?e=' + encodeURIComponent(x.id);
+      nav.appendChild(a);
+    });
+    nav.hidden = false;
+  })();
   // 02-12-2026 (Nelson): cobertura = graduación o evento sin dorsal. Igual que una carrera, con sus propios textos.
   var COB = E.tipo === 'cobertura';
   if (COB) {
