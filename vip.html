@@ -175,7 +175,8 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
       call({ action: "vip_inicio", tel: t }).then(function (r) {
         listo(b);
         if (!r.ok) { $("er").innerHTML = esc(r.title) + (r.html ? ". " + r.html : ""); return; }
-        if (r.admin) { location.href = "agendar.html"; return; }   // 20-12-2026: número de Nelson o Charlie → panel (pide su PIN)
+        // 20-12-2026 (Nelson): número de Nelson o Charlie → panel con su número ya puesto: solo la huella (en la app) o la pregunta
+        if (r.admin) { put("ncAdmTel", t); location.href = "agendar.html"; return; }
         if (r.paso === "clave") clave(r.nombre); else codigo(r.nombre, r.correo, false, r.via === "whatsapp" ? (r.whatsapp || "") : null);
       }).catch(function () { listo(b); $("er").textContent = "No pudimos conectar. Revisa tu internet."; });
     };

@@ -271,15 +271,42 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
   function admLS(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ""; } }
   function admHoy() { return admLS("ncAdmDia") === hoyAdm(); }
   var HUELLA = !!(window.NCApp && window.NCApp.huella);
-  function pinView(msg) {
+  // 20-12-2026 (Nelson): se entra con CUALQUIERA: huella (app), la pregunta o el PIN escrito («🔢 Entrar con el PIN»)
+  function pinView(msg, conPin) {
     salir.hidden = true; $("tabs").hidden = true; if (window.NCPanel) NCPanel.mostrar(false);
-    var sinPin = !PIN, tel = admLS("ncAdmTel");
+    var tel = admLS("ncAdmTel");
+    if (conPin) {
+      app.innerHTML = '<section><h2>Entrar con el PIN</h2><p class="hint">Solo para Nelson y Charlie.</p>' +
+        '<label for="atel">Tu número<input id="atel" inputmode="tel" autocomplete="tel" value="' + esc(tel) + '" placeholder="6000-0000"></label>' +
+        '<label for="pin">PIN de NC Studio<input id="pin" inputmode="numeric" type="password" autocomplete="off"></label>' +
+        '<p class="err" id="perr">' + esc(msg || "") + '</p><button class="btn" id="pok">Entrar</button>' +
+        '<button class="btn2" id="otro" type="button" style="justify-self:start">‹ Huella o pregunta</button></section>';
+      $("otro").onclick = function () { pinView(); };
+      $("pok").onclick = function () {
+        var t = $("atel").value.replace(/\D/g, ""), pin = $("pin").value.trim();
+        if (t.length < 7) { $("perr").textContent = "Escribe tu número."; return; }
+        if (!pin) { $("perr").textContent = "Escribe el PIN."; return; }
+        var b = this; b.disabled = true; b.innerHTML = '<span class="spin"></span>Revisando…';
+        call({ action: "adm_entrar", tel: t, soloPin: true, pin: pin }).then(function (r) {
+          b.disabled = false; b.textContent = "Entrar";
+          if (!r.ok) { $("perr").innerHTML = esc(r.title) + (r.html ? " " + r.html : ""); return; }
+          PIN = pin; setPin(pin); admLS("ncAdmTel", t); admLS("ncAdmDia", hoyAdm()); admLS("ncAdmNom", r.nombre || "");
+          inicio(); cargaAv();
+        }).catch(function () { b.disabled = false; b.textContent = "Entrar"; $("perr").textContent = "No pudimos conectar. Revisa tu internet."; });
+      };
+      (tel ? $("pin") : $("atel")).focus();
+      Array.prototype.forEach.call(app.querySelectorAll("input"), function (x) { x.onkeydown = function (e) { if (e.key === "Enter") $("pok").click(); }; });
+      return;
+    }
+    var sinPin = !PIN;
     app.innerHTML = '<section><h2>Entrar como administrador</h2><p class="hint">Solo para Nelson y Charlie.</p>' +
       '<label for="atel">Tu número<input id="atel" inputmode="tel" autocomplete="tel" value="' + esc(tel) + '" placeholder="6000-0000"></label>' +
       (sinPin ? '<label for="pin">PIN de NC Studio <small>(solo la primera vez en este equipo)</small><input id="pin" inputmode="numeric" type="password" autocomplete="off"></label>' : '') +
       (HUELLA ? '<p class="hint" style="margin:0">En la app entras con tu huella.</p>' : '<div class="card2" style="gap:8px"><small class="hint">🤔 La pregunta de hoy</small><b id="apq" style="font:400 20px/1.3 Georgia,serif"><span class="spin"></span></b><label for="aresp">Tu respuesta<input id="aresp" autocomplete="off" autocapitalize="off"></label></div>') +
       '<p class="err" id="perr">' + esc(msg || "") + '</p><button class="btn" id="pok">' + (HUELLA ? '👆 Entrar con mi huella' : 'Entrar') + '</button>' +
+      '<button class="btn2" id="conpin" type="button" style="justify-self:start">🔢 Entrar con el PIN</button>' +
       (sinPin ? '' : '<button class="btn2" id="otropin" type="button" style="justify-self:start">Usar otro PIN</button>') + '</section>';
+    $("conpin").onclick = function () { pinView("", true); };
     if (!HUELLA) call({ action: "adm_pregunta" }).then(function (r) { $("apq").textContent = r.pregunta || "¿Quién es el más fuerte del universo?"; }).catch(function () { $("apq").textContent = "¿Quién es el más fuerte del universo?"; });
     if ($("otropin")) $("otropin").onclick = function () { setPin(""); PIN = ""; pinView(); };
     function entrar(huella) {
