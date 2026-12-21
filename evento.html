@@ -150,7 +150,7 @@ body:not(.publica) .solo-publica{display:none}
     </div>
   </section>
 
-  <div class="fila" id="filaComp" hidden><button class="btn" id="compVista"></button></div>
+  <div class="fila" id="filaComp" hidden><button class="btn" id="compVista"></button><button class="btn sec" id="bajarTodas" hidden></button></div>
   <p class="res" id="res"></p>
   <div id="grid" class="grid pix"></div>
   <p class="vacio" id="vacio" hidden>No encontramos fotos con ese filtro.</p>
@@ -289,7 +289,8 @@ body:not(.publica) .solo-publica{display:none}
   // No se ofrece «cómprala editada»: con ❤ solo piden impresas (las incluidas en su paquete y las que quieran pagar).
   var EDI = DESC && !!P.patrocinio.editadas;
   var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-  function bajarFoto(f) { NCGuardar.fotos([{ nombre: f.nombre, url: f.completa || srcDe(f), respaldo: srcDe(f) }], { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
+  // 21-12-2026 (Nelson): f puede ser una foto o varias (las de un rostro, «⬇ Descargar todas»)
+  function bajarFoto(f) { NCGuardar.fotos([].concat(f).map(function (x) { return { nombre: x.nombre, url: x.completa || srcDe(x), respaldo: srcDe(x) }; }), { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
   var VISTA = P.vista, LIMPIO = VISTA.modo === 'limpio';   // 15-12-2026 (Nelson): color, segundos y logo se eligen en el panel
   // 18-12-2026 (Nelson): la descarga gratis baja el ORIGINAL; su id viene pegado a la copia limpia (…#o=<id>)
@@ -487,7 +488,11 @@ body:not(.publica) .solo-publica{display:none}
       que = { t: '↗ Compartir las fotos ' + quien, url: linkBase() + '#corredor=' + encodeURIComponent(c.id), x: '📸 Mira las fotos ' + quien + ' en ' + E.nombre };
     }
     else if (vista.tab === 'grupales' && grupoActual()) que = { t: '↗ Compartir el álbum de ' + grupoActual().nombre, url: linkBase() + '&g=' + encodeURIComponent(vista.grupo), x: '📸 Fotos de ' + grupoActual().nombre + ' en ' + E.nombre };
-    fila.hidden = !que; if (!que) return;
+    // 21-12-2026 (Nelson): en «Descarga gratis» (editadas o no) se bajan todas las fotos de un rostro de una vez
+    var bt = document.getElementById('bajarTodas'), todas = DESC && vista.tab === 'caras' && vista.corredor ? visibles.slice() : [];
+    bt.hidden = !todas.length;
+    if (todas.length) { bt.textContent = '⬇ Descargar ' + (todas.length === 1 ? 'la foto' : 'las ' + todas.length + ' fotos'); bt.onclick = function () { pedirBajar(todas); }; }
+    fila.hidden = !que && !todas.length; if (!que) { b.hidden = true; return; } b.hidden = false;
     b.textContent = que.t; b.onclick = function () { NCVisor.compartir(que.url, E.nombre + ' · NC Studio', que.x); };
   }
   function marcarGrid() {

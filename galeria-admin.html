@@ -35,6 +35,12 @@
 .gf.fuera img{opacity:.45;filter:grayscale(1)}
 .gfgrande{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .gfgrande img{max-width:100%;max-height:100%;border-radius:8px}
+/* 21-12-2026 (Nelson): en «Ver fotos» zoom y pasar deslizando, como en «Por publicar» */
+.gfgrande{touch-action:none;overflow:hidden;cursor:default;user-select:none}.gfg-cuadro{width:100%;height:100%;display:flex;align-items:center;justify-content:center;transition:transform .16s,opacity .16s}
+.gfgrande img.foto{touch-action:none;-webkit-user-drag:none}.gfgrande img.zm-anim{transition:transform .2s}.gfgrande.arrastrando .gfg-cuadro{transition:none}
+.gfg-b{position:absolute;z-index:2;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:22px;width:46px;height:46px;cursor:pointer}
+.gfg-x{top:12px;right:12px}.gfg-ant{left:10px;top:50%;margin-top:-23px}.gfg-sig{right:10px;top:50%;margin-top:-23px}.gfg-q{bottom:16px;right:16px;width:auto;padding:0 16px;font-size:15px}
+.gfg-n{position:absolute;top:22px;left:16px;color:#ddd;font:13px system-ui;z-index:2}
 .link input,.sel,textarea{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--gris);background:#1d1c1c;color:var(--blanco);font:inherit;font-size:14px}
 textarea{width:100%;min-height:110px;padding:10px}
 .mini-btn{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--gris);background:transparent;color:var(--crema);cursor:pointer;font-family:Montserrat,sans-serif;font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
@@ -109,7 +115,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
 <script src="tienda.js?v=20261221c"></script>
-<script src="nc-api.js?v=20261220d"></script>
+<script src="galeria-visor.js?v=20261206"></script><script src="nc-api.js?v=20261220d"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -234,9 +240,30 @@ function panel() {
       (vivas.length ? '<div class="gfotos">' + vivas.map(celda).join('') + '</div>' : '<p class="vacio">No quedan fotos en esta galería.</p>') +
       (fuera.length ? '<details style="margin-top:10px"><summary class="nota" style="cursor:pointer">🗑️ Quitadas (' + fuera.length + ') · por si te equivocaste</summary><div class="gfotos" style="margin-top:8px">' + fuera.map(celda).join('') + '</div></details>' : '') + '</div>';
     q.querySelector('[data-gfcerrar]').onclick = function () { delete FOTOS_ABIERTAS[id + '|' + clase]; q.innerHTML = ''; };
+    // 21-12-2026 (Nelson): en grande con zoom (pellizcar, doble toque, rueda) y pasar deslizando o con ← →; 🗑️ también aquí
     q.querySelectorAll('[data-gfv]').forEach(function (b) { b.onclick = function () {
+      var lista = (b.closest('details') ? fuera : vivas).slice(), i = Math.max(0, lista.map(function (f) { return f.src; }).indexOf(b.dataset.gfv)), cambio = false;
       var w = document.createElement('div'); w.className = 'gfgrande'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Foto en grande');
-      w.innerHTML = '<img src="' + esc(b.dataset.gfv) + '" alt="">'; w.onclick = function () { w.remove(); }; document.body.appendChild(w);
+      w.innerHTML = '<span class="gfg-n"></span><button class="gfg-b gfg-x" aria-label="Cerrar">✕</button><button class="gfg-b gfg-ant" aria-label="Anterior">‹</button><button class="gfg-b gfg-sig" aria-label="Siguiente">›</button>' +
+        '<div class="gfg-cuadro"><img class="foto" alt="" draggable="false"></div>' + (b.closest('details') ? '' : '<button class="gfg-b gfg-q">🗑️ Quitar</button>');
+      document.body.appendChild(w);
+      var img = w.querySelector('img.foto'), cuadro = w.querySelector('.gfg-cuadro');
+      function pinta() {
+        if (!lista.length) { cerrar(); return; }
+        i = (i + lista.length) % lista.length; var f = lista[i];
+        if (window.NCVisor) { NCVisor.poner(img, f.src, mini(f)); NCVisor.precargar([lista[(i + 1) % lista.length].src, lista[(i - 1 + lista.length) % lista.length].src]); } else img.src = f.src;
+        w.querySelector('.gfg-n').textContent = (i + 1) + ' de ' + lista.length + ' · ' + f.nombre;
+      }
+      function ir(d) { i += d; pinta(); }
+      function tecla(ev) { if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1); else if (ev.key === 'Escape') cerrar(); }
+      function cerrar() { document.removeEventListener('keydown', tecla); w.remove(); if (cambio) fotosCaja(id, clase, q); }
+      document.addEventListener('keydown', tecla);
+      w.querySelector('.gfg-x').onclick = cerrar;
+      w.querySelector('.gfg-ant').onclick = function () { ir(-1); };
+      w.querySelector('.gfg-sig').onclick = function () { ir(1); };
+      var bq = w.querySelector('.gfg-q'); if (bq) bq.onclick = function () { T.quitarFoto(id, lista[i].nombre, clase); cambio = true; lista.splice(i, 1); pinta(); };
+      if (window.NCVisor) NCVisor.gestos(w, cuadro, ir);
+      pinta();
     }; });
     q.querySelectorAll('[data-gfx]').forEach(function (b) { b.onclick = function () {
       // 20-12-2026 (Nelson): la 🗑️ quita al toque, sin preguntar (si se equivoca, «Devolver» en «Quitadas»).
