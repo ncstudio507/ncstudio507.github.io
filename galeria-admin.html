@@ -108,7 +108,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261221"></script>
+<script src="tienda.js?v=20261221b"></script>
 <script src="nc-api.js?v=20261220d"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -642,10 +642,13 @@ function panel() {
   //   descarga   = (18-12-2026, misa del CADI) la foto sin editar se descarga gratis; editada se compra a $X. Sin selfie.
   //                Para el servidor es un «paquete» de 0 incluidas con descarga: true, así cobra igual sin cambiarlo.
   // La regla viaja dentro de precios.patrocinio.modo (el servidor la guarda y la devuelve tal cual).
-  function reglaDe(e) { var L = T.liberado(e.id), p = T.precios(e.id).patrocinio; return !L ? 'normal' : p.modo === 'paquete' ? (p.descarga ? 'descarga' : 'paquete') : 'patrocinio'; }
+  //   editadas   = (21-12-2026) como «descarga», pero las fotos YA están editadas: se bajan gratis y con ❤ solo piden impresas
+  //                (las incluidas + las que paguen). Viaja como descarga: true + editadas: true, extra 0. No entra a la fila.
+  function reglaDe(e) { var L = T.liberado(e.id), p = T.precios(e.id).patrocinio; return !L ? 'normal' : p.modo === 'paquete' ? (p.descarga ? (p.editadas ? 'editadas' : 'descarga') : 'paquete') : 'patrocinio'; }
   function textoDescarga(x) { return 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + T.dinero(x) + '.'; }
   function textoRegla(e) {
     var r = reglaDe(e), P = T.precios(e.id), L = T.liberado(e.id);
+    if (r === 'editadas') return '📥 Regla: descarga gratis, ya editadas. ' + T.textoVista(P.vista) + '; con ❤ solo piden impresas' + (Object.keys(P.impresas || {}).length ? ' (incluidas: ' + T.textoIncluidas(P.impresas) + ')' : '') + '.';
     if (r === 'descarga') return '📥 Regla: descarga gratis sin editar. ' + T.textoVista(P.vista) + '; cada foto editada a ' + T.dinero(P.patrocinio.extra) + '.';
     if (r === 'paquete' && !P.patrocinio.gratis) return '🎓 Regla: sin fotos incluidas. ' + T.textoVista(P.vista) + '; cada foto a ' + T.dinero(P.patrocinio.extra) + '.';
     if (r === 'paquete') return '🎓 Regla: fotos incluidas. ' + T.textoVista(P.vista) + '; ' + P.patrocinio.gratis + ' incluidas en el paquete de cada persona y extras a ' + T.dinero(P.patrocinio.extra) + ' (promoción).';
@@ -660,7 +663,7 @@ function panel() {
   // clientes con «descargó fotos de <álbum>» y la PC los guarda en edsuke10 (etiqueta «Posibles clientes NC»).
   function cajaDescargas(e) {
     var l = T.posibles().filter(function (x) { return (x.origenes || []).indexOf('descargó fotos de ' + e.nombre) >= 0; });
-    if (!l.length && reglaDe(e) !== 'descarga') return '';
+    if (!l.length && reglaDe(e) !== 'descarga' && reglaDe(e) !== 'editadas') return '';
     return '<details style="margin-top:6px"><summary class="nota" style="cursor:pointer">⬇ <b>Descargas: ' + (l.length === 1 ? '1 persona' : l.length + ' personas') + '</b> (dejaron sus datos para bajar fotos)</summary>' +
       (l.length ? l.map(function (x) { return '<div class="nota" style="margin:4px 0 0">' + esc(x.nombre) + ' · <a href="https://wa.me/507' + esc(x.tel) + '" target="_blank">' + esc(x.tel) + '</a>' + (x.correo ? ' · ' + esc(x.correo) : '') + ' · ' + esc(String(x.ultimo || x.primero || '').slice(0, 10)) + '</div>'; }).join('')
         : '<p class="nota" style="margin:4px 0 0">Todavía nadie ha descargado.</p>') + '</details>';
@@ -807,13 +810,15 @@ function panel() {
           opc('patrocinio', '🎉 <b>Patrocinio</b>: fotos gratis por persona con el logo del patrocinador') +
           opc('paquete', '🎓 <b>Fotos incluidas</b> (graduaciones): las fotos que ya pagaron en su paquete, con recomendación y promoción de las extras') +
           opc('descarga', '📥 <b>Descarga gratis</b>: bajan la foto sin editar gratis, en tamaño completo, y compran la que quieran editada (sin selfie ni descuento)') +
+          opc('editadas', '📥 <b>Descarga gratis · ya editadas</b>: bajan la foto ya editada gratis, en tamaño completo; con ❤ solo piden impresas (las incluidas y las que quieran pagar). No entra a tu fila de edición') +
           campoVista(P.vista) +
           '<div data-r="normal"><div class="nota">Normal: 1 · 2 · 3 · 4 o más</div><div class="link">' + inp('t0', P.tabla[0]) + inp('t1', P.tabla[1]) + inp('t2', P.tabla[2]) + inp('t3', P.tabla[3]) + '</div>' +
           '<div class="nota">Siguiendo a NC: 1 foto · todas</div><div class="link">' + inp('c0', P.captura[0]) + inp('c1', P.captura[1]) + '</div></div>' +
           '<div data-r="patrocinio paquete"><div class="nota">Fotos incluidas por persona (0 = ninguna) · precio de cada extra</div><div class="link">' + inp('pg', PP.gratis) + inp('pe', PP.extra) + '</div></div>' +
           '<div data-r="patrocinio"><div class="nota">¿Quién patrocina? (opcional, sale en el álbum)</div><div class="link"><input data-k="pat" value="' + esc(L && R === 'patrocinio' ? L.patrocinador : '') + '" placeholder="Nombre del patrocinador"></div></div>' +
           '<div data-r="descarga"><div class="nota">Precio de cada foto editada</div><div class="link">' + inp('pd', PP.extra) + '</div><div class="nota">Aviso de arriba (después de «Estas fotos están sin editar.»)</div><div class="link"><textarea data-k="red" rows="4" style="width:100%">' + esc(R === 'descarga' && PP.texto || textoDescarga(PP.extra)) + '</textarea></div></div>' +
-          '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(R !== 'descarga' && PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
+          '<div data-r="editadas"><div class="nota">Aviso de arriba (después de «Estas fotos ya están editadas.»). Las impresas incluidas y sus precios van abajo.</div><div class="link"><textarea data-k="red2" rows="3" style="width:100%">' + esc(R === 'editadas' && PP.texto || T.textoEditadas()) + '</textarea></div></div>' +
+          '<div data-r="paquete"><div class="nota">Texto de arriba que ve cada persona</div><div class="link"><textarea data-k="rec" rows="5" style="width:100%">' + esc(R !== 'descarga' && R !== 'editadas' && PP.texto || T.textoPaquete(e.nombre, P)) + '</textarea></div></div>' +
           '<div data-primp>' + campoImpresas(P.impresas, 'Impresas incluidas por persona') + '</div>' +
           (catEvento(e) === 'cobertura' && (e.corredores || []).length ? '<div data-uni></div>' : '') +
           '<div class="acciones"><button class="mini-btn na" data-prok>Guardar</button><button class="mini-btn" data-prbase>Precios de siempre</button></div></div>';
@@ -827,6 +832,7 @@ function panel() {
           var r = elegida(), pat = { gratis: Math.round(v('pg')), extra: v('pe') };
           if (r === 'paquete') { var tx = q.querySelector('[data-k=rec]').value.trim(); pat.modo = 'paquete'; pat.texto = !tx || (!pat.gratis && /incluye/i.test(tx)) || tx === T.textoPaquete(e.nombre, P) ? '' : T.ponerAlDia(tx, PP.gratis, pat.gratis, PP.extra, pat.extra); }
           if (r === 'descarga') { var td = q.querySelector('[data-k=red]').value.trim(); pat = { gratis: 0, extra: v('pd'), modo: 'paquete', descarga: true, texto: !td || td === textoDescarga(PP.extra) ? '' : T.ponerAlDia(td, 0, 0, PP.extra, v('pd')) }; }
+          if (r === 'editadas') { var te = q.querySelector('[data-k=red2]').value.trim(); pat = { gratis: 0, extra: 0, modo: 'paquete', descarga: true, editadas: true, texto: !te || te === T.textoEditadas() ? '' : te }; }
           if (uni.valor()) pat.uniforme = uni.valor();
           T.guardarPrecios(e.id, { vista: leerVista(q, P.vista), tabla: [v('t0'), v('t1'), v('t2'), v('t3')], captura: [v('c0'), v('c1')], patrocinio: pat, impresas: leerImpresas(q.querySelector('[data-primp]')) });
           if (r === 'normal') { if (L) T.liberar(e.id, false); }
@@ -837,6 +843,7 @@ function panel() {
           var b0 = T.PRECIOS_BASE.patrocinio, np = { vista: P.vista, impresas: P.impresas };   // la regla, el color y las impresas incluidas se quedan
           if (R === 'paquete') np.patrocinio = { gratis: PP.gratis ? b0.gratis : 0, extra: b0.extra, modo: 'paquete', texto: T.ponerAlDia(PP.texto, PP.gratis, b0.gratis, PP.extra, b0.extra) };
           if (R === 'descarga') np.patrocinio = { gratis: 0, extra: b0.extra, modo: 'paquete', descarga: true, texto: T.ponerAlDia(PP.texto, 0, 0, PP.extra, b0.extra) };
+          if (R === 'editadas') np.patrocinio = { gratis: 0, extra: 0, modo: 'paquete', descarga: true, editadas: true, texto: PP.texto || '' };
           if (PP.uniforme) np.patrocinio = Object.assign(np.patrocinio || { gratis: b0.gratis, extra: b0.extra }, { uniforme: PP.uniforme });   // el directorio no cambia
           T.guardarPrecios(e.id, np); eventos(); } };
       };

@@ -4,6 +4,7 @@
 // (T.IMPRESAS / T.CATALOGO). El servidor vuelve a calcularlo todo: lo de aquí es solo para mostrar.
 //
 // NCImpresas.paso(caja, { fotos: [{ nombre, src }], inc: { '8x10': 1 }, pagadas: { '4x6': 2 }, actual: [...], listo(items), volver() })
+// obligatoria: true → no deja seguir sin impresas (21-12-2026, regla «Descarga gratis · ya editadas»)
 //   items = [{ producto, fotos: [{ foto, cant }] }]  (lo mismo que espera el servidor)
 // NCImpresas.monto(items, inc, pagadas) = lo que se cobra (sin las incluidas ni las ya pagadas)
 (function () {
@@ -73,7 +74,7 @@
         }).join('') + '</div>';
       var it = items(), m = monto(it, inc, pag), n = it.length;
       h += '<p class="imp-tot">' + (!n ? 'Sin impresas' : m ? 'Impresas: ' + dinero(m) : '✓ Incluidas en tu paquete') + '</p>' +
-        '<div class="fila"><button class="btn sec" id="impVolver">Atrás</button><button class="btn" id="impListo">' + (n ? 'Continuar' : 'Continuar sin impresas') + '</button></div>';
+        '<div class="fila"><button class="btn sec" id="impVolver">Atrás</button><button class="btn" id="impListo"' + (!n && o.obligatoria ? ' disabled' : '') + '>' + (n ? 'Continuar' : o.obligatoria ? 'Elige el tamaño' : 'Continuar sin impresas') + '</button></div>';
       caja.innerHTML = h;
       caja.querySelectorAll('[data-t]').forEach(function (s) { s.onchange = function () { var r = filas[+s.dataset.t]; r.producto = s.value; if (!r.cant) r.cant = 1; pintar(); }; });
       caja.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { var r = filas[+b.dataset.p]; r.cant = Math.min(20, r.cant + 1); pintar(); }; });

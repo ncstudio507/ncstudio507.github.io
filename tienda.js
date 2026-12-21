@@ -108,6 +108,8 @@
     reglaCobertura: function (eventoId) { var E = this.eventoCrudo(eventoId); return !!E && E.tipo === 'cobertura' && !(this._libId(eventoId) in leerK('nc-galeria-liberados', {})); },
     _libId: function (id) { var c = this._cabeza(id); return c !== id && c in leerK('nc-galeria-liberados', {}) ? c : id; },
     // el texto de arriba si Nelson no escribió uno propio: el de Centro Integral, con la cantidad y el precio de esa galería
+    // 21-12-2026 (Nelson): aviso de la regla «Descarga gratis · ya editadas» (va después de «Estas fotos ya están editadas.»)
+    textoEditadas: function () { return 'Descárgalas gratis con la flecha ⬇, en tamaño completo. ¿Quieres alguna impresa? Márcala con ❤ y pídela: al pedir eliges el tamaño.'; },
     textoPaquete: function (nombre, P) {
       var g = /gradua/i.test(nombre || ''), n = P.patrocinio.gratis;
       if (!n) return 'Cada foto editada te sale a ' + dinero(P.patrocinio.extra) + '. Márcalas con ❤ y te las editamos. ¡Gracias por compartir este día tan especial con nosotros! 🧡 #NCStudio';
@@ -158,7 +160,7 @@
       p.estado = Number(p.monto) ? 'esperando' : 'pagado';    // sin Yappy no avanza nada
       if (p.captura) p.capturaEstado = 'revisar';               // la PC la lee; si no dice "ncstudio507" + "Siguiendo", la ve Nelson
       l.push(p); escribir(l);
-      if (p.estado === 'pagado') this._entrarAFila(p.ticket, null);
+      if (p.estado === 'pagado') { if (p.soloImpresas) this._avisarSoloImpresas(this.pedido(p.ticket)); else this._entrarAFila(p.ticket, null); }
       return this.pedido(p.ticket);
     },
     pagado: function (p) { return p.estado !== 'esperando' && p.estado !== 'vencido' && p.estado !== 'pausado'; },
@@ -224,6 +226,8 @@
         this._aviso({ tipo: 'pago', tel: p.tel, texto: '💰 ' + p.nombre + ' pagó ' + dinero(p.monto) + ' (' + p.eventoNombre + '): ' + this.textoPartes(pp) + '.' + (pp.impresas ? '\n🖼️ Para imprimir: ' + this.textoImpresas(p.impresas) : '') + (pp.extras ? '\nYa puedes editar las extra.' : '') });
         return p;
       }
+      // 21-12-2026 (Nelson): regla «Descarga gratis · ya editadas»: el pedido es solo de impresas, no entra a la fila de edición
+      if (p.soloImpresas) { this.actualizar(ticket, { estado: 'pagado', pagado: iso(), yappy: y ? y.ref : 'a mano' }); this._avisarSoloImpresas(this.pedido(ticket)); return this.pedido(ticket); }
       this._entrarAFila(ticket, y);
       return this.pedido(ticket);
     },
@@ -595,6 +599,13 @@
       this._aviso({ tipo: 'impresion', ticket: p.ticket, tel: p.tel, saludo: '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 🖼️ Ya me llegó tu pedido de impresiones (' + p.ticket + '). Te escribo para coordinar la entrega. ¡Gracias por confiar en nosotros! 🧡',
         texto: '🖼️ ' + p.nombre + ' (' + p.tel + ') pidió impresiones de ' + p.eventoNombre + ' y pagó ' + dinero(p.monto) + ':\n' + p.items.map(function (it) { return '• ' + it.cant + ' × ' + it.nombre + ' — ' + it.foto; }).join('\n') });
     },
+    // 21-12-2026 (Nelson): pedido de la regla «Descarga gratis · ya editadas» (las fotos ya se bajaron editadas): solo impresas
+    _avisarSoloImpresas: function (p) {
+      var inc = p.impresasIncluidas ? this.textoIncluidas(p.impresasIncluidas) : '';
+      this._aviso({ tipo: 'impresion', ticket: p.ticket, tel: p.tel, saludo: '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 🖼️ Ya me llegó tu pedido de fotos impresas de ' + p.eventoNombre + ' (' + p.ticket + '). Te escribo para coordinar la entrega. ¡Gracias por confiar en nosotros! 🧡',
+        texto: '🖨 ' + p.nombre + ' (' + p.tel + ') pidió fotos impresas de ' + p.eventoNombre + (Number(p.monto) ? ' y pagó ' + dinero(p.monto) : '') + ' (las fotos ya están editadas, no van a la fila):\n' +
+          this.textoImpresas(p.impresas) + (inc ? '\nIncluidas en su paquete: ' + inc : '') });
+    },
 
     // ================================================================ papelera (solo Nelson, con PIN; 30 días para deshacer)
     papelera: function () { var t = ahora().getTime(); return leerK('nc-galeria-papelera', []).filter(function (x) { return t - new Date(x.fecha).getTime() < 30 * DIA; }); },
@@ -937,6 +948,10 @@
       var gratis = fotos.filter(function (n) { return yo.esGrupal(E.id, n, !!porNombre[n].grupal); }), pag = fotos.filter(function (n) { return gratis.indexOf(n) < 0; });
       var lib = this.liberado(E.id), P = this.precios(E.id), yaUso = lib ? this.gratisUsadas(E.id, tel) : 0;
       var cap = lib ? null : (d.captura || null);
+      // 21-12-2026 (Nelson): regla «Descarga gratis · ya editadas»: las fotos se bajan gratis y ya editadas; el pedido es SOLO
+      // de impresas (las incluidas en su paquete + las que pague). Sin código, sin regalo y sin fila de edición.
+      var EDI = !!(lib && P.patrocinio.descarga && P.patrocinio.editadas);
+      if (EDI) { d.codigo = ''; d.regalo = false; if (!this.limpiarImpresas(d.impresas, null, null, fotos).length) return { ok: false, title: 'Elige al menos una foto para imprimir' }; }
       // regalo de bienvenida de la Zona VIP: las primeras 3 fotos pagables salen gratis (no aplica con patrocinio).
       // Solo en carreras DESPUÉS del día en que creó su usuario: no en la carrera de la que pidió fotos al crearlo.
       // código de cortesía (Nelson, 23-11-2026): con un código «Fotos gratis» activo, TODAS las fotos salen gratis.
@@ -960,12 +975,14 @@
       Object.keys(incE).forEach(function (k) { incQ[k] = Math.max(0, incE[k] - (usadas[k] || 0)); });
       var impCobrar = this.impresasACobrar(imp, incQ, {}), montoImp = this.montoImpresas(impCobrar), impInc = {};
       imp.forEach(function (i) { var k = Math.min(i.cant, incQ[i.producto] || 0); if (k) impInc[i.producto] = k; });
+      if (EDI) monto = 0;
       var montoFotos = monto; monto = Math.round((monto + montoImp) * 100) / 100;
       var p = this.crear({ evento: E.id, eventoNombre: E.nombre, evTipo: E.tipo || 'carrera', nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
         dorsal: dor || (c && c.dorsal) || '', fotos: fotos, gratis: gratis, regaloFotos: regalo, monto: monto, captura: cap, capturaArchivo: d.capturaArchivo || null,
         finisher: fotos.indexOf(d.finisher) >= 0 ? d.finisher : null, patrocinio: lib && !cort ? (lib.patrocinador || 'sí') : null, cortesia: cort ? cort.codigo : null,
         gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null,
-        impresas: imp.length ? imp : undefined, impresasIncluidas: Object.keys(impInc).length ? impInc : undefined, partes: montoImp ? { extras: montoFotos, impresas: montoImp } : undefined });
+        impresas: imp.length ? imp : undefined, impresasIncluidas: Object.keys(impInc).length ? impInc : undefined, partes: montoImp ? { extras: montoFotos, impresas: montoImp } : undefined,
+        soloImpresas: EDI || undefined });
       return { ok: true, pedido: p, vaPor: this.vaPor(E.id) };
     },
     // el álbum para la página pública: las copias LIMPIAS (sin logo) solo salen si Nelson lo liberó por patrocinio

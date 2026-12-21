@@ -180,9 +180,9 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261221"></script>
+<script src="tienda.js?v=20261221b"></script>
 <script src="nc-api.js?v=20261220d"></script>
-<script src="nc-impresas.js?v=20261220"></script>
+<script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261218"></script>
 <script>
@@ -285,6 +285,9 @@ body:not(.publica) .solo-publica{display:none}
   // 18-12-2026 (Nelson): regla «Descarga gratis» (se elige en el panel): la foto sin editar se descarga gratis y cada
   // foto editada se compra con ❤ a $EX. Sin selfie ni descuento por seguir a NC.
   var DESC = PAQ && !!P.patrocinio.descarga;
+  // 21-12-2026 (Nelson): regla «Descarga gratis · ya editadas»: igual que la de arriba, pero las fotos YA están editadas.
+  // No se ofrece «cómprala editada»: con ❤ solo piden impresas (las incluidas en su paquete y las que quieran pagar).
+  var EDI = DESC && !!P.patrocinio.editadas;
   var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   function bajarFoto(f) { NCGuardar.fotos([{ nombre: f.nombre, url: f.completa || srcDe(f), respaldo: srcDe(f) }], { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
   // en Drive cada foto trae su copia limpia (f.limpia); en el prototipo es otra carpeta con clave
@@ -325,12 +328,12 @@ body:not(.publica) .solo-publica{display:none}
     else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
     if (DESC) {   // un solo aviso, sin repetir
       var as = document.getElementById('avisoSin').querySelector('div');
-      as.innerHTML = '<b>Estas fotos están sin editar.</b> <span class="rec"></span> <span id="cola"></span>';
-      var tx0 = P.patrocinio.texto || 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.';
+      as.innerHTML = '<b>' + (EDI ? 'Estas fotos ya están editadas.' : 'Estas fotos están sin editar.') + '</b> <span class="rec"></span> <span id="cola"></span>';
+      var tx0 = P.patrocinio.texto || (EDI ? T.textoEditadas() : 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.');
       // 21-12-2026 (Nelson): si el paquete trae impresas, que sepan que las eligen con ❤ (si su texto no lo dice ya)
       var ni0 = Object.keys(P.impresas || {}).reduce(function (s, k) { return s + (Number(P.impresas[k]) || 0); }, 0);
-      as.querySelector('.rec').textContent = tx0 + (ni0 && !/impres/i.test(tx0) ? ' Tu paquete incluye ' + ni0 + (ni0 === 1 ? ' foto impresa' : ' fotos impresas') + ': márcalas con ❤ y las eliges al pedir.' : '');
-      as.querySelector('#cola').textContent = vp ? 'NC va por el turno ' + vp + '.' : '';
+      as.querySelector('.rec').textContent = tx0 + (ni0 && !(EDI ? /incluye/i : /impres/i).test(tx0) ? ' Tu paquete incluye ' + ni0 + (ni0 === 1 ? ' foto impresa' : ' fotos impresas') + ': márcalas con ❤ y las eliges al pedir.' : '');
+      as.querySelector('#cola').textContent = vp && !EDI ? 'NC va por el turno ' + vp + '.' : '';
     } else document.querySelector('.aviso').before(av);
     document.getElementById('promoNC').hidden = true;
   }
@@ -387,6 +390,11 @@ body:not(.publica) .solo-publica{display:none}
       document.getElementById('det').textContent = sel.length < ELEGIR.porElegir ? 'te faltan ' + (ELEGIR.porElegir - sel.length) : '¡listo! confirma tus fotos';
       document.getElementById('seguir').textContent = 'Confirmar';
       document.body.style.paddingBottom = '84px'; return;
+    }
+    if (EDI) {   // 21-12-2026: ya editadas: los ❤ son para imprimir
+      document.getElementById('total').textContent = '🖨 Imprimir';
+      document.getElementById('det').textContent = plural(sel.length, 'foto elegida', 'fotos elegidas') + ' · al seguir eliges el tamaño';
+      document.body.style.paddingBottom = sel.length ? '84px' : ''; return;
     }
     document.getElementById('total').textContent = n && precio(n, !!captura) ? $(precio(n, !!captura)) : PAQ && GR ? 'Incluidas' : 'Gratis';
     var partes = [];
@@ -605,7 +613,7 @@ body:not(.publica) .solo-publica{display:none}
     document.getElementById('vNombre').textContent = f.nombre;
     document.getElementById('vPos').textContent = (vi + 1) + ' de ' + visibles.length;
     pintarBotones();
-    document.getElementById('vNota').textContent = DESC ? 'Sin editar: descárgala gratis ⬇ · Editada: ❤ ' + $(EX) : esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB && !GR ? $(EX) + ' cada foto editada' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' ' + GW + ' · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
+    document.getElementById('vNota').textContent = EDI ? 'Editada: descárgala gratis ⬇ · Impresa: márcala con ❤' : DESC ? 'Sin editar: descárgala gratis ⬇ · Editada: ❤ ' + $(EX) : esGrupal(f.nombre) ? '🎁 Foto grupal · GRATIS' : LIB && !GR ? $(EX) + ' cada foto editada' : LIB ? (PAQ ? '🎓 ' : '🎉 Patrocinado: ') + GR + ' ' + GW + ' · después ' + $(EX) : ELEGIR || RECLAMO ? 'Sin editar · vista previa' : captura ? 'Sin editar · vista previa' : '⭐ Siguiendo a NC: 1 a ' + $(P.captura[0]) + ' · todas por ' + $(P.captura[1]);
     marco.classList.toggle('conlogo', VISTA.modo === 'logo');
     if (VISTA.modo !== 'bn') return;
     var ms = VISTA.segundos ? VISTA.segundos * 1000 : vistas[f.nombre] ? 1000 : 2000;
@@ -673,7 +681,7 @@ body:not(.publica) .solo-publica{display:none}
     if (leerLS(CDREG, []).indexOf(E.id) < 0) { registrarDescarga(yo); listoBajar(yo); }   // ya dio sus datos en otro álbum: solo los avisos
   }
   function formBajar(f) {
-    mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y bajas todas las fotos que quieras, sin editar y en tamaño completo.</p>' +
+    mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y bajas todas las fotos que quieras, ' + (EDI ? 'ya editadas' : 'sin editar') + ' y en tamaño completo.</p>' +
       '<label class="campo">Nombre y apellido<input type="text" id="dNom" autocomplete="name"></label>' +
       '<label class="campo">Celular (WhatsApp)<input type="tel" id="dTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
       '<label class="campo">Correo (opcional)<input type="email" id="dMail" autocomplete="email"></label>' +
@@ -696,13 +704,14 @@ body:not(.publica) .solo-publica{display:none}
     var nImp = impIncluidas();
     mostrar('<h3>¡Listo, ' + String(yo.nombre).split(' ')[0].replace(/[<>&]/g, '') + '!</h3><p class="nota" style="margin-top:0">Tu foto se está descargando. Las demás bajan directo con la flecha ⬇.</p>' +
       (nImp ? '<div class="promo" style="margin:0 0 10px">🖨 <div><b>Tu paquete incluye ' + plural(nImp, 'foto impresa', 'fotos impresas') + '.</b> Márcalas con ❤ y, al pedir, eliges cuáles se imprimen.</div></div>' : '') +
-      '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres alguna editada' + (nImp ? ' o más impresas' : ' o impresa') + '?</b> Márcala con ❤ y pídela: cada foto editada cuesta ' + $(EX) + ' y las impresas las eliges al pedir.</div></div>' +
+      (EDI ? '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres ' + (nImp ? 'más fotos impresas' : 'alguna impresa') + '?</b> Márcala con ❤ y pídela: al pedir eliges el tamaño y ves el precio.</div></div>' :
+      '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres alguna editada' + (nImp ? ' o más impresas' : ' o impresa') + '?</b> Márcala con ❤ y pídela: cada foto editada cuesta ' + $(EX) + ' y las impresas las eliges al pedir.</div></div>') +
       '<div class="fila"><button class="btn" id="dSeguir">Seguir viendo</button></div>');
     document.getElementById('dSeguir').onclick = function () { modal.hidden = true; };
   }
   modal.onclick = function (ev) { if (ev.target === modal) modal.hidden = true; };
   document.getElementById('verSel').onclick = function () { irTab('mias'); window.scrollTo(0, 0); };
-  document.getElementById('seguir').onclick = function () { if (ELEGIR) confirmarPreventa(); else paso1(); };
+  document.getElementById('seguir').onclick = function () { if (ELEGIR) confirmarPreventa(); else if (EDI) pasoImp(); else paso1(); };
 
   function confirmarPreventa() {
     if (sel.length !== ELEGIR.porElegir) { aviso('Elige exactamente ' + ELEGIR.porElegir + ' fotos.'); return; }
@@ -721,7 +730,7 @@ body:not(.publica) .solo-publica{display:none}
     return '<table class="tabla"><tr><td>1 foto</td><td>' + $(P.tabla[0]) + '</td></tr><tr><td>2 fotos</td><td>' + $(P.tabla[1]) + '</td></tr><tr><td>3 fotos</td><td>' + $(P.tabla[2]) + '</td></tr><tr><td>4 o más</td><td>' + $(P.tabla[3]) + ' todas</td></tr>' +
       '<tr><td>Siguiendo a NC Studio</td><td>1 a ' + $(P.captura[0]) + ' · 2 o más ' + $(P.captura[1]) + ' todas</td></tr></table>';
   }
-  function total() { return precio(pagadas().length, !!captura); }
+  function total() { return EDI ? 0 : precio(pagadas().length, !!captura); }   // ya editadas: solo se pagan las impresas
   function promoTexto(n) {
     var con = precio(n, true), sin = precio(n, false);
     return con < sin ? 'te sale en <b>' + $(con) + '</b> en vez de ' + $(sin) : 'puedes llevarte <b>todas las que quieras por ' + $(P.captura[1]) + '</b>: elige más sin pagar más';
@@ -753,28 +762,36 @@ body:not(.publica) .solo-publica{display:none}
   function pasoImp() {
     var mias = sel.map(function (n) { return porNombre[n]; }).filter(Boolean).map(function (f) { return { nombre: f.nombre, src: miniDe(f) }; });
     modal.hidden = false;
-    NCImpresas.paso(caja, { fotos: mias, inc: INCIMP, actual: IMPS, listo: function (l) { IMPS = l; paso2(); }, volver: function (l) { IMPS = l; paso1(); } });
+    NCImpresas.paso(caja, { fotos: mias, inc: INCIMP, actual: IMPS, obligatoria: EDI,
+      // 21-12-2026: con fotos ya editadas el pedido es solo de impresas: sin ninguna no hay nada que pedir
+      listo: function (l) { IMPS = l; if (EDI && !l.length) { alert('Elige al menos una foto para imprimir.'); return; } paso2(); },
+      volver: function (l) { IMPS = l; if (EDI) modal.hidden = true; else paso1(); } });
   }
   function paso2() {
     var t = Math.round((total() + costoImp()) * 100) / 100;
-    mostrar('<h3>Tus datos</h3><p class="nota" style="margin-top:0">Te avisamos por WhatsApp cuando tus fotos estén listas.</p>' +
+    var BOTON0 = EDI ? 'Pedir mis impresas' : PAQ && GR ? 'Pedir mis fotos' : 'Pedir mis fotos gratis';
+    mostrar('<h3>Tus datos</h3><p class="nota" style="margin-top:0">' + (EDI ? 'Te escribimos por WhatsApp para coordinar la entrega de tus fotos impresas.' : 'Te avisamos por WhatsApp cuando tus fotos estén listas.') + '</p>' +
       '<label class="campo">Nombre y apellido<input type="text" id="fNom" autocomplete="name"></label>' +
       '<label class="campo">Celular (WhatsApp)<input type="tel" id="fTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
       '<label class="campo">Correo (opcional)<input type="email" id="fMail" autocomplete="email"></label>' +
       (COB ? '<input type="hidden" id="fDor" value="">' : '<label class="campo">Número de dorsal (si lo tienes)<input type="text" id="fDor" inputmode="numeric"></label>') +
       '<div id="fRegalo"></div>' +
-      '<div id="fCod" style="margin:0 0 12px"><a href="#" id="codAbrir" class="nota">🎟 ¿Tienes un código de cortesía?</a></div>' +
-      '<p class="nota" style="margin:0 0 12px;font-size:12px">Tu número es tu usuario en la <b>Zona VIP</b>: ahí ves tu turno y descargas tus fotos editadas. Te mandamos por WhatsApp el código para crear tu contraseña. NC Studio guarda tus datos para entregarte las fotos y avisarte de ' + (COB ? 'próximos eventos' : 'próximas carreras') + '.</p>' +
+      '<div id="fCod" style="margin:0 0 12px"' + (EDI ? ' hidden' : '') + '><a href="#" id="codAbrir" class="nota">🎟 ¿Tienes un código de cortesía?</a></div>' +
+      (EDI ? '<p class="nota" style="margin:0 0 12px;font-size:12px">NC Studio guarda tus datos para entregarte tus impresas y avisarte de próximos eventos.</p>' :
+      '<p class="nota" style="margin:0 0 12px;font-size:12px">Tu número es tu usuario en la <b>Zona VIP</b>: ahí ves tu turno y descargas tus fotos editadas. Te mandamos por WhatsApp el código para crear tu contraseña. NC Studio guarda tus datos para entregarte las fotos y avisarte de ' + (COB ? 'próximos eventos' : 'próximas carreras') + '.</p>') +
       (t && !captura && !LIB ? '<p class="nota" id="fRecCap" style="margin:0 0 10px">⭐ Recuerda: con la captura de que sigues a NC ' + promoTexto(pagadas().length) + '. <a href="#" id="volverCap">Subir captura</a></p>' : '') +
       '<p class="nota" id="fErr" style="color:#ffb4a8"></p>' +
-      '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : PAQ && GR ? 'Pedir mis fotos' : 'Pedir mis fotos gratis') + '</button></div>');
+      '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : BOTON0) + '</button></div>');
     document.getElementById('p2b').onclick = pasoImp;
+    // 21-12-2026: si ya dejó sus datos para descargar, van puestos
+    var yo0 = DESC ? leerLS(CDESC, null) : null;
+    if (yo0 && yo0.tel) { document.getElementById('fNom').value = yo0.nombre || ''; document.getElementById('fTel').value = yo0.tel; document.getElementById('fMail').value = yo0.correo || ''; }
     var vc = document.getElementById('volverCap'); if (vc) vc.onclick = function (ev) { ev.preventDefault(); paso1(); };
     // regalo de bienvenida de la Zona VIP: si ese número lo tiene sin usar, se ofrece (el servidor lo vuelve a revisar)
     var REG = T.REGALO || { fotos: 3 }, conRegalo = false, telVisto = '', codigoOk = '';
     function botonPagar() {
       var n = pagadas().length, x = (codigoOk ? 0 : conRegalo ? precio(Math.max(0, n - REG.fotos), !!captura) : total()) + costoImp();   // el código y el regalo son de fotos, no de impresas
-      document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : PAQ && GR ? 'Pedir mis fotos' : 'Pedir mis fotos gratis';
+      document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : BOTON0;
     }
     document.getElementById('fTel').addEventListener('blur', function () {
       var tel = this.value.replace(/\D/g, ''), caja = document.getElementById('fRegalo');
@@ -848,7 +865,8 @@ body:not(.publica) .solo-publica{display:none}
         : '<p class="nota"><span class="sim">SIMULACIÓN</span> Aquí va el botón de Yappy con el código de Nelson.</p>' +
         '<div class="fila" style="justify-content:center"><button class="btn" id="p3ok">Simular: llegó el Yappy</button></div>') +
       ((p.regaloFotos || []).length ? '<p class="nota">🎁 Usaste tu regalo de bienvenida: ' + p.regaloFotos.length + ' fotos gratis en este pedido.</p>' : '') +
-      '<p class="nota">Cuando llegue tu pago recibes tu turno en la fila de edición y te mandamos por WhatsApp cómo entrar a tu <b>Zona VIP</b>.</p>' +
+      (p.soloImpresas ? '<p class="nota">Cuando llegue tu pago te escribimos por WhatsApp para coordinar la entrega de tus fotos impresas.</p>' :
+      '<p class="nota">Cuando llegue tu pago recibes tu turno en la fila de edición y te mandamos por WhatsApp cómo entrar a tu <b>Zona VIP</b>.</p>') +
       '<div class="fila" style="justify-content:center"><button class="btn sec" id="fin">Cerrar</button></div></div>');
     document.getElementById('p3ok').onclick = function () {
       if (!A.real) T.registrarYappy({ nombre: p.nombre, tel: p.tel, monto: p.monto });
@@ -861,6 +879,14 @@ body:not(.publica) .solo-publica{display:none}
     document.getElementById('fin').onclick = fin;
   }
   function ticketListo(p, vaPor) {
+    if (p.soloImpresas) {   // 21-12-2026: regla «ya editadas»: no hay turno ni fila, solo la entrega de las impresas
+      mostrar('<div class="ticket"><p class="nota">¡Gracias, ' + p.nombre.replace(/[<>&]/g, '') + '! ' + (Number(p.monto) ? '✅ Tu Yappy llegó.' : '') + '</p>' +
+        '<div class="num" style="font-size:30px">🖨 Pedido ' + p.ticket + '</div>' +
+        '<p class="nota">Tu pedido de fotos impresas quedó hecho. Te escribimos por WhatsApp para coordinar la entrega. Tus fotos editadas las sigues bajando gratis con la flecha ⬇.</p>' +
+        '<div class="fila" style="justify-content:center"><button class="btn" id="fin">Listo</button></div></div>');
+      document.getElementById('fin').onclick = fin;
+      return;
+    }
     mostrar('<div class="ticket"><p class="nota">¡Gracias, ' + p.nombre.replace(/[<>&]/g, '') + '! ' + (Number(p.monto) ? '✅ Tu Yappy llegó.' : 'Tu pedido quedó hecho.') + '</p>' +
       '<div class="num">Turno ' + p.turno + '</div><p class="res">NC va por el ' + (vaPor || T.vaPor(E.id)) + '</p>' +
       '<p class="nota">Ticket ' + p.ticket + '. Tus fotos están sin editar; Nelson edita en orden de turno y te avisa por WhatsApp. ' +
