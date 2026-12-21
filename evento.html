@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -37,13 +37,15 @@ body:not(.publica) .solo-publica{display:none}
 .mini .bajar{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
 .bajar svg{width:22px;height:22px;display:block}
 /* 20-12-2026 (Nelson): álbumes juntos en pestañas (Pregraduación / Graduación); cada una abre su álbum con su directorio */
-.albumes{display:flex;gap:6px;margin:12px 0 0;padding:5px;background:#2b2929;border:1px solid var(--gris);border-radius:999px}
-.albumes a{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:999px;color:#F2E4D2;text-decoration:none;font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;letter-spacing:.04em;text-align:center;line-height:1.15}
-.albumes a:hover{background:rgba(249,152,36,.14);color:#FEFEFE}
-.albumes a.on{background:#F99824;color:#222020;cursor:default}
+.albumes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 6px}
+.albumes a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:1px solid rgba(242,228,210,.22);border-radius:999px;color:#bfb3a5;text-decoration:none;font-family:Montserrat,sans-serif;font-weight:600;font-size:13px;letter-spacing:.03em;text-align:center;line-height:1.15;background:none}
+.albumes a:hover{border-color:rgba(249,152,36,.6);color:#F2E4D2}
+.albumes a.on{border-color:#F99824;color:#F99824;background:rgba(249,152,36,.08);cursor:default}
 .albumes a:focus-visible{outline:2px solid #FEFEFE;outline-offset:2px}
+.alb-listo #carga{display:none}
 </style>
 <script src="nc-carga.js?v=20261219"></script>
+<script>/* 20-12-2026: pestañas sin «Cargando» */try{(function(){var q=new URLSearchParams(location.search).get("e"),t=+sessionStorage.getItem("ncEvT:"+q);if(q&&location.hash==="#albumes"&&t&&Date.now()-t<600000)document.documentElement.classList.add("alb-listo")})()}catch(e){}</script>
 </head>
 <body class="protegida">
 <header class="hd">
@@ -103,13 +105,13 @@ body:not(.publica) .solo-publica{display:none}
 </div>
 <main class="wrap" id="principal" hidden>
   <a href="news.html" class="nota solo-publica" style="text-decoration:none">← Todos los eventos</a>
-  <nav class="albumes" id="albumes" aria-label="Álbumes de este evento" hidden></nav>
   <div class="portada"><div class="foto" id="portada" role="img"></div><div class="txt"><h1 id="titulo"></h1><p class="sub" id="meta"></p><a href="#tabs" class="ver" id="verFotos">VER LAS FOTOS</a></div></div>
   <div class="fila"><button class="btn sec" id="compartir">↗ Compartir este álbum</button></div>
   <div id="modo"></div>
   <div class="aviso" id="avisoSin"><span>📷</span><div><b>Fotos sin editar.</b> Elige con ❤ las que quieras; las tuyas te llegan editadas. <span id="cola"></span></div></div>
   <div class="promo" id="promoNC"></div>
 
+  <nav class="albumes" id="albumes" aria-label="Álbumes de este evento" hidden></nav>
   <div class="tabs" role="tablist" id="tabs"></div>
   <section data-p="grupales" hidden>
     <p class="nota" style="margin-top:0">🎁 Las fotos grupales (con mucha gente) son <b>gratis</b>: elígelas con ❤ y te llegan editadas junto con las tuyas. Toca tu grupo para ver solo sus fotos.</p>
@@ -179,7 +181,7 @@ body:not(.publica) .solo-publica{display:none}
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
 <script src="tienda.js?v=20261220c"></script>
-<script src="nc-api.js?v=20261220"></script>
+<script src="nc-api.js?v=20261220d"></script>
 <script src="nc-impresas.js?v=20261220"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261218"></script>
@@ -206,11 +208,13 @@ body:not(.publica) .solo-publica{display:none}
   var cargaT = setInterval(function () { cargaN = (cargaN + 1) % cargaMsjs.length; document.getElementById('cargaTxt').textContent = cargaMsjs[cargaN]; }, 3000);
   var barra = document.getElementById('cargaBarra');
   requestAnimationFrame(function () { requestAnimationFrame(function () { barra.classList.add('va'); }); });   // la barra se va llenando sola hasta 92 %
+  var deTab = document.documentElement.classList.contains('alb-listo');
   function quitarCarga(listo) {
+    if (deTab) { clearInterval(cargaT); document.getElementById('carga').hidden = true; document.getElementById('principal').hidden = false; listo(); return; }
     clearInterval(cargaT); barra.classList.add('listo');
     setTimeout(function () { document.getElementById('carga').hidden = true; document.getElementById('principal').hidden = false; listo(); }, 280);
   }
-  Promise.all([A.cargarEvento(id), misUno]).then(function (r) { quitarCarga(function () { iniciar(r[1]); }); })
+  Promise.all([A.cargarEvento(id, deTab), misUno]).then(function (r) { quitarCarga(function () { iniciar(r[1]); }); })
     .catch(function () { quitarCarga(function () { document.querySelector('main').innerHTML = '<h1>No se pudo abrir el álbum</h1><p class="nota">Revisa tu conexión e inténtalo otra vez.</p>'; }); });
   function iniciar(MIS) {
   var E = (window.NC_EVENTOS || []).filter(function (e) { return e.id === id; })[0];
@@ -226,10 +230,22 @@ body:not(.publica) .solo-publica{display:none}
     J.forEach(function (x) {
       var a = document.createElement('a'); a.textContent = x.nombre;
       if (x.id === E.id) { a.className = 'on'; a.setAttribute('aria-current', 'page'); }
-      else a.href = 'evento.html?e=' + encodeURIComponent(x.id);
+      else {
+        var q2 = new URLSearchParams(location.search); q2.set('e', x.id);
+        a.href = 'evento.html?' + q2.toString() + '#albumes';
+        A.precargarEvento(x.id).catch(function () {});   // por detrás: al tocarla abre al instante
+      }
       nav.appendChild(a);
     });
     nav.hidden = false;
+    // «un solo álbum» (Nelson): todas las pestañas llevan la portada y el título del primer álbum
+    if (J[0].id !== E.id) A.precargarEvento(J[0].id).then(function (ev) {
+      if (!ev) return;
+      var u = ev.portada || (ev.fotos && ev.fotos[0] && ev.fotos[0].src) || '';
+      if (u) document.getElementById('portada').style.backgroundImage = 'url("' + u.replace(/"/g, '%22') + '")';
+      document.getElementById('titulo').textContent = ev.nombre; document.getElementById('portada').setAttribute('aria-label', 'Portada de ' + ev.nombre); document.title = ev.nombre + ' · NC Studio';
+    }).catch(function () {});
+    if (location.hash === '#albumes') setTimeout(function () { nav.scrollIntoView({ block: 'start' }); }, 0);
   })();
   // 02-12-2026 (Nelson): cobertura = graduación o evento sin dorsal. Igual que una carrera, con sus propios textos.
   var COB = E.tipo === 'cobertura';

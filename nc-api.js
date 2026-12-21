@@ -20,6 +20,8 @@
   function tomarEstado(est) { memoria = est || {}; window.NC_SESIONES = memoria['nc-sesiones'] || []; window.NC_EVENTOS = memoria['nc-eventos'] || []; }
   function guardarCache() { try { localStorage.setItem(CACHE_GAL, JSON.stringify(memoria)); } catch (e) { try { localStorage.removeItem(CACHE_GAL); } catch (x) {} } }
   function callado(f) { return window.NC_CARGA ? window.NC_CARGA.silencio(f) : f(); }
+  function leerEv(id) { try { var t = +sessionStorage.getItem('ncEvT:' + id); if (!t || Date.now() - t > 600000) return null; return JSON.parse(sessionStorage.getItem('ncEv:' + id)); } catch (e) { return null; } }
+  function guardarEv(id, r) { try { sessionStorage.setItem('ncEv:' + id, JSON.stringify(r)); sessionStorage.setItem('ncEvT:' + id, String(Date.now())); } catch (e) { try { sessionStorage.removeItem('ncEv:' + id); sessionStorage.removeItem('ncEvT:' + id); } catch (x) {} } }
 
   var A = window.NC_API = {
     real: real,
@@ -29,9 +31,19 @@
       return post({ action: 'gal', fn: fn, args: args || [] }).then(function (r) { if (!r.ok) throw r; return r.r; });
     },
     // carga lo público de un álbum (fotos, precios, patrocinio, álbumes de grupo, turno de la fila)
-    cargarEvento: function (id) {
+    // 20-12-2026 (Nelson): álbumes en pestañas = «un solo álbum». El otro álbum se trae por detrás y se guarda en
+    // este navegador (10 min); al cambiar de pestaña abre al instante, sin «Cargando».
+    enCache: function (id) { return !!leerEv(id); },
+    precargarEvento: function (id) {
+      if (!real) return Promise.resolve(T.eventos ? (T.eventos().filter(function (e) { return e.id === id; })[0] || null) : null);
+      var c = leerEv(id); if (c) return Promise.resolve(c[0]);
+      return callado(function () { return Promise.all([A.gal('eventoPublico', [id]), A.gal('publico', [id])]); })
+        .then(function (r) { guardarEv(id, r); return r[0]; });
+    },
+    cargarEvento: function (id, deTab) {   // deTab: vienes de tocar una pestaña (si no, siempre fresco del servidor)
       if (!real) return Promise.resolve();
-      return Promise.all([A.gal('eventoPublico', [id]), A.gal('publico', [id])]).then(function (r) {
+      var c = deTab ? leerEv(id) : null;
+      return (c ? Promise.resolve(c) : Promise.all([A.gal('eventoPublico', [id]), A.gal('publico', [id])]).then(function (r) { guardarEv(id, r); return r; })).then(function (r) {
         if (r[0]) window.NC_EVENTOS = [r[0]];
         var p = r[1], m = {};
         m['nc-galeria-precios'] = {}; if (p.precios) m['nc-galeria-precios'][id] = p.precios;
