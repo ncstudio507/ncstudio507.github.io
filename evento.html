@@ -180,7 +180,7 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261220e"></script>
+<script src="tienda.js?v=20261221"></script>
 <script src="nc-api.js?v=20261220d"></script>
 <script src="nc-impresas.js?v=20261220"></script>
 <script src="galeria-visor.js?v=20261206"></script>
@@ -326,7 +326,10 @@ body:not(.publica) .solo-publica{display:none}
     if (DESC) {   // un solo aviso, sin repetir
       var as = document.getElementById('avisoSin').querySelector('div');
       as.innerHTML = '<b>Estas fotos están sin editar.</b> <span class="rec"></span> <span id="cola"></span>';
-      as.querySelector('.rec').textContent = P.patrocinio.texto || 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.';
+      var tx0 = P.patrocinio.texto || 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.';
+      // 21-12-2026 (Nelson): si el paquete trae impresas, que sepan que las eligen con ❤ (si su texto no lo dice ya)
+      var ni0 = Object.keys(P.impresas || {}).reduce(function (s, k) { return s + (Number(P.impresas[k]) || 0); }, 0);
+      as.querySelector('.rec').textContent = tx0 + (ni0 && !/impres/i.test(tx0) ? ' Tu paquete incluye ' + ni0 + (ni0 === 1 ? ' foto impresa' : ' fotos impresas') + ': márcalas con ❤ y las eliges al pedir.' : '');
       as.querySelector('#cola').textContent = vp ? 'NC va por el turno ' + vp + '.' : '';
     } else document.querySelector('.aviso').before(av);
     document.getElementById('promoNC').hidden = true;
@@ -450,7 +453,7 @@ body:not(.publica) .solo-publica{display:none}
       d.onclick = function () { abrir(i); };
       d.onkeydown = function (ev) { if (ev.key === 'Enter') abrir(i); };
       var lk = d.querySelector('.like'); if (lk) lk.onclick = function (ev) { ev.stopPropagation(); alternar(f.nombre); };
-      var bj = d.querySelector('.bajar'); if (bj) bj.onclick = function (ev) { ev.stopPropagation(); bajarFoto(f); };
+      var bj = d.querySelector('.bajar'); if (bj) bj.onclick = function (ev) { ev.stopPropagation(); pedirBajar(f); };
       g.appendChild(d);
     });
     marcarGrid();
@@ -635,7 +638,7 @@ body:not(.publica) .solo-publica{display:none}
     NCVisor.compartir(linkBase() + '#foto=' + encodeURIComponent(f.nombre), E.nombre + ' · NC Studio', '📸 Mira esta foto de ' + E.nombre);
   };
   var vBajar = document.getElementById('vBajar'); vBajar.hidden = !DESC; vBajar.innerHTML = FLECHA;
-  vBajar.onclick = function () { bajarFoto(visibles[vi]); };
+  vBajar.onclick = function () { pedirBajar(visibles[vi]); };
   // ⭐ la foto que va en su imagen de Finisher para historias (gratis)
   document.getElementById('vEstrella').onclick = function () { var n = visibles[vi].nombre; finisher = finisher === n ? '' : n; guardar(); pintarBotones(); pintarGrid(); pintarCarro(); };
   document.addEventListener('keydown', function (ev) {
@@ -648,6 +651,55 @@ body:not(.publica) .solo-publica{display:none}
   // ---------- pedido ----------
   var modal = document.getElementById('modal'), caja = document.getElementById('caja');
   function mostrar(html) { caja.innerHTML = html; modal.hidden = false; }
+
+  // 21-12-2026 (Nelson): «para poder descargar igual llenen sus datos… llevar registro de quién las descargó, mínimo nombre y
+  // teléfono, así me guardas el contacto». La primera vez que tocan ⬇ piden nombre, celular y correo (opcional); el celular los
+  // recuerda y las demás bajan directo. Quedan como «posible cliente» (registrarPosible) y la PC los guarda en edsuke10
+  // con la etiqueta «Posibles clientes NC». Después ven las impresas incluidas y que pueden pedirlas editadas o impresas con ❤.
+  var CDESC = 'nc-desc-datos', CDREG = 'nc-desc-reg';
+  function leerLS(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function impIncluidas() { return Object.keys(INCIMP || {}).reduce(function (s, k) { return s + (Number(INCIMP[k]) || 0); }, 0); }
+  function registrarDescarga(yo) {
+    return A.gal('registrarPosible', [yo.nombre, yo.tel, 'descargó fotos de ' + E.nombre, yo.correo || '']).then(function (r) {
+      if (r && r.ok === false) return;
+      var l = leerLS(CDREG, []); if (l.indexOf(E.id) < 0) l.push(E.id);
+      try { localStorage.setItem(CDREG, JSON.stringify(l)); } catch (e) {}
+    }, function () {});   // sin conexión: se vuelve a intentar en la próxima descarga
+  }
+  function pedirBajar(f) {
+    var yo = leerLS(CDESC, null);
+    if (!yo || !yo.tel) { formBajar(f); return; }
+    bajarFoto(f);
+    if (leerLS(CDREG, []).indexOf(E.id) < 0) { registrarDescarga(yo); listoBajar(yo); }   // ya dio sus datos en otro álbum: solo los avisos
+  }
+  function formBajar(f) {
+    mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y bajas todas las fotos que quieras, sin editar y en tamaño completo.</p>' +
+      '<label class="campo">Nombre y apellido<input type="text" id="dNom" autocomplete="name"></label>' +
+      '<label class="campo">Celular (WhatsApp)<input type="tel" id="dTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
+      '<label class="campo">Correo (opcional)<input type="email" id="dMail" autocomplete="email"></label>' +
+      '<p class="nota" style="margin:0 0 12px;font-size:12px">NC Studio guarda tus datos para avisarte de próximos eventos y promociones.</p>' +
+      '<p class="nota" id="dErr" style="color:#ffb4a8"></p>' +
+      '<div class="fila"><button class="btn sec" id="dNo">Cancelar</button><button class="btn" id="dOk">Descargar</button></div>');
+    document.getElementById('dNo').onclick = function () { modal.hidden = true; };
+    document.getElementById('dOk').onclick = function () {
+      var yo = { nombre: document.getElementById('dNom').value.trim(), tel: document.getElementById('dTel').value.replace(/\D/g, '').slice(-8), correo: document.getElementById('dMail').value.trim() };
+      var err = !yo.nombre ? 'Falta tu nombre.' : yo.tel.length < 7 ? 'Revisa tu número de celular.' : yo.correo && !/^\S+@\S+\.\S+$/.test(yo.correo) ? 'Revisa tu correo (o déjalo vacío).' : '';
+      document.getElementById('dErr').textContent = err;
+      if (err) return;
+      try { localStorage.setItem(CDESC, JSON.stringify(yo)); } catch (e) {}
+      bajarFoto(f);            // en el mismo toque (el celular solo deja descargar con un toque)
+      registrarDescarga(yo);
+      listoBajar(yo);
+    };
+  }
+  function listoBajar(yo) {
+    var nImp = impIncluidas();
+    mostrar('<h3>¡Listo, ' + String(yo.nombre).split(' ')[0].replace(/[<>&]/g, '') + '!</h3><p class="nota" style="margin-top:0">Tu foto se está descargando. Las demás bajan directo con la flecha ⬇.</p>' +
+      (nImp ? '<div class="promo" style="margin:0 0 10px">🖨 <div><b>Tu paquete incluye ' + plural(nImp, 'foto impresa', 'fotos impresas') + '.</b> Márcalas con ❤ y, al pedir, eliges cuáles se imprimen.</div></div>' : '') +
+      '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres alguna editada' + (nImp ? ' o más impresas' : ' o impresa') + '?</b> Márcala con ❤ y pídela: cada foto editada cuesta ' + $(EX) + ' y las impresas las eliges al pedir.</div></div>' +
+      '<div class="fila"><button class="btn" id="dSeguir">Seguir viendo</button></div>');
+    document.getElementById('dSeguir').onclick = function () { modal.hidden = true; };
+  }
   modal.onclick = function (ev) { if (ev.target === modal) modal.hidden = true; };
   document.getElementById('verSel').onclick = function () { irTab('mias'); window.scrollTo(0, 0); };
   document.getElementById('seguir').onclick = function () { if (ELEGIR) confirmarPreventa(); else paso1(); };
@@ -676,7 +728,7 @@ body:not(.publica) .solo-publica{display:none}
   }
   function paso1() {
     var n = pagadas().length, g = gratis().length;
-    mostrar('<h3>' + (DESC ? 'Tus fotos para editar' : 'Tu pedido') + '</h3><p class="res">' + [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : ''].filter(Boolean).join(' + ') +
+    mostrar('<h3>' + (DESC ? 'Tus fotos para editar o imprimir' : 'Tu pedido') + '</h3><p class="res">' + [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : ''].filter(Boolean).join(' + ') +
       ' · <span id="p1t"></span></p>' + tablaPrecios() +
       (COB ? '' : finisher ? '<p class="nota">⭐ Con la foto ' + finisher + ' te armamos <b>gratis</b> tu imagen de Finisher para historias.</p>' : sel.length ? '<p class="nota">⭐ Tip: abre una de tus fotos y toca «Para mi historia»: te armamos gratis tu imagen de Finisher.</p>' : '') +
       (n && !LIB ? '<div class="promo" style="margin:0 0 10px">⭐ <div><b>¿Sigues a @ncstudio507 en Instagram?</b> Sube la captura de pantalla y ' + promoTexto(n) + '. ' +

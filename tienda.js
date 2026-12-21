@@ -503,11 +503,16 @@
       return Object.keys(por).map(function (k) { var c = por[k]; c.grupo = yo.grupoDe(c.tel); return c; }).sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; });
     },
     posibles: function () { return leerK('nc-galeria-posibles', []).filter(function (x) { return !x.borrado; }); },
-    registrarPosible: function (nombre, tel, origen) {
-      var l = leerK('nc-galeria-posibles', []), t = soloDigitos(tel), x = l.filter(function (y) { return y.tel === t; })[0];
-      if (x) { if (x.origenes.indexOf(origen) < 0) x.origenes.push(origen); x.nombre = nombre || x.nombre; x.ultimo = iso(); }
-      else l.push({ tel: t, nombre: nombre, origenes: [origen], primero: iso(), ultimo: iso() });
+    // 21-12-2026 (Nelson): también quien descarga fotos gratis (pide nombre, celular y correo opcional). Es pública: se recorta todo.
+    registrarPosible: function (nombre, tel, origen, correo) {
+      var l = leerK('nc-galeria-posibles', []), t = soloDigitos(tel).slice(-8), x = l.filter(function (y) { return y.tel === t; })[0];
+      nombre = String(nombre || '').trim().slice(0, 80); origen = String(origen || '').slice(0, 120);
+      correo = String(correo || '').trim().slice(0, 120); if (!/^\S+@\S+\.\S+$/.test(correo)) correo = '';
+      if (t.length < 7 || !nombre) return { ok: false, title: 'Faltan tu nombre o tu celular' };
+      if (x) { if (x.origenes.indexOf(origen) < 0) x.origenes.push(origen); x.nombre = nombre || x.nombre; if (correo) x.correo = correo; x.ultimo = iso(); }
+      else l.push({ tel: t, nombre: nombre, correo: correo, origenes: [origen], primero: iso(), ultimo: iso() });
       guardarK('nc-galeria-posibles', l);
+      return { ok: true };
     },
     contactos: function () { return leerK('nc-galeria-contactos', []); },
     guardarContactos: function (l) { guardarK('nc-galeria-contactos', l); },

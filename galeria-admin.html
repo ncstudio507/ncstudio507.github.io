@@ -108,7 +108,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261220e"></script>
+<script src="tienda.js?v=20261221"></script>
 <script src="nc-api.js?v=20261220d"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -656,6 +656,15 @@ function panel() {
   // estudiantes: él toca 2 a 6 de ejemplo y la PC busca a los que van vestidos igual (uniforme.py). Después corrige tocando.
   // Viaja en precios.patrocinio.uniforme = { on, v, ejemplos, quitar, poner }; cada persona es { c: id, f: hasta 3 de sus fotos }.
   // El vigilante la ve en unos 5 min, rearma el álbum y deja en el álbum directorio: 'uniforme' y reglaV: la versión aplicada.
+  // 21-12-2026 (Nelson): en la descarga gratis piden nombre, celular y correo (opcional) la primera vez; quedan como posibles
+  // clientes con «descargó fotos de <álbum>» y la PC los guarda en edsuke10 (etiqueta «Posibles clientes NC»).
+  function cajaDescargas(e) {
+    var l = T.posibles().filter(function (x) { return (x.origenes || []).indexOf('descargó fotos de ' + e.nombre) >= 0; });
+    if (!l.length && reglaDe(e) !== 'descarga') return '';
+    return '<details style="margin-top:6px"><summary class="nota" style="cursor:pointer">⬇ <b>Descargas: ' + (l.length === 1 ? '1 persona' : l.length + ' personas') + '</b> (dejaron sus datos para bajar fotos)</summary>' +
+      (l.length ? l.map(function (x) { return '<div class="nota" style="margin:4px 0 0">' + esc(x.nombre) + ' · <a href="https://wa.me/507' + esc(x.tel) + '" target="_blank">' + esc(x.tel) + '</a>' + (x.correo ? ' · ' + esc(x.correo) : '') + ' · ' + esc(String(x.ultimo || x.primero || '').slice(0, 10)) + '</div>'; }).join('')
+        : '<p class="nota" style="margin:4px 0 0">Todavía nadie ha descargado.</p>') + '</details>';
+  }
   // 21-12-2026 (Nelson): «en el directorio solo las caras de las personas con diplomas y debajo de la bolita su primer nombre».
   // Va dentro del mismo paquete: uniforme.diploma = { on, quitar, poner, nombres: [{ c, f, n }] }. La PC lee los diplomas (diploma.py),
   // y si está puesta manda sobre la de uniforme. El álbum queda con directorio: 'diploma' y cada cara con su «nombre».
@@ -780,6 +789,7 @@ function panel() {
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
           '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + textoJuntar(e) + '</p>' +
+          cajaDescargas(e) +
           '<div data-ftbox="' + esc(e.id) + '|"></div><div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
@@ -1188,8 +1198,8 @@ function panel() {
       Object.keys(G).map(function (g) { return '<div class="link"><input value="' + esc(g) + '" readonly style="max-width:160px"><input data-gfrase="' + esc(g) + '" value="' + esc(G[g].frase || '') + '" placeholder="Frase del grupo"><button class="mini-btn" data-gborrar="' + esc(g) + '">Quitar</button></div>'; }).join('') +
       '<div class="link"><input id="gNuevo" placeholder="Nuevo grupo, ej. Leones" style="max-width:200px"><input id="gFrase" placeholder="Frase, ej. ¡Arriba esos Leones! 🦁"><button class="mini-btn na" id="gCrear">Agregar</button></div>' +
       titulo('🙋 Posibles clientes (' + P.length + ')') +
-      '<p class="nota" style="margin-top:0">Gente que abrió una galería de sesión o mandó una selfie, sin comprar todavía.</p>' +
-      (P.length ? P.map(function (x) { return '<div class="tarjeta ped"><div><b>' + esc(x.nombre) + '</b> · <a href="https://wa.me/507' + esc(x.tel) + '" target="_blank">' + esc(x.tel) + '</a><div class="nota">' + esc(x.origenes.join(' · ')) + '</div></div><div class="acciones"><button class="mini-btn" data-pbor="' + esc(x.tel) + '">Borrar</button></div></div>'; }).join('') : '<p class="vacio">Todavía no hay posibles clientes.</p>');
+      '<p class="nota" style="margin-top:0">Gente que abrió una galería de sesión, mandó una selfie o descargó fotos gratis, sin comprar todavía. Tu PC los guarda en tus contactos con la etiqueta «Posibles clientes NC».</p>' +
+      (P.length ? P.map(function (x) { return '<div class="tarjeta ped"><div><b>' + esc(x.nombre) + '</b> · <a href="https://wa.me/507' + esc(x.tel) + '" target="_blank">' + esc(x.tel) + '</a>' + (x.correo ? ' · ' + esc(x.correo) : '') + '<div class="nota">' + esc(x.origenes.join(' · ')) + '</div></div><div class="acciones"><button class="mini-btn" data-pbor="' + esc(x.tel) + '">Borrar</button></div></div>'; }).join('') : '<p class="vacio">Todavía no hay posibles clientes.</p>');
     box.querySelectorAll('[data-cgrupo]').forEach(function (s) { s.onchange = function () { T.ponerGrupo(s.dataset.cgrupo, s.value); }; });
     box.querySelectorAll('[data-cborrar]').forEach(function (b) { b.onclick = function () { borrarCon('cliente', b.dataset.cborrar, 'los datos de este cliente (nombre, celular, correo y cara)', clientes); }; });
     // código nuevo para crear su usuario (o cambiar su contraseña) en la Zona VIP: abre tu WhatsApp con el mensaje listo
