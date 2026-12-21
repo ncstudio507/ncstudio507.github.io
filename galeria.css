@@ -41,7 +41,7 @@ h1{font-family:Montserrat,sans-serif;font-weight:700;font-size:28px;letter-spaci
 .cara.on{background:#3a3128}
 .cara span{display:block;width:min(100%,124px);aspect-ratio:1;margin:0 auto 8px;border-radius:50%;background-size:cover;background-position:center;border:3px solid var(--gris)}
 .cara.on span{border-color:var(--naranja)}
-.cara b{display:block;font-family:Montserrat,sans-serif;font-size:19px;font-weight:700;color:var(--blanco);letter-spacing:.02em}
+.cara b{display:block;font-family:Montserrat,sans-serif;font-size:19px;font-weight:700;color:var(--blanco);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cara small{display:block;font-size:13px;color:#bdb3a6;margin-top:2px}
 .cara.elegida span{width:min(100%,170px)}
 .cara.elegida b{font-size:24px}

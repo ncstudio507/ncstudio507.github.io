@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#222020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Tenor+Sans&display=swap">
-<link rel="stylesheet" href="galeria.css?v=20261215c">
+<link rel="stylesheet" href="galeria.css?v=20261221">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
@@ -538,7 +538,7 @@ body:not(.publica) .solo-publica{display:none}
       b0.className = 'cara on elegida';
       b0.innerHTML = '<span></span><b></b><small></small>';
       b0.querySelector('span').style.backgroundImage = 'url("' + elegido.cara + '")';
-      b0.querySelector('b').textContent = elegido.dorsal ? '#' + elegido.dorsal : COB ? 'Tú' : 'Sin dorsal';
+      b0.querySelector('b').textContent = elegido.dorsal ? '#' + elegido.dorsal : elegido.nombre || (COB ? 'Tú' : 'Sin dorsal');
       b0.querySelector('small').textContent = n + (n === 1 ? ' foto' : ' fotos');
       box.appendChild(b0);
       return;
@@ -553,7 +553,8 @@ body:not(.publica) .solo-publica{display:none}
       var b = document.createElement('button'); b.className = 'cara' + (vista.corredor === c.id ? ' on' : '');
       b.innerHTML = '<span></span><b></b><small></small>';
       b.querySelector('span').style.backgroundImage = 'url("' + c.cara + '")';
-      b.querySelector('b').textContent = c.dorsal ? '#' + c.dorsal : COB ? 'Ver' : 'Sin dorsal';
+      // 21-12-2026 (Nelson): con la regla 🎓 cada cara trae el primer nombre de su diploma y sale debajo de la bolita
+      b.querySelector('b').textContent = c.dorsal ? '#' + c.dorsal : c.nombre || (COB ? 'Ver' : 'Sin dorsal');
       b.querySelector('small').textContent = cuantas + (cuantas === 1 ? ' foto' : ' fotos');
       b.onclick = function () {
         vista.corredor = c.id; pintarCaras(); pintarGrid();

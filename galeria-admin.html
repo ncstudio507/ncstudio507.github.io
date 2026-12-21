@@ -57,6 +57,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 .un-cara{background:#1d1c1c;border:2px solid transparent;border-radius:12px;padding:6px;cursor:pointer;color:#F2E4D2;font-family:Montserrat,sans-serif;font-size:11px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .un-cara img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .un-cara.on{border-color:#F99824;background:#3a3128}
+.un-celda{display:flex;flex-direction:column;gap:2px}
+.un-nom{background:none;border:0;color:#F99824;font:600 12px Montserrat,sans-serif;cursor:pointer;padding:2px;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="panel.css?v=20261124">
 <script src="nc-carga.js?v=20261219"></script>
@@ -654,14 +656,24 @@ function panel() {
   // estudiantes: él toca 2 a 6 de ejemplo y la PC busca a los que van vestidos igual (uniforme.py). Después corrige tocando.
   // Viaja en precios.patrocinio.uniforme = { on, v, ejemplos, quitar, poner }; cada persona es { c: id, f: hasta 3 de sus fotos }.
   // El vigilante la ve en unos 5 min, rearma el álbum y deja en el álbum directorio: 'uniforme' y reglaV: la versión aplicada.
-  function uniformeActual(e) { var u = T.precios(e.id).patrocinio.uniforme; return { on: u ? !!u.on : e.directorio === 'uniforme', listo: !u || u.v === (e.reglaV || 0) }; }
+  // 21-12-2026 (Nelson): «en el directorio solo las caras de las personas con diplomas y debajo de la bolita su primer nombre».
+  // Va dentro del mismo paquete: uniforme.diploma = { on, quitar, poner, nombres: [{ c, f, n }] }. La PC lee los diplomas (diploma.py),
+  // y si está puesta manda sobre la de uniforme. El álbum queda con directorio: 'diploma' y cada cara con su «nombre».
+  function uniformeActual(e) { var u = T.precios(e.id).patrocinio.uniforme; return { on: u ? !!u.on : e.directorio === 'uniforme', diploma: u ? !!(u.diploma && u.diploma.on) : e.directorio === 'diploma', listo: !u || u.v === (e.reglaV || 0) }; }
   function textoUniforme(e) {
     var u = uniformeActual(e);
-    return (u.on ? ' 👕 Directorio: solo estudiantes de uniforme.' : '') + (u.listo ? '' : ' ⏳ El directorio se está actualizando (unos minutos); Necty te avisa.');
+    return (u.diploma ? ' 🎓 Directorio: solo graduandos con diploma, con su nombre.' : u.on ? ' 👕 Directorio: solo estudiantes de uniforme.' : '') + (u.listo ? '' : ' ⏳ El directorio se está actualizando (unos minutos); Necty te avisa.');
   }
   function uniformeCaja(e, guardado, div) {
     if (!div) return { falta: function () { return false; }, valor: function () { return guardado; } };
-    var puesto = e.directorio === 'uniforme', U = JSON.parse(JSON.stringify(guardado || { on: puesto, ejemplos: [], quitar: [], poner: [] })), antes = JSON.stringify(U), todas = false;
+    var puesto = e.directorio === 'uniforme', dPuesto = e.directorio === 'diploma', todas = false;
+    var U = JSON.parse(JSON.stringify(guardado || { on: puesto, ejemplos: [], quitar: [], poner: [] }));
+    U.diploma = U.diploma || { on: dPuesto, quitar: [], poner: [], nombres: [] };
+    var D = U.diploma, antes = JSON.stringify(U);
+    var lista = function (g) { return g === 'dquitar' ? D.quitar : g === 'dponer' ? D.poner : U[g]; };
+    var nombreDe = function (c) { var r = D.nombres.filter(function (x) { return x.c === c.id; })[0]; return r ? r.n : c.nombre || ''; };
+    var dcara = function (c, on) { var n = nombreDe(c); return '<div class="un-celda">' + cara(c, on) + '<button type="button" class="un-nom" data-dn="' + esc(c.id) + '">' + (n ? esc(n) : '✏️ ¿nombre?') + '</button></div>'; };
+    function dgrupo(l, marcadas, quien) { return '<div class="un-grid" data-g="' + quien + '">' + l.map(function (c) { return dcara(c, esta(marcadas, c.id)); }).join('') + '</div>'; }
     var fotosDe = {}; e.corredores.forEach(function (c) { fotosDe[c.id] = []; });
     e.fotos.forEach(function (f) { (f.corredores || []).forEach(function (c) { if (fotosDe[c]) fotosDe[c].push(f.nombre); }); });
     var ref = function (id) { return { c: id, f: fotosDe[id].slice(0, 3) }; };
@@ -672,26 +684,43 @@ function panel() {
     var dentro = caras.filter(function (c) { return !c.oculto; }), fuera = caras.filter(function (c) { return c.oculto; });
     function grupo(l, marcadas, quien) { return '<div class="un-grid" data-g="' + quien + '">' + l.map(function (c) { return cara(c, esta(marcadas, c.id)); }).join('') + '</div>'; }
     function pintar() {
-      var h = '<label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;cursor:pointer"><input type="checkbox" data-uon' + (U.on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824"> <span>👕 En el directorio de rostros, <b>solo estudiantes de uniforme</b></span></label>';
-      if (U.on && !puesto) h += '<div class="nota"><b>Toca de 2 a 6 estudiantes con uniforme</b> (chicas y chicos; si hay toga y uniforme, uno de cada uno). Yo busco a los que van vestidos igual. Llevas ' + U.ejemplos.length + '.</div>' + grupo(dentro, U.ejemplos, 'ejemplos');
-      if (U.on && puesto) h += '<div class="nota"><b>Salen en el directorio (' + dentro.length + ').</b> Toca a quien NO es estudiante para quitarlo.</div>' + grupo(dentro, U.quitar, 'quitar') +
+      var h = '<label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;cursor:pointer"><input type="checkbox" data-don' + (D.on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824"> <span>🎓 En el directorio de rostros, <b>solo graduandos con diploma</b>, con su primer nombre debajo de la cara</span></label>';
+      if (D.on && !dPuesto) h += '<div class="nota">Al guardar, la PC busca los diplomas en las fotos y lee el nombre de cada graduando (unos minutos). Después aquí corriges lo que haga falta.</div>';
+      if (D.on && dPuesto) h += '<div class="nota"><b>Salen en el directorio (' + dentro.length + ').</b> Toca la cara de quien NO debe salir para quitarlo; toca el nombre para cambiarlo.</div>' + dgrupo(dentro, D.quitar, 'dquitar') +
+        '<div class="nota" style="margin-top:10px"><b>No salen.</b> Toca a quien SÍ tiene diploma para ponerlo (y escríbele el nombre).</div>' + dgrupo(todas ? fuera : fuera.slice(0, 24), D.poner, 'dponer') +
+        (fuera.length > 24 && !todas ? '<button type="button" class="mini-btn" data-umas style="margin-top:8px">Ver los otros ' + (fuera.length - 24) + '</button>' : '');
+      if (!D.on) h += '<label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;cursor:pointer"><input type="checkbox" data-uon' + (U.on ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#F99824"> <span>👕 En el directorio de rostros, <b>solo estudiantes de uniforme</b></span></label>';
+      if (!D.on && U.on && !puesto) h += '<div class="nota"><b>Toca de 2 a 6 estudiantes con uniforme</b> (chicas y chicos; si hay toga y uniforme, uno de cada uno). Yo busco a los que van vestidos igual. Llevas ' + U.ejemplos.length + '.</div>' + grupo(dentro, U.ejemplos, 'ejemplos');
+      if (!D.on && U.on && puesto) h += '<div class="nota"><b>Salen en el directorio (' + dentro.length + ').</b> Toca a quien NO es estudiante para quitarlo.</div>' + grupo(dentro, U.quitar, 'quitar') +
         '<div class="nota" style="margin-top:10px"><b>No salen.</b> Toca a quien SÍ es estudiante para ponerlo.</div>' + grupo(todas ? fuera : fuera.slice(0, 24), U.poner, 'poner') +
         (fuera.length > 24 && !todas ? '<button type="button" class="mini-btn" data-umas style="margin-top:8px">Ver los otros ' + (fuera.length - 24) + '</button>' : '');
       div.innerHTML = h;
-      div.querySelector('[data-uon]').onchange = function () { U.on = this.checked; pintar(); };
+      div.querySelector('[data-don]').onchange = function () { D.on = this.checked; todas = false; pintar(); };
+      var uon = div.querySelector('[data-uon]'); if (uon) uon.onchange = function () { U.on = this.checked; pintar(); };
       var m = div.querySelector('[data-umas]'); if (m) m.onclick = function () { todas = true; pintar(); };
       div.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () {
-        var g = b.parentNode.dataset.g, id = b.dataset.u;
+        var g = b.closest('[data-g]').dataset.g, id = b.dataset.u;
         if (g === 'ejemplos' && U.ejemplos.length >= 6 && !esta(U.ejemplos, id)) { alert('Con 6 ejemplos basta.'); return; }
-        tocar(U[g], id);
+        tocar(lista(g), id);
         if (g === 'quitar') U.poner = U.poner.filter(function (r) { return r.c !== id; });   // se había puesto a mano y ahora se quita
         if (g === 'poner') U.quitar = U.quitar.filter(function (r) { return r.c !== id; });
+        if (g === 'dquitar') D.poner = D.poner.filter(function (r) { return r.c !== id; });
+        if (g === 'dponer') D.quitar = D.quitar.filter(function (r) { return r.c !== id; });
+        pintar();
+      }; });
+      div.querySelectorAll('[data-dn]').forEach(function (b) { b.onclick = function () {
+        var id = b.dataset.dn, c = e.corredores.filter(function (x) { return x.id === id; })[0];
+        var n = prompt('Primer nombre de esta persona (como sale en su diploma):', nombreDe(c));
+        if (n === null) return;
+        n = n.trim().slice(0, 30);
+        D.nombres = D.nombres.filter(function (x) { return x.c !== id; });
+        if (n !== (c.nombre || '')) D.nombres.push(Object.assign(ref(id), { n: n }));
         pintar();
       }; });
     }
     pintar();
     return {
-      falta: function () { return U.on && !puesto && U.ejemplos.length < 2; },
+      falta: function () { return !D.on && U.on && !puesto && U.ejemplos.length < 2; },
       valor: function () { if (JSON.stringify(U) === antes) return guardado; U.v = Date.now(); return U; }
     };
   }
