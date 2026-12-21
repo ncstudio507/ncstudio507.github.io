@@ -64,13 +64,20 @@
     // ================================================================ precios por carrera (editables en el panel)
     PRECIOS_BASE: { tabla: [3.5, 5, 8, 10], captura: [2.5, 5], patrocinio: { gratis: 3, extra: 5 } },
     precios: function (eventoId) {
-      var p = leerK('nc-galeria-precios', {})[eventoId] || {}, b = this.PRECIOS_BASE;
-      var pt = p.patrocinio || b.patrocinio;
-      var cob = this.reglaCobertura(eventoId), sin = cob && this.SIN_PAQUETE.indexOf(eventoId) >= 0;
+      // 20-12-2026 (Nelson): álbumes juntos = un solo paquete. La regla (incluidas, impresas, extras, vista) es la del PRIMER
+      // álbum de las pestañas; el directorio de uniformes sigue siendo de cada álbum.
+      var todos = leerK('nc-galeria-precios', {}), p = todos[eventoId] || {}, b = this.PRECIOS_BASE, c = this._cabeza(eventoId);
+      var R = c !== eventoId && todos[c] ? todos[c] : p;
+      var pt = R.patrocinio || b.patrocinio;
+      var cob = this.reglaCobertura(eventoId), sin = cob && this.SIN_PAQUETE.indexOf(R === p ? eventoId : c) >= 0;
       if (cob && (sin || pt.modo !== 'paquete')) pt = { gratis: sin ? 0 : pt.gratis, extra: sin ? 5 : pt.extra, modo: 'paquete', texto: '' };
-      return { vista: this.vista(p.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: p.tabla || b.tabla, captura: p.captura || b.captura, patrocinio: pt, propio: !!(p.tabla || p.captura || p.patrocinio || p.vista),
-        juntar: Array.isArray(p.juntar) && p.juntar.length > 1 ? p.juntar : null, impresas: this.impresasIncluidas(p.impresas) };
+      if (R !== p) { pt = Object.assign({}, pt); delete pt.uniforme; if (p.patrocinio && p.patrocinio.uniforme) pt.uniforme = p.patrocinio.uniforme; }
+      return { vista: this.vista(R.vista, this.liberado(eventoId) && !sin ? 'limpio' : 'bn'), tabla: R.tabla || b.tabla, captura: R.captura || b.captura, patrocinio: pt, propio: !!(R.tabla || R.captura || R.patrocinio || R.vista),
+        juntar: Array.isArray(p.juntar) && p.juntar.length > 1 ? p.juntar : null, impresas: this.impresasIncluidas(R.impresas) };
     },
+    // el primer álbum de sus pestañas (o él mismo) y todos los del grupo
+    _cabeza: function (id) { var j = (leerK('nc-galeria-precios', {})[id] || {}).juntar; return Array.isArray(j) && j.length > 1 && j[0] && j[0].id ? String(j[0].id) : id; },
+    _grupoIds: function (id) { var j = (leerK('nc-galeria-precios', {})[id] || {}).juntar; return Array.isArray(j) && j.length > 1 ? j.map(function (x) { return String(x.id); }) : [id]; },
     // 20-12-2026 (Nelson): álbumes juntos en pestañas (ej. Pregraduación y Graduación del CADI). Cada uno guarda la misma
     // lista [{ id, nombre }] y la galería pública pinta una pestaña por álbum, cada una con su directorio y su regla.
     // Viaja en precios.juntar; guardar precios sin «juntar» no la borra. lista vacía = separarlos.
@@ -98,7 +105,8 @@
     // 15-12-2026 (Nelson): CADI no pagó paquete: 0 incluidas, cada foto a $5, y como no está pagada sigue en blanco y negro con logo.
     // Es solo su punto de partida: lo que él guarde en «Regla y precios» manda.
     SIN_PAQUETE: ['pregraduacion-cadi'],
-    reglaCobertura: function (eventoId) { var E = this.eventoCrudo(eventoId); return !!E && E.tipo === 'cobertura' && !(eventoId in leerK('nc-galeria-liberados', {})); },
+    reglaCobertura: function (eventoId) { var E = this.eventoCrudo(eventoId); return !!E && E.tipo === 'cobertura' && !(this._libId(eventoId) in leerK('nc-galeria-liberados', {})); },
+    _libId: function (id) { var c = this._cabeza(id); return c !== id && c in leerK('nc-galeria-liberados', {}) ? c : id; },
     // el texto de arriba si Nelson no escribió uno propio: el de Centro Integral, con la cantidad y el precio de esa galería
     textoPaquete: function (nombre, P) {
       var g = /gradua/i.test(nombre || ''), n = P.patrocinio.gratis;
@@ -115,9 +123,19 @@
       return t;
     },
     guardarPrecios: function (eventoId, p) {
-      var m = leerK('nc-galeria-precios', {}), j = m[eventoId] && m[eventoId].juntar;
-      if (p) { if (j && !('juntar' in p)) { p = Object.assign({}, p); p.juntar = j; } m[eventoId] = p; }   // las pestañas se quedan
-      else if (j) m[eventoId] = { juntar: j }; else delete m[eventoId];
+      // 20-12-2026 (Nelson): en álbumes juntos la regla es una sola: se guarda en todos; cada uno conserva su directorio de uniformes
+      var m = leerK('nc-galeria-precios', {}), base = this.PRECIOS_BASE.patrocinio;
+      this._grupoIds(eventoId).forEach(function (k) {
+        var viejo = m[k] || {}, j = viejo.juntar, uni = k === eventoId ? (p && p.patrocinio && p.patrocinio.uniforme) : (viejo.patrocinio && viejo.patrocinio.uniforme), n = null;
+        if (p) {
+          n = JSON.parse(JSON.stringify(p)); if (j && !('juntar' in p)) n.juntar = j;   // las pestañas se quedan
+          if (n.patrocinio) { if (uni) n.patrocinio.uniforme = uni; else delete n.patrocinio.uniforme; } else if (uni) n.patrocinio = Object.assign({}, base, { uniforme: uni });
+        } else {
+          if (j) n = { juntar: j };
+          if (uni && k !== eventoId) { n = n || {}; n.patrocinio = Object.assign({}, base, { uniforme: uni }); }
+        }
+        if (n) m[k] = n; else delete m[k];
+      });
       guardarK('nc-galeria-precios', m);
     },
     // precio de n fotos pagables en esa carrera (sigue = subió la captura; lib = liberada por patrocinio; yaGratis = gratis de patrocinio ya usadas)
@@ -500,14 +518,15 @@
     soloDigitos: soloDigitos,
 
     // ================================================================ patrocinio (Nelson lo prende a mano)
-    liberado: function (eventoId) { return this.reglaCobertura(eventoId) ? { patrocinador: '', desde: '' } : leerK('nc-galeria-liberados', {})[eventoId] || null; },
+    liberado: function (eventoId) { return this.reglaCobertura(eventoId) ? { patrocinador: '', desde: '' } : leerK('nc-galeria-liberados', {})[this._libId(eventoId)] || null; },
     liberar: function (eventoId, patrocinador) {
       var m = leerK('nc-galeria-liberados', {});
+      this._grupoIds(eventoId).forEach(function (k) { if (k !== eventoId) m[k] = patrocinador === false ? false : { patrocinador: patrocinador || '', desde: iso() }; });   // 20-12-2026: álbumes juntos = una sola regla
       if (patrocinador === false) m[eventoId] = false; else m[eventoId] = { patrocinador: patrocinador || '', desde: iso() };
       guardarK('nc-galeria-liberados', m);
     },
     // gratis de patrocinio ya usadas por ese celular en esa carrera
-    gratisUsadas: function (eventoId, tel) { var t = soloDigitos(tel), n = 0; leer().forEach(function (q) { if (q.evento === eventoId && q.tel === t && q.patrocinio && q.estado !== 'vencido') n += q.gratisPatrocinio || 0; }); return n; },
+    gratisUsadas: function (eventoId, tel) { var t = soloDigitos(tel), G = this._grupoIds(eventoId), n = 0; leer().forEach(function (q) { if (G.indexOf(q.evento) >= 0 && q.tel === t && q.patrocinio && q.estado !== 'vencido') n += q.gratisPatrocinio || 0; }); return n; },   // 20-12-2026: entre los álbumes juntos
 
     // ================================================================ preventas con paquetes por carrera
     preventas: function () { return leerK('nc-galeria-preventas', []).filter(function (x) { return !x.borrado; }); },
@@ -900,8 +919,8 @@
     eventoCrudo: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
     evento: function (id) { return this.conUniones(this.eventoCrudo(id)); },   // 12-12-2026: con las uniones del directorio
     impresasUsadas: function (eventoId, tel) {
-      var r = {}, t = soloDigitos(tel);
-      leer().forEach(function (q) { if (q.evento !== eventoId || q.tel !== t || q.borrado || q.estado === 'vencido' || q.tipo) return; (q.impresas || []).forEach(function (i) { r[i.producto] = (r[i.producto] || 0) + i.cant; }); });
+      var r = {}, t = soloDigitos(tel), G = this._grupoIds(eventoId);   // 20-12-2026: entre los álbumes juntos
+      leer().forEach(function (q) { if (G.indexOf(q.evento) < 0 || q.tel !== t || q.borrado || q.estado === 'vencido' || q.tipo) return; (q.impresas || []).forEach(function (i) { r[i.producto] = (r[i.producto] || 0) + i.cant; }); });
       return r;
     },
     pedidoCarrera: function (eventoId, d) {
