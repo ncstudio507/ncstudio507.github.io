@@ -180,7 +180,7 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261221c"></script>
+<script src="tienda.js?v=20261221d"></script>
 <script src="nc-api.js?v=20261220d"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
@@ -288,6 +288,9 @@ body:not(.publica) .solo-publica{display:none}
   // 21-12-2026 (Nelson): regla «Descarga gratis · ya editadas»: igual que la de arriba, pero las fotos YA están editadas.
   // No se ofrece «cómprala editada»: con ❤ solo piden impresas (las incluidas en su paquete y las que quieran pagar).
   var EDI = DESC && !!P.patrocinio.editadas;
+  // 21-12-2026 (Nelson): «Fotos incluidas» (N por persona): además de pedir sus N editadas con ❤, bajan hasta N SIN editar al momento.
+  // El servidor las cuenta por celular (bajarIncluidasPublico).
+  var INCB = PAQ && !DESC && GR > 0, BAJA = DESC || INCB;
   var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   // 21-12-2026 (Nelson): f puede ser una foto o varias (las de un rostro, «⬇ Descargar todas»)
   function bajarFoto(f) { NCGuardar.fotos([].concat(f).map(function (x) { return { nombre: x.nombre, url: x.completa || srcDe(x), respaldo: srcDe(x) }; }), { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
@@ -457,7 +460,7 @@ body:not(.publica) .solo-publica{display:none}
       var d = document.createElement('div'); d.className = 'mini' + (MIAS.indexOf(f.nombre) >= 0 ? ' mia' : ''); d.dataset.n = f.nombre; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Ver ' + f.nombre);
       d.innerHTML = '<img loading="lazy" alt="">' + (MIAS.indexOf(f.nombre) >= 0 ? '<span class="tag-mia">✓ tuya</span>' : RECL.indexOf(f.nombre) >= 0 ? '<span class="tag-mia" style="color:#F99824;background:#3a3128">⏳ reclamada</span>' : esGrupal(f.nombre) ? '<span class="gratis">GRATIS</span>' : '') +
         (RECLAMO ? '' : '<button class="like" aria-label="Me gusta">♡</button>') + (finisher === f.nombre ? '<span class="estrella">⭐ historia</span>' : '') +
-        (DESC ? '<button class="bajar" aria-label="Descargar gratis, sin editar">' + FLECHA + '</button>' : '');
+        (BAJA ? '<button class="bajar" aria-label="Descargar gratis, sin editar">' + FLECHA + '</button>' : '');
       fotoSegura(d.querySelector('img'), miniDe(f), respaldoDe(f, false)); NCVisor.forma(d, d.querySelector('img'));
       d.onclick = function () { abrir(i); };
       d.onkeydown = function (ev) { if (ev.key === 'Enter') abrir(i); };
@@ -490,8 +493,10 @@ body:not(.publica) .solo-publica{display:none}
     else if (vista.tab === 'grupales' && grupoActual()) que = { t: '↗ Compartir el álbum de ' + grupoActual().nombre, url: linkBase() + '&g=' + encodeURIComponent(vista.grupo), x: '📸 Fotos de ' + grupoActual().nombre + ' en ' + E.nombre };
     // 21-12-2026 (Nelson): en «Descarga gratis» (editadas o no) se bajan todas las fotos de un rostro de una vez
     var bt = document.getElementById('bajarTodas'), todas = DESC && vista.tab === 'caras' && vista.corredor ? visibles.slice() : [];
+    // con «Fotos incluidas» se bajan de una vez sus ❤ (el servidor deja hasta N)
+    if (INCB && sel.length && (vista.tab === 'mias' || (vista.tab === 'caras' && vista.corredor))) todas = sel.map(function (n) { return porNombre[n]; }).filter(Boolean);
     bt.hidden = !todas.length;
-    if (todas.length) { bt.textContent = '⬇ Descargar ' + (todas.length === 1 ? 'la foto' : 'las ' + todas.length + ' fotos'); bt.onclick = function () { pedirBajar(todas); }; }
+    if (todas.length) { bt.textContent = INCB ? '⬇ Descargar mis ❤ sin editar (' + todas.length + ')' : '⬇ Descargar ' + (todas.length === 1 ? 'la foto' : 'las ' + todas.length + ' fotos'); bt.onclick = function () { pedirBajar(todas); }; }
     fila.hidden = !que && !todas.length; if (!que) { b.hidden = true; return; } b.hidden = false;
     b.textContent = que.t; b.onclick = function () { NCVisor.compartir(que.url, E.nombre + ' · NC Studio', que.x); };
   }
@@ -650,7 +655,7 @@ body:not(.publica) .solo-publica{display:none}
     var f = visibles[vi];
     NCVisor.compartir(linkBase() + '#foto=' + encodeURIComponent(f.nombre), E.nombre + ' · NC Studio', '📸 Mira esta foto de ' + E.nombre);
   };
-  var vBajar = document.getElementById('vBajar'); vBajar.hidden = !DESC; vBajar.innerHTML = FLECHA;
+  var vBajar = document.getElementById('vBajar'); vBajar.hidden = !BAJA; vBajar.innerHTML = FLECHA;
   vBajar.onclick = function () { pedirBajar(visibles[vi]); };
   // ⭐ la foto que va en su imagen de Finisher para historias (gratis)
   document.getElementById('vEstrella').onclick = function () { var n = visibles[vi].nombre; finisher = finisher === n ? '' : n; guardar(); pintarBotones(); pintarGrid(); pintarCarro(); };
@@ -682,11 +687,12 @@ body:not(.publica) .solo-publica{display:none}
   function pedirBajar(f) {
     var yo = leerLS(CDESC, null);
     if (!yo || !yo.tel) { formBajar(f); return; }
+    if (INCB) { bajarInc(f, yo); if (leerLS(CDREG, []).indexOf(E.id) < 0) registrarDescarga(yo); return; }
     bajarFoto(f);
     if (leerLS(CDREG, []).indexOf(E.id) < 0) { registrarDescarga(yo); listoBajar(yo); buscarPre(yo.tel, yo.nombre, function () { if (!modal.hidden) listoBajar(yo); }); }   // ya dio sus datos en otro álbum: solo los avisos
   }
   function formBajar(f) {
-    mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y bajas todas las fotos que quieras, ' + (EDI ? 'ya editadas' : 'sin editar') + ' y en tamaño completo.</p>' +
+    mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y ' + (INCB ? 'bajas hasta <b>' + plural(GR, 'foto', 'fotos') + '</b> sin editar, en tamaño completo. Tus ' + GR + ' editadas las sigues pidiendo con ❤.' : 'bajas todas las fotos que quieras, ' + (EDI ? 'ya editadas' : 'sin editar') + ' y en tamaño completo.') + '</p>' +
       '<label class="campo">Nombre y apellido<input type="text" id="dNom" autocomplete="name"></label>' +
       '<label class="campo">Celular (WhatsApp)<input type="tel" id="dTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
       '<label class="campo">Correo (opcional)<input type="email" id="dMail" autocomplete="email"></label>' +
@@ -700,12 +706,28 @@ body:not(.publica) .solo-publica{display:none}
       document.getElementById('dErr').textContent = err;
       if (err) return;
       try { localStorage.setItem(CDESC, JSON.stringify(yo)); } catch (e) {}
+      if (INCB) { registrarDescarga(yo); bajarInc(f, yo); return; }
       bajarFoto(f);            // en el mismo toque (el celular solo deja descargar con un toque)
       registrarDescarga(yo);
       listoBajar(yo);
       buscarPre(yo.tel, yo.nombre, function () { if (!modal.hidden) listoBajar(yo); });   // 21-12-2026: ¿ya compró impresas aparte?
     };
   }
+  // 21-12-2026: «Fotos incluidas»: el servidor dice cuáles entran en sus N y cuántas le quedan
+  function bajarInc(f, yo) {
+    var l = [].concat(f);
+    A.gal('bajarIncluidasPublico', [E.id, yo.tel, l.map(function (x) { return x.nombre; })]).then(function (r) {
+      if (!r || r.ok === false) { mostrar('<h3>No se pudo</h3><p class="nota">' + esc0((r && r.title) || 'Inténtalo otra vez.') + '</p><div class="fila"><button class="btn" id="dSeguir">Entendido</button></div>'); document.getElementById('dSeguir').onclick = function () { modal.hidden = true; }; return; }
+      var ok = l.filter(function (x) { return r.permitidas.indexOf(x.nombre) >= 0; }), queda = Math.max(0, r.limite - r.usadas);
+      if (ok.length) bajarFoto(ok);
+      mostrar('<h3>' + (ok.length ? (ok.length === 1 ? '¡Tu foto se está descargando!' : '¡Tus ' + ok.length + ' fotos se están descargando!') : 'Ya usaste tus descargas') + '</h3>' +
+        '<p class="nota" style="margin-top:0">' + (queda ? 'Te ' + (queda === 1 ? 'queda 1 descarga' : 'quedan ' + queda + ' descargas') + ' sin editar de ' + r.limite + '.' : 'Ya bajaste tus ' + r.limite + ' fotos sin editar' + (r.faltaron ? ' (' + plural(r.faltaron, 'foto no se bajó', 'fotos no se bajaron') + ')' : '') + '.') + ' Las que ya bajaste las puedes volver a bajar.</p>' +
+        '<div class="promo" style="margin:0 0 10px">❤ <div><b>Tus ' + GR + ' ' + GW + ' editadas</b> las eliges con ❤ y las pides: esas te las editamos.' + (EX ? ' Más editadas a ' + $(EX) + ' cada una.' : '') + '</div></div>' +
+        '<div class="fila"><button class="btn" id="dSeguir">Seguir viendo</button></div>');
+      document.getElementById('dSeguir').onclick = function () { modal.hidden = true; };
+    }, function () { alert('Sin conexión: inténtalo otra vez.'); });
+  }
+  function esc0(s) { return String(s).replace(/[<>&]/g, ''); }
   function listoBajar(yo) {
     var nImp = impIncluidas();
     mostrar('<h3>¡Listo, ' + String(yo.nombre).split(' ')[0].replace(/[<>&]/g, '') + '!</h3><p class="nota" style="margin-top:0">Tu foto se está descargando. Las demás bajan directo con la flecha ⬇.</p>' +

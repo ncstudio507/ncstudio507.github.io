@@ -966,6 +966,21 @@
     eventos: function () { var m = quitadasK(); return (raiz.NC_EVENTOS || leerK('nc-eventos', [])).map(function (E) { return eventoSinQuitadas(E, m); }); },
     eventoCrudo: function (id) { return this.eventos().filter(function (e) { return e.id === id; })[0] || null; },
     evento: function (id) { return this.conUniones(this.eventoCrudo(id)); },   // 12-12-2026: con las uniones del directorio
+    // 21-12-2026 (Nelson): regla «Fotos incluidas» (N por persona): además de pedir sus N editadas con ❤, bajan hasta N fotos
+    // SIN editar al momento. Se cuentan por celular en el servidor (en álbumes juntos, una sola cuenta). Volver a bajar una que
+    // ya bajó no cuenta otra vez. nombres vacío = solo pregunta cuántas lleva.
+    bajarIncluidasPublico: function (eventoId, tel, nombres) {
+      var P = this.precios(eventoId), pt = P.patrocinio || {}, N = Number(pt.gratis) || 0, t = soloDigitos(tel).slice(-8);
+      if (!this.liberado(eventoId) || pt.modo !== 'paquete' || pt.descarga || N < 1) return { ok: false, title: 'Esta galería no tiene descargas incluidas' };
+      if (t.length < 7) return { ok: false, title: 'Revisa tu número de celular' };
+      var E = this.evento(eventoId); if (!E) return { ok: false, title: 'No encontré el álbum' };
+      var hay = {}; (E.fotos || []).forEach(function (f) { hay[f.nombre] = 1; });
+      var m = leerK('nc-galeria-descargas', {}) || {}, k = this._cabeza(eventoId), porTel = m[k] || {}, ya = porTel[t] || [];
+      var pide = (Array.isArray(nombres) ? nombres : []).map(String).filter(function (n, i, a) { return hay[n] && a.indexOf(n) === i; });
+      var nuevas = pide.filter(function (n) { return ya.indexOf(n) < 0; }), cupo = Math.max(0, N - ya.length), entran = nuevas.slice(0, cupo);
+      if (entran.length) { porTel[t] = ya.concat(entran); m[k] = porTel; guardarK('nc-galeria-descargas', m); ya = porTel[t]; }
+      return { ok: true, permitidas: pide.filter(function (n) { return ya.indexOf(n) >= 0; }), usadas: ya.length, limite: N, faltaron: nuevas.length - entran.length };
+    },
     impresasUsadas: function (eventoId, tel) {
       var r = {}, t = soloDigitos(tel), G = this._grupoIds(eventoId);   // 20-12-2026: entre los álbumes juntos
       leer().forEach(function (q) { if (G.indexOf(q.evento) < 0 || q.tel !== t || q.borrado || q.estado === 'vencido' || q.tipo) return; (q.impresas || []).forEach(function (i) { r[i.producto] = (r[i.producto] || 0) + i.cant; }); });
