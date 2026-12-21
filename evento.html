@@ -180,7 +180,7 @@ body:not(.publica) .solo-publica{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261221b"></script>
+<script src="tienda.js?v=20261221c"></script>
 <script src="nc-api.js?v=20261220d"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
@@ -666,7 +666,7 @@ body:not(.publica) .solo-publica{display:none}
   // con la etiqueta «Posibles clientes NC». Después ven las impresas incluidas y que pueden pedirlas editadas o impresas con ❤.
   var CDESC = 'nc-desc-datos', CDREG = 'nc-desc-reg';
   function leerLS(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
-  function impIncluidas() { return Object.keys(INCIMP || {}).reduce(function (s, k) { return s + (Number(INCIMP[k]) || 0); }, 0); }
+  function impIncluidas() { var x = incTotal(); return Object.keys(x).reduce(function (s, k) { return s + (Number(x[k]) || 0); }, 0); }
   function registrarDescarga(yo) {
     return A.gal('registrarPosible', [yo.nombre, yo.tel, 'descargó fotos de ' + E.nombre, yo.correo || '']).then(function (r) {
       if (r && r.ok === false) return;
@@ -678,7 +678,7 @@ body:not(.publica) .solo-publica{display:none}
     var yo = leerLS(CDESC, null);
     if (!yo || !yo.tel) { formBajar(f); return; }
     bajarFoto(f);
-    if (leerLS(CDREG, []).indexOf(E.id) < 0) { registrarDescarga(yo); listoBajar(yo); }   // ya dio sus datos en otro álbum: solo los avisos
+    if (leerLS(CDREG, []).indexOf(E.id) < 0) { registrarDescarga(yo); listoBajar(yo); buscarPre(yo.tel, yo.nombre, function () { if (!modal.hidden) listoBajar(yo); }); }   // ya dio sus datos en otro álbum: solo los avisos
   }
   function formBajar(f) {
     mostrar('<h3>Descarga gratis</h3><p class="nota" style="margin-top:0">Déjanos tus datos <b>una sola vez</b> y bajas todas las fotos que quieras, ' + (EDI ? 'ya editadas' : 'sin editar') + ' y en tamaño completo.</p>' +
@@ -698,12 +698,14 @@ body:not(.publica) .solo-publica{display:none}
       bajarFoto(f);            // en el mismo toque (el celular solo deja descargar con un toque)
       registrarDescarga(yo);
       listoBajar(yo);
+      buscarPre(yo.tel, yo.nombre, function () { if (!modal.hidden) listoBajar(yo); });   // 21-12-2026: ¿ya compró impresas aparte?
     };
   }
   function listoBajar(yo) {
     var nImp = impIncluidas();
     mostrar('<h3>¡Listo, ' + String(yo.nombre).split(' ')[0].replace(/[<>&]/g, '') + '!</h3><p class="nota" style="margin-top:0">Tu foto se está descargando. Las demás bajan directo con la flecha ⬇.</p>' +
-      (nImp ? '<div class="promo" style="margin:0 0 10px">🖨 <div><b>Tu paquete incluye ' + plural(nImp, 'foto impresa', 'fotos impresas') + '.</b> Márcalas con ❤ y, al pedir, eliges cuáles se imprimen.</div></div>' : '') +
+      (PRE ? '<div class="promo" style="margin:0 0 10px;border-color:#F99824">🖨 <div><b>¡Ya tienes pagada ' + T.textoIncluidas(PRE).replace(/ impresa /g, ' foto impresa ').replace(/ impresas /g, ' fotos impresas ') + '!</b> Elige cuál foto quieres imprimir: márcala con ❤, toca «Continuar» y escógela en ese tamaño.</div></div>' : '') +
+      (nImp && !PRE ? '<div class="promo" style="margin:0 0 10px">🖨 <div><b>Tu paquete incluye ' + plural(nImp, 'foto impresa', 'fotos impresas') + '.</b> Márcalas con ❤ y, al pedir, eliges cuáles se imprimen.</div></div>' : '') +
       (EDI ? '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres ' + (nImp ? 'más fotos impresas' : 'alguna impresa') + '?</b> Márcala con ❤ y pídela: al pedir eliges el tamaño y ves el precio.</div></div>' :
       '<div class="promo" style="margin:0 0 10px">❤ <div><b>¿Quieres alguna editada' + (nImp ? ' o más impresas' : ' o impresa') + '?</b> Márcala con ❤ y pídela: cada foto editada cuesta ' + $(EX) + ' y las impresas las eliges al pedir.</div></div>') +
       '<div class="fila"><button class="btn" id="dSeguir">Seguir viendo</button></div>');
@@ -758,11 +760,26 @@ body:not(.publica) .solo-publica{display:none}
   // 20-12-2026 (Nelson): impresas al pedir, escogidas entre sus ❤. Las incluidas por persona se ponen en ⚙️ Regla y precios;
   // el resto se paga en el mismo Yappy. El servidor lo recalcula (y no repite las incluidas que ya usó en otro pedido).
   var IMPS = [], INCIMP = P.impresas || {};
-  function costoImp() { return NCImpresas.monto(IMPS, INCIMP, {}); }
+  // 21-12-2026 (Nelson): impresas que esta persona YA compró aparte (lista del servidor; se pregunta solo por la suya)
+  var PRE = null;
+  function incTotal() { var r = {}; [INCIMP, PRE || {}].forEach(function (o) { Object.keys(o).forEach(function (k) { r[k] = (r[k] || 0) + (Number(o[k]) || 0); }); }); return r; }
+  function costoImp() { return NCImpresas.monto(IMPS, incTotal(), {}); }
+  function buscarPre(tel, nombre, luego) {
+    A.gal('impresasPagadasPublico', [E.id, tel, nombre]).then(function (r) {
+      var antes = JSON.stringify(PRE); PRE = r && r.ok && r.impresas || null;
+      pintarPre(); if (luego && JSON.stringify(PRE) !== antes) luego();
+    }, function () {});   // servidor viejo o sin conexión: sigue como siempre
+  }
+  function pintarPre() {
+    var d = document.getElementById('avisoPre');
+    if (!PRE) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'avisoPre'; d.className = 'promo'; var ref = document.querySelector('.aviso'); if (ref) ref.before(d); else return; }
+    d.innerHTML = '🖨 <div><b>Ya tienes pagada ' + T.textoIncluidas(PRE).replace(/ impresa /g, ' foto impresa ').replace(/ impresas /g, ' fotos impresas ') + '.</b> Marca con ❤ la foto que quieres imprimir, toca «Continuar» y elígela en el tamaño que compraste.</div>';
+  }
   function pasoImp() {
     var mias = sel.map(function (n) { return porNombre[n]; }).filter(Boolean).map(function (f) { return { nombre: f.nombre, src: miniDe(f) }; });
     modal.hidden = false;
-    NCImpresas.paso(caja, { fotos: mias, inc: INCIMP, actual: IMPS, obligatoria: EDI,
+    NCImpresas.paso(caja, { fotos: mias, inc: incTotal(), actual: IMPS, obligatoria: EDI,
       // 21-12-2026: con fotos ya editadas el pedido es solo de impresas: sin ninguna no hay nada que pedir
       listo: function (l) { IMPS = l; if (EDI && !l.length) { alert('Elige al menos una foto para imprimir.'); return; } paso2(); },
       volver: function (l) { IMPS = l; if (EDI) modal.hidden = true; else paso1(); } });
@@ -775,7 +792,7 @@ body:not(.publica) .solo-publica{display:none}
       '<label class="campo">Celular (WhatsApp)<input type="tel" id="fTel" placeholder="6xxx-xxxx" autocomplete="tel"></label>' +
       '<label class="campo">Correo (opcional)<input type="email" id="fMail" autocomplete="email"></label>' +
       (COB ? '<input type="hidden" id="fDor" value="">' : '<label class="campo">Número de dorsal (si lo tienes)<input type="text" id="fDor" inputmode="numeric"></label>') +
-      '<div id="fRegalo"></div>' +
+      '<div id="fPre"></div><div id="fRegalo"></div>' +
       '<div id="fCod" style="margin:0 0 12px"' + (EDI ? ' hidden' : '') + '><a href="#" id="codAbrir" class="nota">🎟 ¿Tienes un código de cortesía?</a></div>' +
       (EDI ? '<p class="nota" style="margin:0 0 12px;font-size:12px">NC Studio guarda tus datos para entregarte tus impresas y avisarte de próximos eventos.</p>' :
       '<p class="nota" style="margin:0 0 12px;font-size:12px">Tu número es tu usuario en la <b>Zona VIP</b>: ahí ves tu turno y descargas tus fotos editadas. Te mandamos por WhatsApp el código para crear tu contraseña. NC Studio guarda tus datos para entregarte las fotos y avisarte de ' + (COB ? 'próximos eventos' : 'próximas carreras') + '.</p>') +
@@ -793,6 +810,22 @@ body:not(.publica) .solo-publica{display:none}
       var n = pagadas().length, x = (codigoOk ? 0 : conRegalo ? precio(Math.max(0, n - REG.fotos), !!captura) : total()) + costoImp();   // el código y el regalo son de fotos, no de impresas
       document.getElementById('p2ok').textContent = x ? 'Pagar ' + $(x) + ' con Yappy' : BOTON0;
     }
+    // 21-12-2026 (Nelson): si está en la lista de impresas ya compradas, se le avisa aquí mismo para que elija la foto
+    function cajaPre() {
+      var c = document.getElementById('fPre'); if (!c) return;
+      var elegidas = IMPS.reduce(function (s, i) { return s + (i.fotos || []).reduce(function (t, x) { return t + x.cant; }, 0); }, 0);
+      c.innerHTML = PRE ? '<div class="promo" style="margin:0 0 12px">🖨 <div><b>Ya tienes pagada ' + T.textoIncluidas(PRE).replace(/ impresa /g, ' foto impresa ').replace(/ impresas /g, ' fotos impresas ') + '.</b> ' +
+        (elegidas ? 'Va incluida en tu pedido.' : '<a href="#" id="fPreIr">Elige cuál foto quieres imprimir</a>') + '</div></div>' : '';
+      var ir = document.getElementById('fPreIr'); if (ir) ir.onclick = function (ev) { ev.preventDefault(); pasoImp(); };
+      botonPagar();
+    }
+    function revisarPre() {
+      var tel = document.getElementById('fTel').value.replace(/\D/g, ''), nom = document.getElementById('fNom').value.trim();
+      if (tel.length >= 7 || nom) buscarPre(tel, nom, cajaPre);
+    }
+    document.getElementById('fTel').addEventListener('blur', revisarPre);
+    document.getElementById('fNom').addEventListener('blur', revisarPre);
+    cajaPre();
     document.getElementById('fTel').addEventListener('blur', function () {
       var tel = this.value.replace(/\D/g, ''), caja = document.getElementById('fRegalo');
       if (tel.length < 7 || tel === telVisto || LIB || codigoOk || !pagadas().length) return; telVisto = tel;
@@ -898,6 +931,8 @@ body:not(.publica) .solo-publica{display:none}
   }
 
   pintarCarro();
+  // 21-12-2026: si ya dejó sus datos en este celular, ¿tiene impresas compradas aparte en este álbum?
+  (function () { var yoG = leerLS(CDESC, null); if (yoG && yoG.tel) buscarPre(yoG.tel, yoG.nombre); })();
   // link de la selfie (lo manda Necty): evento.html?e=…#corredor=<id> abre directo sus fotos
   var hc = (location.hash.match(/corredor=([\w-]+)/) || [])[1];
   if (hc && E.alias && E.alias[hc]) hc = E.alias[hc];   // 12-12-2026: esa persona se unió con otra en el directorio

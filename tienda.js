@@ -316,7 +316,7 @@
         texto: (Number(p.monto) ? '💰 ' : p.cortesia ? '🎟 ' : '🎁 ') + quien + (g ? ' · ' + g : '') + ' escogió ' + n + (n === 1 ? ' foto' : ' fotos') + ' de ' + p.eventoNombre +
           (Number(p.monto) ? ' y pagó ' + dinero(p.monto) + ' por Yappy' : p.cortesia ? ' · 🎟 GRATIS con tu código ' + p.cortesia : p.patrocinio ? ' (gratis por patrocinio' + (p.patrocinio !== 'sí' ? ' de ' + p.patrocinio : '') + ')' : ' (gratis)') +
           ((p.regaloFotos || []).length ? ' · 🎁 usó su regalo (' + p.regaloFotos.length + ' gratis)' : '') +
-          (p.captura ? ' · 📸 con captura' : '') + ((p.impresas || []).length ? '\n🖼️ Impresas: ' + this.textoImpresas(p.impresas) + (p.impresasIncluidas ? ' (incluidas: ' + this.textoIncluidas(p.impresasIncluidas) + ')' : '') : '') + '\n🎟 Turno ' + p.turno + ' · vas por el ' + this.vaPor(p.evento) + (k ? '' : '\n🆕 No lo tienes en tus contactos') +
+          (p.captura ? ' · 📸 con captura' : '') + ((p.impresas || []).length ? '\n🖼️ Impresas: ' + this.textoImpresas(p.impresas) + (p.impresasIncluidas ? ' (incluidas: ' + this.textoIncluidas(p.impresasIncluidas) + ')' : '') : '') + this._textoPrepagada(p) + '\n🎟 Turno ' + p.turno + ' · vas por el ' + this.vaPor(p.evento) + (k ? '' : '\n🆕 No lo tienes en tus contactos') +
           (inv && inv.codigo ? '\n🔐 El mensaje lleva su código para crear su usuario' : '') });
     },
     // panel de Nelson: código nuevo para alguien que lo perdió o se le venció (te devuelve el mensaje listo para WhatsApp)
@@ -599,12 +599,44 @@
       this._aviso({ tipo: 'impresion', ticket: p.ticket, tel: p.tel, saludo: '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 🖼️ Ya me llegó tu pedido de impresiones (' + p.ticket + '). Te escribo para coordinar la entrega. ¡Gracias por confiar en nosotros! 🧡',
         texto: '🖼️ ' + p.nombre + ' (' + p.tel + ') pidió impresiones de ' + p.eventoNombre + ' y pagó ' + dinero(p.monto) + ':\n' + p.items.map(function (it) { return '• ' + it.cant + ' × ' + it.nombre + ' — ' + it.foto; }).join('\n') });
     },
+    // 21-12-2026 (Nelson): impresas que algunas personas YA compraron aparte (ej. el kínder de Graduación Kaipi: 1 8×10 cada una).
+    // Lista por álbum en el servidor (la página pública no la ve): [{ nombre, tel, impresas: { '8x10': 1 } }]. Se reconoce por
+    // celular; si la persona no tiene número en la lista, por nombre (y a Nelson le llega «reconocida por nombre: revísala»).
+    // Cuando deja sus datos le sale el aviso para elegir la foto, y en su pedido esas impresas cuentan como incluidas.
+    prepagadas: function () { return leerK('nc-impresas-prepagadas', {}) || {}; },
+    guardarPrepagadas: function (eventoId, lista) {
+      var m = this.prepagadas(), yo = this;
+      var l = (Array.isArray(lista) ? lista : []).map(function (x) {
+        // tel puede traer varios números de la misma persona («6589-1961, 6686-7705»): cuenta como UNA sola
+        var tels = String(x && x.tel || '').split(/[,;\/]| y /).map(function (t) { return soloDigitos(t).slice(-8); }).filter(function (t) { return t.length >= 7; });
+        var o = { nombre: String(x && x.nombre || '').trim().slice(0, 80), tel: tels[0] || '', impresas: yo.impresasIncluidas(x && x.impresas) };
+        if (tels.length > 1) o.otros = tels.slice(1, 4);
+        return o;
+      }).filter(function (x) { return (x.tel.length >= 7 || normal(x.nombre).length) && Object.keys(x.impresas).length; });
+      if (l.length) m[eventoId] = l; else delete m[eventoId];
+      guardarK('nc-impresas-prepagadas', m);
+      return { ok: true, total: l.length };
+    },
+    prepagadaDe: function (eventoId, tel, nombre) {
+      var m = this.prepagadas(), l = m[eventoId] || m[this._cabeza(eventoId)] || [], t = soloDigitos(tel).slice(-8);
+      var x = t.length >= 7 ? l.filter(function (z) { return z.tel === t || (z.otros || []).indexOf(t) >= 0; })[0] : null, por = 'tel';
+      if (!x && nombre) { x = l.filter(function (z) { return !z.tel && mismoNombre(z.nombre, nombre); })[0]; por = 'nombre'; }
+      return x ? { impresas: x.impresas, por: por, nombre: x.nombre } : null;
+    },
+    // lo que le queda por elegir (lo ya pedido en este álbum descuenta primero lo incluido del álbum y luego lo prepagado)
+    impresasPagadasPublico: function (eventoId, tel, nombre) {
+      var x = this.prepagadaDe(eventoId, tel, nombre); if (!x) return { ok: true, impresas: null };
+      var usadas = soloDigitos(tel).length >= 7 ? this.impresasUsadas(eventoId, tel) : {}, inc = this.precios(eventoId).impresas || {}, r = {};
+      Object.keys(x.impresas).forEach(function (k) { var q = x.impresas[k] - Math.max(0, (usadas[k] || 0) - (inc[k] || 0)); if (q > 0) r[k] = q; });
+      return { ok: true, impresas: Object.keys(r).length ? r : null, texto: Object.keys(r).length ? this.textoIncluidas(r) : '' };
+    },
+    _textoPrepagada: function (p) { return p.prepagada ? '\n🖨 Ya había pagado su impresa aparte (lista de impresas compradas)' + (p.prepagada === 'nombre' ? ': reconocida por NOMBRE, revisa que sea ella' : '') : ''; },
     // 21-12-2026 (Nelson): pedido de la regla «Descarga gratis · ya editadas» (las fotos ya se bajaron editadas): solo impresas
     _avisarSoloImpresas: function (p) {
       var inc = p.impresasIncluidas ? this.textoIncluidas(p.impresasIncluidas) : '';
       this._aviso({ tipo: 'impresion', ticket: p.ticket, tel: p.tel, saludo: '¡Hola ' + primero(p.nombre) + '! 👋 Soy Nelson de NC Studio 🖼️ Ya me llegó tu pedido de fotos impresas de ' + p.eventoNombre + ' (' + p.ticket + '). Te escribo para coordinar la entrega. ¡Gracias por confiar en nosotros! 🧡',
         texto: '🖨 ' + p.nombre + ' (' + p.tel + ') pidió fotos impresas de ' + p.eventoNombre + (Number(p.monto) ? ' y pagó ' + dinero(p.monto) : '') + ' (las fotos ya están editadas, no van a la fila):\n' +
-          this.textoImpresas(p.impresas) + (inc ? '\nIncluidas en su paquete: ' + inc : '') });
+          this.textoImpresas(p.impresas) + (inc ? '\nIncluidas en su paquete: ' + inc : '') + this._textoPrepagada(p) });
     },
 
     // ================================================================ papelera (solo Nelson, con PIN; 30 días para deshacer)
@@ -972,6 +1004,9 @@
       if (cort) this.usarCodigoFotos(cort.codigo);
       // 20-12-2026 (Nelson): impresas al pedir. Las incluidas son por persona en ese álbum (las ya usadas en otro pedido no se repiten).
       var imp = this.limpiarImpresas(d.impresas, null, null, fotos), incE = P.impresas || {}, usadas = this.impresasUsadas(E.id, tel), incQ = {};
+      // 21-12-2026: las que ya compró aparte (lista de Nelson) se suman a las incluidas de esta persona
+      var pre = this.prepagadaDe(E.id, tel, d.nombre);
+      if (pre) { incE = Object.assign({}, incE); Object.keys(pre.impresas).forEach(function (k) { incE[k] = (incE[k] || 0) + pre.impresas[k]; }); }
       Object.keys(incE).forEach(function (k) { incQ[k] = Math.max(0, incE[k] - (usadas[k] || 0)); });
       var impCobrar = this.impresasACobrar(imp, incQ, {}), montoImp = this.montoImpresas(impCobrar), impInc = {};
       imp.forEach(function (i) { var k = Math.min(i.cant, incQ[i.producto] || 0); if (k) impInc[i.producto] = k; });
@@ -982,7 +1017,7 @@
         finisher: fotos.indexOf(d.finisher) >= 0 ? d.finisher : null, patrocinio: lib && !cort ? (lib.patrocinador || 'sí') : null, cortesia: cort ? cort.codigo : null,
         gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null,
         impresas: imp.length ? imp : undefined, impresasIncluidas: Object.keys(impInc).length ? impInc : undefined, partes: montoImp ? { extras: montoFotos, impresas: montoImp } : undefined,
-        soloImpresas: EDI || undefined });
+        soloImpresas: EDI || undefined, prepagada: pre && imp.length ? pre.por : undefined, prepagadaNombre: pre && imp.length ? pre.nombre : undefined });
       return { ok: true, pedido: p, vaPor: this.vaPor(E.id) };
     },
     // el álbum para la página pública: las copias LIMPIAS (sin logo) solo salen si Nelson lo liberó por patrocinio
