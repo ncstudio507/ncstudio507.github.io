@@ -237,9 +237,8 @@ function panel() {
       w.innerHTML = '<img src="' + esc(b.dataset.gfv) + '" alt="">'; w.onclick = function () { w.remove(); }; document.body.appendChild(w);
     }; });
     q.querySelectorAll('[data-gfx]').forEach(function (b) { b.onclick = function () {
-      var n = b.dataset.gfx, f = L.filter(function (x) { return x.nombre === n; })[0];
-      if (f && f.usos && !confirm(clase ? f.usos + ' persona(s) la marcaron con ❤. Si no han enviado su selección, se les quita de sus ❤. ¿Quitarla?' : 'Esta foto ya la pagaron ' + f.usos + ' persona(s). La siguen teniendo en su pedido, pero sale de la galería. ¿Quitarla?')) return;
-      T.quitarFoto(id, n, clase); fotosCaja(id, clase, q);
+      // 20-12-2026 (Nelson): la 🗑️ quita al toque, sin preguntar (si se equivoca, «Devolver» en «Quitadas»).
+      T.quitarFoto(id, b.dataset.gfx, clase); fotosCaja(id, clase, q);
     }; });
     q.querySelectorAll('[data-gfdev]').forEach(function (b) { b.onclick = function () { T.quitarFoto(id, b.dataset.gfdev, clase, true); fotosCaja(id, clase, q); }; });
   }
