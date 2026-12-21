@@ -94,7 +94,9 @@
           var args = [].slice.call(arguments), r;
           dentro = true; try { r = orig.apply(T, args); } finally { dentro = false; }
           cambiosHechos++;
-          post({ action: 'gal_admin', pin: pin(), fn: fn, args: args, parcial: true }).then(function (x) {
+          // 20-12-2026 (Nelson): la 🗑️ de «Ver fotos» guarda por detrás, sin el «Cargando» (la foto ya se quitó en pantalla)
+          var mandar = function () { return post({ action: 'gal_admin', pin: pin(), fn: fn, args: args, parcial: true }); };
+          (fn === 'quitarFoto' ? callado(mandar) : mandar()).then(function (x) {
             if (!x.ok) { alert('No se guardó: ' + (x.title || 'error')); return; }
             // el servidor nuevo manda solo lo que cambió; el viejo, todo
             if (x.parcial) Object.keys(x.estado || {}).forEach(function (k) { memoria[k] = x.estado[k]; }); else if (x.estado) memoria = x.estado;
