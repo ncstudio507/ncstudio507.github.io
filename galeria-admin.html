@@ -1347,7 +1347,14 @@ function panel() {
       if (!confirm('¿Enlazar «' + c.carpeta + '» con ' + quien + '?\nLe llegan sus ' + (c.tipo === 'finales' ? 'fotos finales' : 'fotos de prueba') + ' en unos minutos.')) return;
       b.disabled = true; b.textContent = '…';
       cuerpo.codigo = cod;
-      window.NC_API.sinDueno('enlazar', cuerpo).then(function (r) {
+      window.NC_API.sinDueno('enlazar', cuerpo).then(null, function (e) {
+        // 21-12-2026 (Nelson): la clienta tiene VARIAS sesiones sin finales → elige cuál, así no se pisa la otra
+        if (!e || !e.varias || !(e.opciones || []).length) throw e;
+        var txt = e.opciones.map(function (o, i) { return (i + 1) + ') ' + (o.servicio || 'Sesión') + ' · ' + fCorta(o.fecha) + ' (' + o.id + ')'; }).join('\n');
+        var n = parseInt(prompt(e.title + '.\n' + (e.html || '') + '\n\n' + txt + '\n\nEscribe el número:', ''), 10), o = e.opciones[n - 1];
+        if (!o) throw { title: 'No enlacé nada: no elegiste una sesión.' };
+        return window.NC_API.sinDueno('enlazar', { codigo: cod, reserva: o.id });
+      }).then(function (r) {
         alert((r.title || 'Listo') + (r.html ? '\n\n' + String(r.html).replace(/<[^>]+>/g, '') : ''));
         delete SDQ[cod]; return sdCargar(false);
       }).then(sindueno, function (e) { alert((e && e.title) || 'Sin conexión.'); sindueno(); });
