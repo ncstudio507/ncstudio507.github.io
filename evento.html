@@ -32,7 +32,7 @@
 .volver-caras{margin:0 0 12px}
 .cara.elegida{cursor:default}
 /* 15-12-2026 (Nelson): álbum privado = sin menú ni «Todos los eventos»; solo se muestran si el álbum sale en Eventos */
-body:not(.publica) .solo-publica{display:none}
+body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 /* 18-12-2026 (Nelson): regla «Descarga gratis»: ⬇ en cada foto, al otro lado del ❤ */
 .mini .bajar{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
 .bajar svg{width:22px;height:22px;display:block}
@@ -51,6 +51,7 @@ body:not(.publica) .solo-publica{display:none}
 <header class="hd">
   <a id="logoInicio" aria-label="NC Studio"><img src="logo.png" alt="NC Studio"></a>
   <nav class="solo-publica" aria-label="Menú principal"><a href="index.html">🏠 Inicio</a><a href="news.html" class="on" aria-current="page">📸 Eventos</a><a href="vip.html">👑 Zona VIP</a></nav>
+  <nav class="solo-privada" aria-label="Zona VIP"><a href="vip.html">👑 Zona VIP</a></nav><!-- 21-12-2026 (Nelson): el botón sale también en los álbumes privados, sin «Eventos» -->
 </header>
 <!-- 24-11-2026: se ve al instante mientras el servidor manda el álbum (tarda 4-6 s) -->
 <div class="cargando" id="carga" role="status">
@@ -366,6 +367,7 @@ body:not(.publica) .solo-publica{display:none}
     if (elegida(n)) { sel.splice(sel.indexOf(n), 1); if (finisher === n) finisher = ''; }
     else { if (ELEGIR && sel.length >= ELEGIR.porElegir) { aviso('Tu paquete es de ' + ELEGIR.porElegir + ' fotos. Quita una para elegir otra.'); return; } sel.push(n); }
     guardar(); pintarCarro(); marcarGrid(); pintarComp();
+    if (elegida(n)) invitarVip();
     // al pasar de las gratis, la promoción de las extras (una vez por visita)
     if (PAQ && GR && !promoVista && elegida(n) && !esGrupal(n) && pagadas().length === GR + 1) {
       promoVista = true;
@@ -375,6 +377,19 @@ body:not(.publica) .solo-publica{display:none}
     }
   }
   var promoVista = false;
+  // 21-12-2026 (Nelson): con el primer ❤ se invita a entrar o registrarse en la Zona VIP (captar gente). Una sola vez por celular;
+  // no sale si ya entró a su Zona VIP ni si está eligiendo una preventa ya pagada.
+  function invitarVip() {
+    if (ELEGIR || RECLAMO || !modal.hidden) return;
+    try { if (localStorage.getItem('ncVipTok') || localStorage.getItem('nc-vip-invita')) return; localStorage.setItem('nc-vip-invita', '1'); sessionStorage.setItem('ncVipDe', 'dio corazón en ' + E.nombre); } catch (e) { return; }
+    var R = T.REGALO, volver = '&volver=' + encodeURIComponent('evento.html?e=' + encodeURIComponent(E.id));
+    mostrar('<h3>❤ ¡Foto marcada!</h3><p class="nota" style="margin-top:0">Entra a tu <b>Zona VIP</b> con tu número o regístrate gratis: ahí ves tus pedidos y descargas tus fotos.</p>' +
+      '<div class="promo" style="margin:0 0 12px">🎁 <div><b>Regalo por registrarte:</b> ' + R.descuento + ' % en una sesión de fotos o ' + R.fotos + ' fotos gratis en tu próximo evento.</div></div>' +
+      '<div class="fila"><button class="btn" id="ivNuevo">Registrarme</button><button class="btn sec" id="ivYa">Ya tengo usuario</button><button class="btn sec" id="ivNo">Ahora no</button></div>');
+    document.getElementById('ivNuevo').onclick = function () { location.href = 'vip.html?nuevo=1' + volver; };
+    document.getElementById('ivYa').onclick = function () { location.href = 'vip.html?cliente=1' + volver; };
+    document.getElementById('ivNo').onclick = function () { modal.hidden = true; };
+  }
   function aviso(t) { var d = document.getElementById('det'); if (d) d.textContent = t; }
 
   // ---------- precio (los de esta carrera, editables en el panel) ----------

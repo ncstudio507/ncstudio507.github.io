@@ -161,11 +161,12 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   }
   function telefono(msg, bienvenida) {
     nav.hidden = true; if (window.NCVip) NCVip.olvidar();
-    app.innerHTML = (VOLVER ? '<section class="card"><h2>Para elegir tus fotos 📸</h2><p class="hint">Entra con tu número. Si todavía no tienes usuario, lo creas aquí mismo en un minuto. Al terminar te regresamos a tu galería.</p></section>'
+    app.innerHTML = (VOLVER ? '<section class="card"><h2>' + (/^evento/.test(VOLVER) ? 'Entra a tu Zona VIP 👑' : 'Para elegir tus fotos 📸') + '</h2><p class="hint">Entra con tu número. Si todavía no tienes usuario, lo creas aquí mismo. Al terminar te regresamos a tu galería.</p></section>'
         : bienvenida ? '<section class="card"><h1>Bienvenido a tu Zona VIP 👑</h1><p class="hint">Tu espacio en NC Studio: el proceso de tu sesión, tus pagos, tus fotos de sesiones, coberturas y carreras, y nuestros consejos.</p></section>' : '') +
       '<section class="card"><h2>Entra con tu número</h2><p class="hint">El mismo número de WhatsApp con el que reservaste tu sesión o pediste tus fotos de un evento. Tu número es tu usuario.</p>' +
       '<label for="tel">Número de WhatsApp<input id="tel" inputmode="tel" autocomplete="tel" placeholder="6000-0000" value="' + esc(TEL) + '"></label>' +
-      '<p class="err" id="er">' + esc(msg || "") + '</p><button class="btn" id="go">Continuar</button></section>';
+      '<p class="err" id="er">' + esc(msg || "") + '</p><button class="btn" id="go">Continuar</button><button class="lnk" id="nv">¿Primera vez aquí? Regístrate gratis 🎁</button></section>';
+    $("nv").onclick = function () { TEL = $("tel").value.replace(/\D/g, "") || TEL; registro(); };
     $("tel").focus();
     $("tel").onkeydown = function (e) { if (e.key === "Enter") $("go").click(); };
     $("go").onclick = function () {
@@ -174,10 +175,37 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
       TEL = t; var b = this; cargando(b, "Buscando…");
       call({ action: "vip_inicio", tel: t }).then(function (r) {
         listo(b);
+        if (!r.ok && r.registro) { registro("No encontramos ese número. Regístrate aquí, es gratis."); return; }
         if (!r.ok) { $("er").innerHTML = esc(r.title) + (r.html ? ". " + r.html : ""); return; }
         // 20-12-2026 (Nelson): número de Nelson o Charlie → panel con su número ya puesto: solo la huella (en la app) o la pregunta
         if (r.admin) { put("ncAdmTel", t); location.href = "agendar.html"; return; }
         if (r.paso === "clave") clave(r.nombre); else codigo(r.nombre, r.correo, false, r.via === "whatsapp" ? (r.whatsapp || "") : null);
+      }).catch(function () { listo(b); $("er").textContent = "No pudimos conectar. Revisa tu internet."; });
+    };
+  }
+  // 21-12-2026 (Nelson): gente nueva se registra sola. Con correo el código le llega ahí; sin correo Nelson se lo manda por WhatsApp.
+  function registro(msg) {
+    nav.hidden = true; if (window.NCVip) NCVip.olvidar();
+    var yo = {}; try { yo = JSON.parse(get("nc-desc-datos") || "{}") || {}; } catch (e) {}
+    app.innerHTML = '<section class="card"><h2>Crea tu usuario 🎁</h2><p class="hint">Es gratis. Al crearlo te ganas un <b>regalo de bienvenida</b>: 15 % en una sesión de fotos o 3 fotos gratis en tu próximo evento con nosotros.</p>' +
+      '<label for="rn">Nombre y apellido<input id="rn" autocomplete="name" value="' + esc(yo.nombre || "") + '"></label>' +
+      '<label for="rt">Número de WhatsApp<input id="rt" inputmode="tel" autocomplete="tel" placeholder="6000-0000" value="' + esc(TEL || yo.tel || "") + '"></label>' +
+      '<label for="rc">Correo <small style="font-weight:normal">(opcional)</small><input id="rc" type="email" autocomplete="email" value="' + esc(yo.correo || "") + '"></label>' +
+      '<p class="hint">Con correo, tu código te llega al momento. Sin correo, te lo mandamos por WhatsApp apenas podamos.</p>' +
+      '<p class="hint">NC Studio guarda tus datos para crear tu usuario y avisarte de próximos eventos y promociones.</p>' +
+      '<p class="err" id="er">' + esc(msg || "") + '</p><button class="btn" id="go">Registrarme</button><button class="lnk" id="bk">‹ Ya tengo usuario</button></section>';
+    $("bk").onclick = function () { telefono(); };
+    $("go").onclick = function () {
+      var n = $("rn").value.trim(), t = $("rt").value.replace(/\D/g, "").replace(/^507(?=\d{8}$)/, ""), c = $("rc").value.trim();
+      var err = n.length < 2 ? "Falta tu nombre." : t.length !== 8 ? "Escribe tu celular completo (8 números)." : c && !/^\S+@\S+\.\S+$/.test(c) ? "Revisa tu correo (o déjalo vacío)." : "";
+      $("er").textContent = err; if (err) return;
+      TEL = t; var b = this, de = ""; try { de = sessionStorage.getItem("ncVipDe") || ""; } catch (e) {}
+      cargando(b, "Creando tu código…");
+      call({ action: "gal_registro", tel: t, nombre: n, correo: c, origen: de }).then(function (r) {
+        listo(b);
+        if (!r.ok) { $("er").textContent = r.title + (r.html ? ". " + r.html : ""); return; }
+        if (r.paso === "entrar") { telefono("Ese número ya está con nosotros: toca Continuar para entrar."); return; }
+        codigo(r.nombre, r.correo, false, r.via === "whatsapp" ? (r.whatsapp || "") : null, r.via === "whatsapp");
       }).catch(function () { listo(b); $("er").textContent = "No pudimos conectar. Revisa tu internet."; });
     };
   }
@@ -201,10 +229,10 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
     };
   }
   // wa: el código llegó por WhatsApp con el pedido de la carrera (no se manda correo); trae el número de NC para pedir otro
-  function codigo(nombre, correo, olvido, wa) {
+  function codigo(nombre, correo, olvido, wa, nuevo) {
     var porWa = wa != null;
     app.innerHTML = '<section class="card"><h2>' + (olvido ? 'Crea una contraseña nueva' : '¡Hola, ' + esc(nombre) + '! Crea tu contraseña') + '</h2>' +
-      (porWa ? '<p>Escribe el <b>código de 6 números</b> que te mandamos por WhatsApp con tu pedido de fotos y elige tu contraseña.' + (olvido || /[?&]r=0\b/.test(location.search) ? '' : ' 🎁 Al crear tu usuario te ganas un regalo de bienvenida.') + '</p>'
+      (nuevo ? '<p>¡Ya casi! Nelson te manda por WhatsApp tu <b>código de 6 números</b>, no llega al instante. Puedes cerrar esta página: el mensaje trae el link para terminar aquí.</p>' : porWa ? '<p>Escribe el <b>código de 6 números</b> que te mandamos por WhatsApp y elige tu contraseña.' + (olvido || /[?&]r=0\b/.test(location.search) ? '' : ' 🎁 Al crear tu usuario te ganas un regalo de bienvenida.') + '</p>'
         : '<p>Para proteger tu información te enviamos un código de 6 números a <b>' + esc(correo) + '</b>. Revisa también la carpeta de spam o promociones.</p>') +
       '<label for="co">' + (porWa ? 'Código de WhatsApp' : 'Código del correo') + '<input id="co" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>' +
       '<label for="c1">Tu contraseña <small style="font-weight:normal">(mínimo 6 caracteres)</small><input id="c1" type="password" autocomplete="new-password"></label>' +
@@ -482,15 +510,15 @@ input:focus{outline:2px solid var(--org);border-color:var(--org)}
   if (window.NCVip) ["inicio", "galerias", "avisos", "consejos", "perfil"].forEach(function (k) { NCVip.al(k, function () { if (D) ir(k); }); });
   var q = new URLSearchParams(location.search);
   if (q.get("s")) SEC = q.get("s");
-  // ?volver=sesion.html?s=…: al entrar (o crear su usuario) regresa a su galería. Solo se acepta esa página (nada de links de afuera)
-  var VOLVER = /^sesion\.html\?[\w=&%.\-]*$/.test(q.get("volver") || "") ? q.get("volver") : "";
+  // ?volver=sesion.html?s=…: al entrar (o crear su usuario) regresa a su galería. Solo se aceptan sesion.html y evento.html (nada de links de afuera)
+  var VOLVER = /^(sesion|evento)\.html\?[\w=&%.\-]*$/.test(q.get("volver") || "") ? q.get("volver") : "";
   // el link del WhatsApp trae su número (?tel=): entra directo a escribir su código
   if (q.get("tel")) TEL = q.get("tel").replace(/\D/g, "").slice(-8);
   // 24-11-2026: viene de su galería de sesión para elegir; si en este celular está abierta la VIP de OTRO número, se cierra
   if (VOLVER && TEL && get("ncVipTok") && String(get("ncVipTok")).split(".")[0].slice(-8) !== TEL) { put("ncVipTok", ""); put("ncVipCache", ""); }
   window.addEventListener("hashchange", function () { if (/^#admin$/i.test(location.hash)) location.replace("agendar.html"); });
   if (/^#admin$/i.test(location.hash)) location.replace("agendar.html");
-  else if (get("ncVipTok")) cargar(); else if (q.get("cliente") || TEL) telefono(); else quien();
+  else if (get("ncVipTok")) cargar(); else if (q.get("nuevo")) registro(); else if (q.get("cliente") || TEL) telefono(); else quien();
 })();
 </script>
 </body>
