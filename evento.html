@@ -464,7 +464,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   function albumDe(n) { return ALB.filter(function (a) { return a.fotos.indexOf(n) >= 0; })[0] || null; }
   function oculta(f) { var a = albumDe(f.nombre); return !!a && a.privado && a.id !== vista.linkGrupo; }
   function grupoActual() { return ALB.filter(function (a) { return a.id === vista.grupo; })[0] || null; }
-  function dorsalCoincide(c, q) { return !!c.dorsal && (c.dorsal.indexOf(q) === 0 || String(+c.dorsal).indexOf(String(+q)) === 0); }
+  function dorsalCoincide(c, q) { return !!c.dorsal && /^\d+$/.test(q) && Number(c.dorsal) === Number(q); }
   function filtrar() {
     var ids = vista.tab === 'dorsal' && vista.dorsal ? E.corredores.filter(function (c) { return dorsalCoincide(c, vista.dorsal); }).map(function (c) { return c.id; }) : [];
     return E.fotos.filter(function (f) {
