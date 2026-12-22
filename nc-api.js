@@ -53,6 +53,7 @@
         m['nc-galeria-preventas'] = p.preventas || [];
         m['nc-galeria-eventos-ocultos'] = p.ocultos || [];
         Object.keys(m).forEach(function (k) { memoria[k] = m[k]; });
+        A.patrocinadores = p.patrocinadores || [];
         vaPorSrv = p.vaPor || {}; T.vaPor = function (e) { return vaPorSrv[e] || 0; };
       });
     },
@@ -133,6 +134,11 @@
     // una función del panel que solo existe en el servidor (ej. codigoVip): se pide con el PIN y se devuelve su resultado
     admin: function (fn, args) {
       return post({ action: 'gal_admin', pin: pin(), fn: fn, args: args || [] }).then(function (r) { if (!r.ok) throw r; return r.r; });
+    },
+    // 21-12-2026: logos de patrocinadores de una galería (op: 'subir' con imagen, 'quitar' con logo)
+    patro: function (op, evento, extra) {
+      var b = { action: 'gal_patro', pin: pin(), op: op, evento: evento }; Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
+      return post(b).then(function (r) { if (!r.ok) throw r; cambiosHechos++; memoria['nc-galeria-patrocinadores'] = r.mapa; guardarCache(); return r; });
     },
     // «Fotos sin dueño» (25-11-2026): carpetas de sesiones que esperan dueña y el directorio de Nelson (solo con su PIN)
     sinDueno: function (fn, extra) {

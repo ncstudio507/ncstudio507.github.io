@@ -77,6 +77,20 @@
     },
     // el primer álbum de sus pestañas (o él mismo) y todos los del grupo
     _cabeza: function (id) { var j = (leerK('nc-galeria-precios', {})[id] || {}).juntar; return Array.isArray(j) && j.length > 1 && j[0] && j[0].id ? String(j[0].id) : id; },
+    // 21-12-2026 (Nelson): logos de patrocinadores de cada galería (máx. 6), entre las indicaciones y el directorio de rostros.
+    // Los sube él en el panel; la imagen vive en Drive y aquí solo su id. Los álbumes juntos en pestañas comparten los mismos.
+    MAX_PATRO: 6,
+    patrocinadores: function (eventoId) {
+      var m = leerK('nc-galeria-patrocinadores', {}), r = [];
+      this._grupoIds(eventoId).forEach(function (k) { (m[k] || []).forEach(function (x) { if (r.indexOf(x) < 0) r.push(x); }); });
+      return r.slice(0, this.MAX_PATRO).map(function (x) { return { id: x, src: 'https://lh3.googleusercontent.com/d/' + x + '=w480' }; });
+    },
+    guardarPatrocinadores: function (eventoId, ids) {
+      var m = leerK('nc-galeria-patrocinadores', {}), c = this._cabeza(eventoId);
+      this._grupoIds(eventoId).forEach(function (k) { delete m[k]; });
+      if (ids.length) m[c] = ids.slice(0, this.MAX_PATRO);
+      guardarK('nc-galeria-patrocinadores', m); return m;
+    },
     _grupoIds: function (id) { var j = (leerK('nc-galeria-precios', {})[id] || {}).juntar; return Array.isArray(j) && j.length > 1 ? j.map(function (x) { return String(x.id); }) : [id]; },
     // 20-12-2026 (Nelson): álbumes juntos en pestañas (ej. Pregraduación y Graduación del CADI). Cada uno guarda la misma
     // lista [{ id, nombre }] y la galería pública pinta una pestaña por álbum, cada una con su directorio y su regla.
@@ -1068,7 +1082,7 @@
       var m = {}; if (eventoId) { m[eventoId] = this.marcasGrupales()[eventoId] || {}; }
       var vp = {}; this.eventos().forEach(function (e) { vp[e.id] = yo.vaPor(e.id); });
       return { ok: true, precios: eventoId ? this.precios(eventoId) : null, liberado: eventoId ? this.liberado(eventoId) : null, albumes: eventoId ? this.albumes(eventoId) : [],
-        grupales: m, vaPor: vp, preventas: pv, ocultos: leerK('nc-galeria-eventos-ocultos', []) };
+        grupales: m, vaPor: vp, preventas: pv, ocultos: leerK('nc-galeria-eventos-ocultos', []), patrocinadores: eventoId ? this.patrocinadores(eventoId) : [] };
     },
     // ================================================================ código de cortesía «Fotos gratis»
     // En la página real los códigos viven en la hoja «Códigos» del panel (tipo F; se crean, activan y desactivan en

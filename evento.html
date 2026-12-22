@@ -43,6 +43,12 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 .albumes a.on{border-color:#F99824;color:#F99824;background:rgba(249,152,36,.08);cursor:default}
 .albumes a:focus-visible{outline:2px solid #FEFEFE;outline-offset:2px}
 .alb-listo #carga{display:none}
+/* 21-12-2026 (Nelson): logos de patrocinadores (máx. 6): 3 por fila en el celular, una sola fila en computadora */
+.patros{margin:16px 0 6px;text-align:center}
+.patros p{margin:0 0 8px;font-family:Montserrat,sans-serif;font-size:12px;font-weight:600;letter-spacing:.08em;color:#bfb3a5}
+.patros div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.patros img{width:calc((100% - 16px) / 3);max-width:150px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;display:block}
+@media (min-width:760px){.patros img{width:calc((100% - 40px) / 6)}}
 </style>
 <script src="nc-carga.js?v=20261219"></script>
 <script>/* 20-12-2026: pestañas sin «Cargando» */try{(function(){var q=new URLSearchParams(location.search).get("e"),t=+sessionStorage.getItem("ncEvT:"+q);if(q&&location.hash==="#albumes"&&t&&Date.now()-t<600000)document.documentElement.classList.add("alb-listo")})()}catch(e){}</script>
@@ -112,6 +118,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   <div class="aviso" id="avisoSin"><span>📷</span><div><b>Fotos sin editar.</b> Elige con ❤ las que quieras; las tuyas te llegan editadas. <span id="cola"></span></div></div>
   <div class="promo" id="promoNC"></div>
 
+  <section class="patros" id="patros" aria-label="Patrocinadores" hidden></section>
   <nav class="albumes" id="albumes" aria-label="Álbumes de este evento" hidden></nav>
   <div class="tabs" role="tablist" id="tabs"></div>
   <section data-p="grupales" hidden>
@@ -181,8 +188,8 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261221d"></script>
-<script src="nc-api.js?v=20261220d"></script>
+<script src="tienda.js?v=20261221e"></script>
+<script src="nc-api.js?v=20261221"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
 <script src="nc-guardar.js?v=20261218"></script>
@@ -323,6 +330,12 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     img.src = url;
   }
   if (LIMPIO) document.body.classList.add('liberado');
+  (function () {
+    var l = A.patrocinadores || [], s = document.getElementById('patros'); if (!l.length) return;
+    s.innerHTML = '<p>' + (l.length === 1 ? 'PATROCINADOR' : 'PATROCINADORES') + '</p><div></div>';
+    l.forEach(function (x, i) { var im = document.createElement('img'); im.alt = 'Logo de patrocinador ' + (i + 1); fotoSegura(im, x.src, ''); s.lastChild.appendChild(im); });
+    s.hidden = false;
+  })();
   if (LIB) {
     var av = document.createElement('div'); av.className = 'promo';
     // 15-12-2026 (Nelson): no repetir. Lo fijo solo se agrega si el texto que él escribió en el panel no lo dice ya.

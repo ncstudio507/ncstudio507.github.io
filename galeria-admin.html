@@ -114,8 +114,8 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261129"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261221d"></script>
-<script src="galeria-visor.js?v=20261206"></script><script src="nc-api.js?v=20261220d"></script>
+<script src="tienda.js?v=20261221e"></script>
+<script src="galeria-visor.js?v=20261206"></script><script src="nc-api.js?v=20261221"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
 (function arrancarPanel() {
@@ -801,6 +801,54 @@ function panel() {
     // saca ESTE álbum del grupo; si quedaba uno solo, ese también vuelve a abrir sin pestañas
     if (qt) qt.onclick = function () { if (confirm('¿Sacar este álbum de las pestañas? Su link vuelve a abrir solo este álbum.')) { T.juntarAlbumes([{ id: e.id }]); eventos(); } };
   }
+  // 21-12-2026 (Nelson): «un espacio para subir patrocinadores debajo de las indicaciones, antes del directorio de caras». Máx. 6.
+  // Cada logo se acomoda aquí en un recuadro 3:2 igual para todos; si es claro (blanco) lleva fondo oscuro para que se vea.
+  function prepararLogo(archivo) {
+    return new Promise(function (ok, mal) {
+      var im = new Image(), u = URL.createObjectURL(archivo);
+      im.onerror = function () { URL.revokeObjectURL(u); mal({ title: '«' + archivo.name + '» no se pudo abrir. Usa PNG o JPG.' }); };
+      im.onload = function () {
+        URL.revokeObjectURL(u);
+        var W = 600, H = 400, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H;
+        var iw = im.naturalWidth || W, ih = im.naturalHeight || H, s = Math.min(W * .86 / iw, H * .82 / ih), w = iw * s, h = ih * s;
+        x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+        var d = x.getImageData(Math.floor((W - w) / 2), Math.floor((H - h) / 2), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h))).data, n = 0, luz = 0, hueco = 0;
+        for (var i = 0; i < d.length; i += 16) { if (d[i + 3] > 128) { n++; luz += (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); } else hueco++; }
+        // solo con transparencia: un JPG con su propio fondo blanco se queda en blanco
+        x.globalCompositeOperation = 'destination-over'; x.fillStyle = hueco > n * .05 && n && luz / n > 190 ? '#222020' : '#FFFFFF'; x.fillRect(0, 0, W, H);
+        ok(c.toDataURL('image/jpeg', .92));
+      };
+      im.src = u;
+    });
+  }
+  function patroCaja(e, q, msj) {
+    var l = T.patrocinadores(e.id), M = T.MAX_PATRO, J = T.precios(e.id).juntar;
+    q.innerHTML = '<div class="tarjeta" style="margin-top:8px"><div class="nota"><b>🤝 Patrocinadores: ' + l.length + ' de ' + M + '.</b> Salen debajo de las indicaciones, antes del directorio de rostros. Sube el logo en PNG o JPG; yo lo acomodo al tamaño.' + (J ? ' Esta galería está en pestañas: salen en todas.' : '') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0">' + l.map(function (x, i) {
+        return '<div style="text-align:center"><img src="' + esc(x.src) + '" referrerpolicy="no-referrer" alt="Logo ' + (i + 1) + '" style="width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px"><button class="mini-btn" data-pq="' + esc(x.id) + '">Quitar</button></div>';
+      }).join('') + '</div>' +
+      (l.length < M ? '<label class="mini-btn na" style="cursor:pointer">➕ Subir logos<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-ps style="position:absolute;opacity:0;width:1px;height:1px"></label>' : '<p class="nota">Ya están los ' + M + '. Quita uno para poner otro.</p>') +
+      '<p class="nota" data-pm role="status" style="margin:8px 0 0">' + esc(msj || '') + '</p></div>';
+    var di = function (t) { q.querySelector('[data-pm]').textContent = t; };
+    var fin = function (t) {
+      var b = document.querySelector('[data-patro="' + EV.indexOf(e) + '"]'), n = T.patrocinadores(e.id).length; if (b) b.textContent = '🤝 Patrocinadores' + (n ? ' (' + n + ')' : '');
+      patroCaja(e, q, t);
+    };
+    var ps = q.querySelector('[data-ps]');
+    if (ps) ps.onchange = function () {
+      var todos = [].slice.call(ps.files), F = todos.slice(0, M - l.length), sobran = todos.length - F.length, k = 0; if (!F.length) return; ps.disabled = true;
+      (function sigue() {   // uno por uno: el servidor los guarda en orden
+        if (k >= F.length) { fin((k === 1 ? '✅ Logo guardado.' : '✅ ' + k + ' logos guardados.') + (sobran ? ' No subí ' + sobran + ': el máximo es ' + M + '.' : '')); return; }
+        di('Subiendo ' + (k + 1) + ' de ' + F.length + '…');
+        prepararLogo(F[k]).then(function (img) { return window.NC_API.patro('subir', e.id, { imagen: img }); }).then(function () { k++; sigue(); }, function (r) { fin('⚠️ ' + ((r && r.title) || 'Sin conexión: inténtalo otra vez.') + (k ? ' (guardé ' + k + ')' : '')); });
+      })();
+    };
+    q.querySelectorAll('[data-pq]').forEach(function (b) { b.onclick = function () {
+      if (!confirm('¿Quitar este patrocinador de la galería?')) return;
+      b.disabled = true; di('Quitando…');
+      window.NC_API.patro('quitar', e.id, { logo: b.dataset.pq }).then(function () { fin('Logo quitado.'); }, function (r) { fin('⚠️ ' + ((r && r.title) || 'Sin conexión: inténtalo otra vez.')); });
+    }; });
+  }
   function eventos() {
     var box = document.querySelector('[data-p=eventos]');
     var cats = [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']];
@@ -826,11 +874,12 @@ function panel() {
           ((e.corredores || []).length > 1 ? '<button class="mini-btn" data-unir="' + i + '">👥 Unir personas' + (T.uniones(e.id).length ? ' (' + T.uniones(e.id).length + ')' : '') + '</button>' : '') +
           (catEvento(e) === 'cobertura' ? '<button class="mini-btn" data-juntar="' + i + '">🗂 Juntar en pestañas' + (T.precios(e.id).juntar ? ' (' + T.precios(e.id).juntar.length + ')' : '') + '</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn na" data-evfot="' + i + '">🖼️ Ver fotos</button>' : '') +
+          (e.fotos.length ? '<button class="mini-btn" data-patro="' + i + '">🤝 Patrocinadores' + (T.patrocinadores(e.id).length ? ' (' + T.patrocinadores(e.id).length + ')' : '') + '</button>' : '') +
           (e.fotos.length ? '<button class="mini-btn" data-asig="' + i + '">🎟 Asignar preventas</button>' : '') +
           '<button class="mini-btn" data-evborrar="' + i + '">Borrar</button>' +
           '</div><p class="nota' + (T.liberado(e.id) ? ' ok' : '') + '" style="margin:8px 0 0">' + textoRegla(e) + textoUniforme(e) + textoJuntar(e) + '</p>' +
           cajaDescargas(e) + cajaPrepagadas(e) +
-          '<div data-ftbox="' + esc(e.id) + '|"></div><div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
+          '<div data-ftbox="' + esc(e.id) + '|"></div><div data-prbox="' + i + '"></div><div data-jnbox="' + i + '"></div><div data-ptbox="' + i + '"></div><div data-unbox="' + i + '"></div><div data-qrbox="' + i + '"></div></div></div>';
       }).join('');
     box.querySelectorAll('[data-evcat]').forEach(function (b) { b.onclick = function () { EVCAT = b.dataset.evcat; eventos(); }; });
     box.querySelectorAll('[data-priv]').forEach(function (c) { c.onchange = function () { T.marcarPrivado(EV[c.dataset.priv].id, c.checked); eventos(); }; });
@@ -884,6 +933,9 @@ function panel() {
           if (PP.uniforme) np.patrocinio = Object.assign(np.patrocinio || { gratis: b0.gratis, extra: b0.extra }, { uniforme: PP.uniforme });   // el directorio no cambia
           T.guardarPrecios(e.id, np); eventos(); } };
       };
+    });
+    box.querySelectorAll('[data-patro]').forEach(function (b) {
+      b.onclick = function () { var i = b.dataset.patro, q = box.querySelector('[data-ptbox="' + i + '"]'); if (q.innerHTML) { q.innerHTML = ''; return; } patroCaja(EV[i], q); };
     });
     box.querySelectorAll('[data-juntar]').forEach(function (b) {
       b.onclick = function () { var i = b.dataset.juntar, q = box.querySelector('[data-jnbox="' + i + '"]'); if (q.innerHTML) { q.innerHTML = ''; return; } juntarCaja(EV[i], q); };
