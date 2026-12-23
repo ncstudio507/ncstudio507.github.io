@@ -86,6 +86,12 @@ main{padding:10px 10px 120px}
     }
     function grande(f) {
       if (GRANDE[f.id] || f.pidiendo) return; f.pidiendo = true;
+      if (f.th) {   // directo de Drive; si falla, por la página como antes
+        var g = new Image(), u = f.th + "=s1200-rw";
+        g.onload = function () { f.pidiendo = false; GRANDE[f.id] = u; f.img = g; if (document.body.contains(d) && FOTOS[i] === f) im.src = u; };
+        g.onerror = function () { f.pidiendo = false; f.th = ""; grande(f); };
+        g.src = u; return;
+      }
       call({ action: "charlie_vista", f: f.id }).then(function (r) {
         f.pidiendo = false; if (!r.ok || !r.src) return; GRANDE[f.id] = r.src; NCVisor.precargar([r.src]);
         if (document.body.contains(d) && FOTOS[i] === f) im.src = r.src;
@@ -110,14 +116,26 @@ main{padding:10px 10px 120px}
     }, { passive: true });
     pinta();
   }
+  var RESC = [], RESCN = 0;
+  function rescate() {
+    while (RESCN < 3 && RESC.length) (function (im) {
+      var id = im.getAttribute("data-v"), f = FOTOS.filter(function (x) { return x.id === id; })[0]; if (!f || !document.body.contains(im)) return;
+      RESCN++;
+      call({ action: "charlie_vista", f: id }).then(function (r) { if (r.ok && r.src) { f.thumb = GRANDE[id] = r.src; im.src = r.src; } }).catch(function () {}).then(function () { RESCN--; rescate(); });
+    })(RESC.shift());
+  }
   function cargar(desde) {
     if (!desde) { $("rej").innerHTML = ""; FOTOS = []; $("extra").innerHTML = '<p class="msg"><span class="spin"></span></p>'; }
-    call({ action: "charlie_fotos", desde: desde, solo: SOLO }).then(function (r) {
+    call({ action: "charlie_fotos", desde: desde, solo: SOLO, ligera: 1 }).then(function (r) {
       if (!r.ok) { $("sub").textContent = ""; $("extra").innerHTML = '<p class="msg"><b>' + (r.title || "No se pudo abrir") + '</b><br>' + (r.html || "") + '</p>'; $("listo").hidden = true; return; }
       $("tit").textContent = "Fotos de " + r.cliente + " 💙"; N = r.nCharlie; cuenta();
       $("sub").textContent = (r.servicio ? r.servicio + " · " : "") + r.todas + " fotos · Dale ♡ a las que te gusten para publicar";
       FOTOS = FOTOS.concat(r.fotos);
-      $("rej").insertAdjacentHTML("beforeend", r.fotos.map(function (f) { return '<div class="f"><img src="' + f.thumb + '" alt="" loading="lazy" data-v="' + f.id + '">' + corazon(f) + '</div>'; }).join(""));
+      $("rej").insertAdjacentHTML("beforeend", r.fotos.map(function (f) { if (!f.thumb && f.th) f.thumb = f.th + '=s480-rw'; return '<div class="f"><img loading="lazy" decoding="async" src="' + f.thumb + '" alt="" data-v="' + f.id + '">' + corazon(f) + '</div>'; }).join(""));
+      // 22-12-2026: la lista llega completa y cada miniatura baja directo de Drive; si una falla, se pide a la página (de 3 en 3)
+      [].forEach.call($("rej").querySelectorAll("img:not([data-b])"), function (im) {
+        im.setAttribute("data-b", 1); im.onerror = function () { im.onerror = null; RESC.push(im); rescate(); };
+      });
       var mas = r.desde + r.fotos.length;
       $("extra").innerHTML = !r.total ? '<p class="msg">' + (SOLO ? "Todavía no le has dado ❤ a ninguna." : "Esta sesión no tiene fotos todavía.") + '</p>'
         : mas < r.total ? '<button class="mas" id="mas">Ver más fotos (' + (r.total - mas) + ')</button>' : '';

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer"><!-- Google Drive bloquea (429) las fotos si sabe de qué página vienen -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Agendar · NC Studio</title>
@@ -2504,9 +2505,20 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   var FSOLO = "", ELEG = [], CHL = [];
   // 29-11-2026 (Nelson): Charlie da ❤ (azul) aparte. Quien entra como Charlie marca SUS ❤; el ♥ del otro sale como etiqueta.
   function soyCharlie() { return /charlie/i.test(admLS("ncAdmNom")); }
+  // 22-12-2026 (Nelson): galerías grandes (776 fotos). La lista llega completa y cada miniatura baja directo de Drive al acercarse a ella.
+  // Si Drive no entrega una, se pide a la página (de 3 en 3 para no trabarla).
+  var RESC = [], RESCN = 0;
+  function rescatar(x, im, fid) { RESC.push([x, im, fid]); sigueRescate(); }
+  function sigueRescate() {
+    while (RESCN < 3 && RESC.length) (function (a) {
+      if (!document.body.contains(a[1])) return;
+      RESCN++;
+      callQuieto({ action: "pub_vista", pin: PIN, id: a[0].id, f: a[2] }, true).then(function (r) { if (r.ok && r.src) { VISTA[a[2]] = r.src; a[1].src = r.src; } }).catch(function () {}).then(function () { RESCN--; sigueRescate(); });
+    })(RESC.shift());
+  }
   function fotosDet(x, desde, solo) {
     if (solo !== undefined) FSOLO = solo;
-    call({ action: "pub_fotos", pin: PIN, id: x.id, desde: desde, solo: FSOLO }).then(function (r) {
+    call({ action: "pub_fotos", pin: PIN, id: x.id, desde: desde, solo: FSOLO, ligera: 1 }).then(function (r) {
       if (DET !== x.id) return;
       if (!r.ok) { formCarpeta(x, esc(r.title) + ". " + (r.html || "")); return; }
       if (r.sinCarpeta) { $("pfl").innerHTML = ""; formCarpeta(x, x.link ? "El link de entrega no es de Drive, así que no puedo ver las fotos. Pega aquí la carpeta de Drive donde están las editadas." : "Pega la carpeta de Drive donde están las fotos editadas y aquí te salen en miniatura."); return; }
@@ -2520,7 +2532,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       if (!r.todas) { $("pfb").innerHTML = '<p class="hint">La carpeta no tiene fotos todavía.</p>'; return; }
       var html = r.fotos.map(function (f) {
         var es = x.portada ? x.portada === f.id : (desde === 0 && !FSOLO && f === r.fotos[0]);
-        return '<div class="pf" data-name="' + esc(f.name) + '" data-url="' + esc(f.url) + '"><button class="pfv" data-vw="1" aria-label="Ver en grande: ' + esc(f.name) + '">' + (f.thumb ? '<img src="' + f.thumb + '" alt="' + esc(f.name) + '" loading="lazy">' : '<span class="xall">' + esc(f.name.slice(0, 8)) + '</span>') + '</button>' +
+        return '<div class="pf" data-name="' + esc(f.name) + '" data-url="' + esc(f.url) + '"><button class="pfv" data-vw="1" aria-label="Ver en grande: ' + esc(f.name) + '">' + (f.thumb || f.th ? '<img loading="lazy" decoding="async"' + (f.th ? ' data-th="' + esc(f.th) + '"' : '') + ' src="' + esc(f.thumb || f.th + '=s320-rw') + '" alt="' + esc(f.name) + '">' : '<span class="xall">' + esc(f.name.slice(0, 8)) + '</span>') + '</button>' +
           (YOC ? '<button class="phe ch' + (f.ch ? ' on' : '') + '" data-fv="' + esc(f.id) + '" data-quien="charlie" aria-pressed="' + !!f.ch + '" aria-label="Me gusta (Charlie)">' + (f.ch ? '♥' : '♡') + '</button>' + (f.fav ? '<span class="phb n" title="Nelson la eligió">♥</span>' : '')
             : '<button class="phe' + (f.fav ? ' on' : '') + '" data-fv="' + esc(f.id) + '" aria-pressed="' + !!f.fav + '" aria-label="Elegir para publicar">' + (f.fav ? '♥' : '♡') + '</button>' + (f.ch ? '<span class="phb c" title="A Charlie le gustó">💙</span>' : '')) +
           '<button class="pst' + (es ? ' on' : '') + '" data-pf="' + esc(f.id) + '" aria-label="Usar de portada" title="Usar de portada">★</button></div>';
@@ -2534,6 +2546,10 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
         Array.prototype.forEach.call($("pfb").querySelectorAll("[data-fs]"), function (b) { b.onclick = function () { $("pfb").innerHTML = '<div class="msg" style="padding:12px"><span class="spin"></span>Cargando…</div>'; fotosDet(x, 0, b.getAttribute("data-fs")); }; });
       }
       box.insertAdjacentHTML("beforeend", html);
+      Array.prototype.forEach.call(box.querySelectorAll("img[data-th]:not([data-b])"), function (im) {
+        im.setAttribute("data-b", 1);
+        im.onerror = function () { im.onerror = null; rescatar(x, im, im.closest(".pf").querySelector("[data-fv]").getAttribute("data-fv")); };
+      });
       var mas = r.desde + r.fotos.length;
       $("pfm").innerHTML = mas < r.total ? '<button class="btn2" id="pfmas" style="margin-top:10px">Ver más fotos (' + (r.total - mas) + ')</button>' : "";
       if ($("pfmas")) $("pfmas").onclick = function () { this.disabled = true; this.innerHTML = '<span class="spin"></span>Cargando…'; fotosDet(x, mas); };
@@ -2580,7 +2596,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
   function vista(x, idx) {
     var items = Array.prototype.map.call(document.querySelectorAll("#pfg .pf"), function (el) {
       var im = el.querySelector("img"), fv = el.querySelector("[data-fv]");
-      return { id: fv.getAttribute("data-fv"), name: el.getAttribute("data-name") || "", thumb: im ? im.src : "", url: el.getAttribute("data-url"), el: el };
+      return { id: fv.getAttribute("data-fv"), name: el.getAttribute("data-name") || "", thumb: im ? im.src : "", th: im ? im.getAttribute("data-th") : "", url: el.getAttribute("data-url"), el: el };
     });
     if (!items.length) return;
     var d = document.createElement("div"); d.id = "lbx"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Fotos de " + x.cliente);
@@ -2606,6 +2622,12 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     function cargar(it, actual) {
       if (VISTA[it.id]) { if (window.NCVisor) NCVisor.precargar([VISTA[it.id]]); return; }
       if (it.cargando) return; it.cargando = true;
+      if (it.th) {   // directo de Drive; si falla, por la página como antes
+        var g = new Image(), u = it.th + "=s1200-rw"; g.decoding = "async";
+        g.onload = function () { it.cargando = false; VISTA[it.id] = u; it.img = g; if (LBX && items[i] === it) { $("lbxi").src = u; $("lbxi").classList.remove("lbx-low"); } };
+        g.onerror = function () { it.cargando = false; it.th = ""; cargar(it); };
+        g.src = u; return;
+      }
       call({ action: "pub_vista", pin: PIN, id: x.id, f: it.id }).then(function (r) {
         it.cargando = false; if (!r.ok || !r.src) return; VISTA[it.id] = r.src;
         if (window.NCVisor) NCVisor.precargar([r.src]);
