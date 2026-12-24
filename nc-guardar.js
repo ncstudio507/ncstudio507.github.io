@@ -134,11 +134,44 @@
   function listo(n, total, op) {
     if (op._sigue) { op._sigue(n); return; }   // galería pesada: falta otra parte
     n = op._total || n;
+    if (n > 1 && op._lista && !op._seguro && !aMano && /Android/i.test(UA)) { confirmar(n, total, op); return; }
     var c = caja('<div class="ncg-ico">✅</div><h3>' + (n === 1 ? '¡Ya se descargó tu foto!' : '¡Ya se descargaron tus ' + n + ' fotos!') + '</h3><p>' + (n === 1 ? 'Búscala' : 'Búscalas') + (ios ? ' en tu app <b>Fotos</b>' : ' en tu <b>galería</b> (carpeta <b>Descargas</b>)') + (op.hoy ? ', con la <b>fecha de hoy</b>.' : '.') + '</p>' +
       '<p style="font-size:13px">Guárdalas también en otro lugar (Drive, iCloud o la compu) para no perderlas.</p>' + (op.hoy && !aMano ? '<p style="font-size:13px"><a href="#" id="ncgNo" style="color:#F99824">¿No te aparece' + (n === 1 ? '' : 'n') + '? Guárdala' + (n === 1 ? '' : 's') + ' a mano</a></p>' : '') + '<button class="ncg-btn">Listo</button>');
     c.querySelector('button').onclick = cerrar;
     if (c.querySelector('#ncgNo')) c.querySelector('#ncgNo').onclick = function (e) { e.preventDefault(); op._otra(); };
     if (op.listo) try { op.listo(n, total); } catch (e) {}
+  }
+
+  // 24-12-2026: el navegador de Android pide permiso para bajar varias seguidas y, si no queda permitido, bloquea de la 2.ª en
+  // adelante sin avisarle a la página. Por eso se pregunta, y si faltan se guardan con un toque por foto (eso no pide permiso).
+  function confirmar(n, total, op) {
+    var c = caja('<div class="ncg-ico">📥</div><h3>¿Te salieron las ' + n + ' fotos?</h3><p>Mira tu <b>galería</b> (carpeta <b>Descargas</b>), con la fecha de hoy.</p><p style="font-size:13px">Si tu navegador preguntó por «descargar varios archivos» y no te dejó, toca «No, me faltan».</p>' +
+      '<button class="ncg-btn" id="ncgSi">Sí, ya las tengo</button><button class="ncg-btn sec" id="ncgFaltan">No, me faltan</button>');
+    c.querySelector('#ncgSi').onclick = function () { listo(n, total, Object.assign({}, op, { _seguro: true })); };
+    c.querySelector('#ncgFaltan').onclick = function () {
+      if (op.clave) { var s = leerHechas(op.clave); op._lista.forEach(function (x) { delete s[x.nombre]; }); try { localStorage.setItem('ncGuardadas:' + op.clave, JSON.stringify(s)); } catch (e) {} }
+      unaPorUna(op._lista, op);
+    };
+  }
+  function unaPorUna(lista, op) {
+    var k = 0, n = lista.length, listas = {};
+    function pide(i) { if (i < n && !listas[i]) { listas[i] = bajarUna(lista[i], true); listas[i].catch(function () { delete listas[i]; }); } return listas[i]; }
+    (function ver() {
+      if (k >= n) { listo(n, n, Object.assign({}, op, { _seguro: true })); return; }
+      var c = caja('<h3>Foto ' + (k + 1) + ' de ' + n + '</h3><p>Un toque por foto. Así tu navegador no pide permiso.</p><img alt="" style="display:block;margin:10px auto 0;max-width:100%;max-height:42vh;border-radius:12px">' +
+        '<button class="ncg-btn" id="ncgUna" disabled>Preparando…</button><button class="ncg-btn sec" id="ncgSalta">Esta ya la tengo</button><button class="ncg-btn sec" id="ncgX">Cerrar</button>');
+      var b = c.querySelector('#ncgUna'), i = k, vista = '';
+      function sigue() { if (vista) URL.revokeObjectURL(vista); if (op.clave) marcar(op.clave, [lista[i].nombre], 1e9); delete listas[i]; k++; ver(); }
+      c.querySelector('#ncgX').onclick = cerrar;
+      c.querySelector('#ncgSalta').onclick = sigue;
+      pide(i).then(function (file) {
+        if (k !== i || !b.isConnected) return;
+        vista = URL.createObjectURL(file); c.querySelector('img').src = vista;
+        b.disabled = false; b.textContent = '⬇ Guardar foto ' + (i + 1) + ' de ' + n;
+        b.onclick = function () { b.disabled = true; soltar(file); b.textContent = '✓ Guardando…'; setTimeout(sigue, 700); };
+        pide(i + 1);
+      }, function () { if (k !== i || !b.isConnected) return; b.disabled = false; b.textContent = 'Reintentar'; b.onclick = ver; });
+    })();
   }
 
   // plan B que sirve en cualquier navegador: se ve la foto y se guarda dejando el dedo encima
@@ -239,7 +272,7 @@
       if (faltan.length && faltan.length < lista.length) {
         var c0 = caja('<div class="ncg-ico">⬇</div><h3>Ya guardaste ' + (lista.length - faltan.length) + ' de ' + lista.length + '</h3><p>¿Guardo solo las <b>' + faltan.length + '</b> que faltan?</p>' +
           '<button class="ncg-btn" id="ncgF">Solo las ' + faltan.length + ' que faltan</button><button class="ncg-btn sec" id="ncgT">Todas otra vez</button>');
-        c0.querySelector('#ncgF').onclick = function () { con(faltan, bajador, Object.assign({}, op, { _yaPregunto: true })); };
+        c0.querySelector('#ncgF').onclick = function () { con(faltan, bajador, Object.assign({}, op, { _yaPregunto: true, _lista: op._lista && faltan })); };
         c0.querySelector('#ncgT').onclick = function () { con(lista, bajador, Object.assign({}, op, { _yaPregunto: true })); };
         return;
       }
@@ -295,6 +328,7 @@
   function fotos(lista, op) {
     lista = (lista || []).filter(function (x) { return x && x.url; });
     op = Object.assign({ hoy: true, sinTope: true }, op); if (!lista.length) return;
+    op._lista = lista;
     op._otra = function () { aMano = true; con(lista, bajarUna, Object.assign({}, op, { _yaPregunto: true, listo: null })); };
     if (fuera(lista.map(function (x) { return x.nombre; }), function () { fotos(lista, op); })) return;
     con(lista, bajarUna, op);
