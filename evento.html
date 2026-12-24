@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -192,7 +192,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 <script src="nc-api.js?v=20261221"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
-<script src="nc-guardar.js?v=20261218"></script>
+<script src="nc-guardar.js?v=20261224"></script>
 <script>
 (function () {
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), A = window.NC_API;
@@ -713,6 +713,8 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     }, function () {});   // sin conexión: se vuelve a intentar en la próxima descarga
   }
   function pedirBajar(f) {
+    // 24-12-2026 (Nelson): desde Instagram o Facebook se abre en el navegador con estas fotos, antes de pedir los datos
+    if (NCGuardar.fuera([].concat(f).map(function (x) { return x.nombre; }), function () { pedirBajar(f); })) return;
     var yo = leerLS(CDESC, null);
     if (!yo || !yo.tel) { formBajar(f); return; }
     if (INCB) { bajarInc(f, yo); if (leerLS(CDREG, []).indexOf(E.id) < 0) registrarDescarga(yo); return; }
@@ -998,6 +1000,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   else irTab(TABS[0][0]);   // abre en la primera opción (dorsal en carreras, rostros en coberturas)
   // link de UNA foto (…#foto=<nombre>): abre el visor en esa foto
   if (hf) { hf = decodeURIComponent(hf); var ix = visibles.map(function (f) { return f.nombre; }).indexOf(hf); if (ix < 0 && porNombre[hf]) { irTab('todas'); ix = visibles.map(function (f) { return f.nombre; }).indexOf(hf); } if (ix >= 0) abrir(ix); }
+  if (BAJA) NCGuardar.llegada(function (n) { var l = n.map(function (x) { return porNombre[x]; }).filter(Boolean); if (l.length) pedirBajar(l); });
   }
 })();
 </script>

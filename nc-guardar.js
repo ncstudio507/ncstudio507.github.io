@@ -9,11 +9,18 @@
    NO se para todo: al final dice cuántas faltan y «Seguir con las que faltan» baja solo esas. Con op.clave recuerda
    (en ese celular) cuáles ya guardó: si se cortó, la próxima vez ofrece guardar solo las que faltan.
    Uso: NCGuardar.fotos([{ nombre, url }], { titulo, clave, listo: function (n) {} })
-        NCGuardar.con([{ nombre, … }], function (item) { return Promise<File> }, { titulo, clave })   (el panel)   */
+        NCGuardar.con([{ nombre, … }], function (item) { return Promise<File> }, { titulo, clave })   (el panel)
+   24-12-2026 (Nelson): 1) Instagram, Facebook, TikTok y la app NC no dejan descargar: la foto se abre en el navegador del
+   celular y baja ahí (o se guarda dejando el dedo encima). 2) La foto lleva la fecha de HOY, para que salga de primera en la
+   galería (antes se iba al día en que se tomó). 3) Una foto pesada ya no se corta a los 90 s si sigue bajando.
+   4) Las galerías muy pesadas van por partes, para que el celular no se quede sin memoria.   */
 (function () {
   var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var LOTE = 10;          // solo si el iPhone no aguanta todas juntas: entonces de 10 en 10
-  var ESPERA = 90000;     // una foto que tarda más de 90 s se da por trabada (se reintenta al final)
+  var ESPERA = 90000;     // (panel) una foto que tarda más de 90 s se da por trabada (se reintenta al final)
+  var QUIETA = 45000;     // (galerías) trabada = 45 s sin que llegue nada; si sigue bajando, se espera
+  var PARTE = 250e6;      // 250 MB: hasta ahí se junta en la memoria del celular; el resto va en otra parte
+  var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA), aMano = false;
 
   // de cualquier link de Drive al archivo ORIGINAL
   function original(u) {
@@ -27,16 +34,60 @@
     return tipo && /^image\//.test(tipo) ? tipo : 'image/jpeg';
   }
   function conExt(nombre, tipo) { return /\.\w{3,4}$/.test(nombre) ? nombre : nombre + (tipo === 'image/png' ? '.png' : '.jpg'); }
+  // baja mirando que siga llegando algo (no por reloj): una final de 28 MB con datos lentos tarda más de 90 s
+  function traer(url) {
+    var corta = window.AbortController ? new AbortController() : null, reloj;
+    function vivo() { clearTimeout(reloj); reloj = setTimeout(function () { if (corta) corta.abort(); }, QUIETA); }
+    vivo();
+    return fetch(url, corta ? { signal: corta.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error('foto');
+      if (!r.body || !r.body.getReader) return r.blob();
+      var lector = r.body.getReader(), partes = [], tipo = r.headers.get('content-type') || '';
+      return (function leer() { return lector.read().then(function (x) { if (x.done) return new Blob(partes, { type: tipo }); vivo(); partes.push(x.value); return leer(); }); })();
+    }).then(function (b) { clearTimeout(reloj); return b; }, function (e) { clearTimeout(reloj); throw e; });
+  }
+  // cambia las fechas que trae el JPEG por la de ahora, sin tocar la imagen (mismos bytes, misma calidad)
+  function ponerHoy(buf, ahora) {
+    var b = new Uint8Array(buf), v = new DataView(buf); if (b[0] !== 0xFF || b[1] !== 0xD8) return buf;
+    function dd(n) { return (n < 10 ? '0' : '') + n; }
+    var a = ahora || new Date(), hms = dd(a.getHours()) + ':' + dd(a.getMinutes()) + ':' + dd(a.getSeconds()), z = -a.getTimezoneOffset();
+    var zona = (z < 0 ? '-' : '+') + dd(Math.floor(Math.abs(z) / 60)) + ':' + dd(Math.abs(z) % 60);
+    var exif = a.getFullYear() + ':' + dd(a.getMonth() + 1) + ':' + dd(a.getDate()) + ' ' + hms, xmp = a.getFullYear() + '-' + dd(a.getMonth() + 1) + '-' + dd(a.getDate()) + 'T' + hms;
+    function pon(p, s) { for (var k = 0; k < s.length; k++) b[p + k] = s.charCodeAt(k); }
+    function txt(p, n) { var s = ''; for (var k = 0; k < n; k++) s += String.fromCharCode(b[p + k]); return s; }
+    function ifd(t, off, le, fin) {
+      var p = t + off; if (p + 2 > fin) return; var n = v.getUint16(p, le);
+      for (var k = 0; k < n; k++) {
+        var e = p + 2 + k * 12; if (e + 12 > fin) return;
+        var tag = v.getUint16(e, le), cuantos = v.getUint32(e + 4, le), val = v.getUint32(e + 8, le), d = t + val;
+        if (tag === 0x8769) ifd(t, val, le, fin);                                                                    // el bloque con la fecha de la toma
+        else if ((tag === 0x0132 || tag === 0x9003 || tag === 0x9004) && cuantos >= 20 && d + 19 <= fin) pon(d, exif);
+        else if (tag >= 0x9010 && tag <= 0x9012 && cuantos >= 7 && d + 6 <= fin) pon(d, zona);
+      }
+    }
+    for (var p = 2; p + 4 < b.length && b[p] === 0xFF && b[p + 1] !== 0xDA;) {
+      var fin = p + 2 + v.getUint16(p + 2); if (fin > b.length) break;
+      if (b[p + 1] === 0xE1) {
+        if (txt(p + 4, 4) === 'Exif') { var t = p + 10, le = b[t] === 0x49; ifd(t, v.getUint32(t + 4, le), le, fin); }
+        else if (txt(p + 4, 28) === 'http://ns.adobe.com/xap/1.0/') {
+          var s = txt(p + 4, fin - p - 4), re = /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?/g, m;
+          while ((m = re.exec(s))) { pon(p + 4 + m.index, xmp); if (m[2]) pon(p + 4 + m.index + m[0].length - 6, zona); }
+        }
+      }
+      p = fin;
+    }
+    return buf;
+  }
   function bajarUna(x) {
-    return fetch(original(x.url)).then(function (r) { if (!r.ok) throw new Error('foto'); return r.blob(); }).then(function (b) {
+    return traer(original(x.url)).then(function (b) {
       var t = tipoDe(x.nombre, b.type), n = conExt(String(x.nombre || 'foto').replace(/[\\/:*?"<>|]+/g, '-'), t);
-      return new File([b], n, { type: t });
+      if (t !== 'image/jpeg') return new File([b], n, { type: t });
+      return b.arrayBuffer().then(function (buf) { try { ponerHoy(buf); } catch (e) {} return new File([buf], n, { type: t }); });
     }).catch(function (e) {   // 18-12-2026: si el original no abre, se baja la copia (x.respaldo)
       if (!x.respaldo) throw e;
       return bajarUna({ nombre: x.nombre, url: x.respaldo });
     });
-  }
-  function conTiempo(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('trabada')); }, ESPERA); })]); }
+  }  function conTiempo(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('trabada')); }, ESPERA); })]); }
 
   // ---------- ventanita propia (igual en sesiones, carreras y el panel) ----------
   var css = document.createElement('style');
@@ -79,12 +130,54 @@
   }
 
   function listo(n, total, op) {
-    var c = caja('<div class="ncg-ico">✅</div><h3>¡Listo!</h3><p>' + (n === 1 ? 'Tu foto ya está' : 'Tus <b>' + n + ' fotos</b> ya están') + (ios ? ' en tu app <b>Fotos</b>.' : ' en tu celular (galería, carpeta <b>Descargas</b>).') + '</p>' +
-      '<p style="font-size:13px">Guárdalas también en otro lugar (Drive, iCloud o la compu) para no perderlas.</p><button class="ncg-btn">Listo</button>');
+    if (op._sigue) { op._sigue(n); return; }   // galería pesada: falta otra parte
+    n = op._total || n;
+    var c = caja('<div class="ncg-ico">✅</div><h3>' + (n === 1 ? '¡Ya se descargó tu foto!' : '¡Ya se descargaron tus ' + n + ' fotos!') + '</h3><p>' + (n === 1 ? 'Búscala' : 'Búscalas') + (ios ? ' en tu app <b>Fotos</b>' : ' en tu <b>galería</b> (carpeta <b>Descargas</b>)') + (op.hoy ? ', con la <b>fecha de hoy</b>.' : '.') + '</p>' +
+      '<p style="font-size:13px">Guárdalas también en otro lugar (Drive, iCloud o la compu) para no perderlas.</p>' + (op.hoy && !aMano ? '<p style="font-size:13px"><a href="#" id="ncgNo" style="color:#F99824">¿No te aparece' + (n === 1 ? '' : 'n') + '? Guárdala' + (n === 1 ? '' : 's') + ' a mano</a></p>' : '') + '<button class="ncg-btn">Listo</button>');
     c.querySelector('button').onclick = cerrar;
+    if (c.querySelector('#ncgNo')) c.querySelector('#ncgNo').onclick = function (e) { e.preventDefault(); op._otra(); };
     if (op.listo) try { op.listo(n, total); } catch (e) {}
   }
 
+  // plan B que sirve en cualquier navegador: se ve la foto y se guarda dejando el dedo encima
+  function manual(files, op) {
+    var k = 0, u = '';
+    (function ver() {
+      if (u) URL.revokeObjectURL(u); u = URL.createObjectURL(files[k]);
+      var ult = k === files.length - 1;
+      var c = caja('<h3>' + (files.length > 1 ? 'Foto ' + (k + 1) + ' de ' + files.length : 'Tu foto') + '</h3><p><b>Deja el dedo sobre la foto</b> y toca «Guardar» o «Descargar imagen».</p>' +
+        '<img alt="Tu foto" style="display:block;margin:10px auto 0;max-width:100%;max-height:52vh;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto"><button class="ncg-btn" id="ncgSig">' + (ult ? 'Terminé' : 'Siguiente foto') + '</button><button class="ncg-btn sec" id="ncgX">Cerrar</button>');
+      c.querySelector('img').src = u;
+      c.querySelector('#ncgX').onclick = cerrar;
+      c.querySelector('#ncgSig').onclick = function () { if (!ult) { k++; ver(); return; } if (op._sigue) op._sigue(files.length); else { cerrar(); if (op.listo) try { op.listo(op._total || files.length); } catch (e) {} } };
+    })();
+  }
+
+  // Instagram, Facebook, TikTok y la app NC: su navegador no guarda archivos. Se abre esta misma página en el navegador del
+  // celular con las fotos ya escogidas (?bajar=…). Devuelve true si se encargó; «aqui» sigue sin salir (guardar a mano).
+  function comparteFotos() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
+  function fuera(nombres, aqui) {
+    if (!enApp || aMano || (ios && comparteFotos())) return false;
+    var l = new URL(location.href); l.hash = ''; l.searchParams.set('bajar', nombres.join(','));
+    var sin = l.href.replace(/^https?:\/\//, ''), esq = l.protocol.replace(':', '');
+    var link = ios ? 'x-safari-' + l.href : 'intent://' + sin + '#Intent;scheme=' + esq + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+    var c = caja('<div class="ncg-ico">📲</div><h3>' + (nombres.length === 1 ? 'Tu foto se descarga' : 'Tus ' + nombres.length + ' fotos se descargan') + ' en tu navegador</h3><p>Se está abriendo solo. Si no se abrió, toca el botón.</p>' +
+      '<a class="ncg-btn" id="ncgNav" style="box-sizing:border-box;text-decoration:none">Abrir y descargar</a><button class="ncg-btn sec" id="ncgAqui">Guardar aquí, sin salir</button><button class="ncg-btn sec" id="ncgX">Cancelar</button>');
+    c.querySelector('#ncgNav').href = link;
+    c.querySelector('#ncgX').onclick = cerrar;
+    c.querySelector('#ncgAqui').onclick = function () { aMano = true; cerrar(); aqui(); };
+    try { location.href = link; } catch (e) {}
+    return true;
+  }
+  // la página abre con ?bajar=…: un toque y bajan (el celular pide ese toque)
+  function llegada(bajar) {
+    var l = new URL(location.href), q = l.searchParams.get('bajar'); if (!q || enApp) return;
+    l.searchParams.delete('bajar'); try { history.replaceState(history.state, '', l.href); } catch (e) {}   // si comparte el link, va limpio
+    var n = q.split(',').filter(Boolean); if (!n.length) return;
+    var c = caja('<div class="ncg-ico">⬇</div><h3>' + (n.length === 1 ? 'Tu foto está lista' : 'Tus ' + n.length + ' fotos están listas') + '</h3><button class="ncg-btn" id="ncgOk">Descargar</button><button class="ncg-btn sec" id="ncgX">Ahora no</button>');
+    c.querySelector('#ncgX').onclick = cerrar;
+    c.querySelector('#ncgOk').onclick = function () { cerrar(); bajar(n); };
+  }
   // iPhone: hoja de compartir con TODAS de una vez (Nelson, 25-11-2026). Si el iPhone no aguanta tantas, de 10 en 10.
   function compartir(files, op) {
     var hechas = 0, tam = files.length;
@@ -124,6 +217,7 @@
     })();
   }
   function guardar(files, op) {
+    if (aMano) { manual(files, op); return; }
     var puede = ios && navigator.canShare && navigator.canShare({ files: files.slice(0, 1) });
     if (puede) compartir(files, op); else descargar(files, op);
   }
@@ -134,7 +228,7 @@
     if (!lista.length) return;
     var nom = function (x) { return String(x.nombre || x.name || x.id || ''); };
     // ¿ya guardó parte en este celular? → ofrecer solo las que faltan
-    if (op.clave && !op._yaPregunto) {
+    if (op.clave && !op._yaPregunto && !aMano) {
       var s = leerHechas(op.clave), faltan = lista.filter(function (x) { return !s[nom(x)]; });
       if (faltan.length && faltan.length < lista.length) {
         var c0 = caja('<div class="ncg-ico">⬇</div><h3>Ya guardaste ' + (lista.length - faltan.length) + ' de ' + lista.length + '</h3><p>¿Guardo solo las <b>' + faltan.length + '</b> que faltan?</p>' +
@@ -144,17 +238,27 @@
         return;
       }
     }
-    var files = new Array(lista.length), malas = [], hechas = 0;
+    var files = new Array(lista.length), malas = [], hechas = 0, peso = 0;
     var paso = progreso('Preparando ' + (lista.length === 1 ? 'tu foto' : 'tus ' + lista.length + ' fotos'), 'En calidad completa. No cierres esta página.');
     paso(0, lista.length);
     function una(k, intento) {
-      return conTiempo(bajador(lista[k])).then(function (f) { try { f.ncNombre = nom(lista[k]); } catch (e) {} files[k] = f; paso(++hechas, lista.length); },
+      return (op.sinTope ? bajador(lista[k]) : conTiempo(bajador(lista[k]))).then(function (f) { peso += f.size || 0; try { f.ncNombre = nom(lista[k]); } catch (e) {} files[k] = f; paso(++hechas, lista.length); },
         function () { return intento < 1 ? una(k, intento + 1) : malas.push(k); });
     }
     var cola = lista.map(function (_, k) { return k; });
-    function obrero() { if (!cola.length) return Promise.resolve(); return una(cola.shift(), 0).then(obrero); }
+    function obrero() { if (!cola.length || (op.sinTope && peso > PARTE)) return Promise.resolve(); return una(cola.shift(), 0).then(obrero); }
     function terminar() {
       var buenas = files.filter(Boolean);
+      if (cola.length && buenas.length) {   // galería pesada: se guarda esta parte, se suelta la memoria y sigue con las demás
+        var resto = malas.concat(cola).map(function (k) { return lista[k]; }), van = (op._van || 0) + buenas.length, tot = op._total || lista.length;
+        guardar(buenas, Object.assign({}, op, { _sigue: function () {
+          files = null; buenas = null;
+          var sigue = function () { con(resto, bajador, Object.assign({}, op, { _yaPregunto: true, _van: van, _total: tot, _sigue: null })); };
+          if (!ios && !aMano) { sigue(); return; }
+          var c1 = caja('<div class="ncg-ico">📲</div><h3>¡Van ' + van + ' de ' + tot + '!</h3><p>Son fotos pesadas: van por partes.</p><button class="ncg-btn">Seguir con las demás</button>');
+          c1.querySelector('button').onclick = sigue;
+        } })); return;
+      }
       if (!malas.length) { guardar(buenas, op); return; }
       var c = caja('<div class="ncg-ico">⚠️</div><h3>Se pararon: ' + buenas.length + ' de ' + lista.length + ' listas</h3><p>Faltan <b>' + malas.length + '</b>. Revisa tu internet y sigue: bajo solo las que faltan.</p>' +
         '<button class="ncg-btn" id="ncgS">Seguir con las ' + malas.length + ' que faltan</button>' + (buenas.length ? '<button class="ncg-btn sec" id="ncgG">Guardar ya las ' + buenas.length + ' listas</button>' : '') + '<button class="ncg-btn sec" id="ncgX">Cancelar</button>');
@@ -170,10 +274,13 @@
 
   function fotos(lista, op) {
     lista = (lista || []).filter(function (x) { return x && x.url; });
+    op = Object.assign({ hoy: true, sinTope: true }, op); if (!lista.length) return;
+    op._otra = function () { aMano = true; con(lista, bajarUna, Object.assign({}, op, { _yaPregunto: true, listo: null })); };
+    if (fuera(lista.map(function (x) { return x.nombre; }), function () { fotos(lista, op); })) return;
     con(lista, bajarUna, op);
   }
   // con los archivos ya bajados: iPhone → hoja de compartir; si no, descarga (con «3 de 10»)
   function archivos(files, op) { files = (files || []).filter(Boolean); if (files.length) guardar(files, op || {}); }
 
-  window.NCGuardar = { fotos: fotos, con: con, archivos: archivos, original: original, marcar: marcar, ios: ios };
+  window.NCGuardar = { fotos: fotos, con: con, archivos: archivos, original: original, marcar: marcar, ios: ios, fuera: fuera, llegada: llegada, ponerHoy: ponerHoy };
 })();

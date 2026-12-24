@@ -1056,7 +1056,9 @@
     esPorPublicar: function (tipo, id) { return this.porPublicar().some(function (x) { return x.tipo === tipo && x.id === id; }); },
     eventoPublico: function (id) {
       var E = this.evento(id); if (!E || leerK('nc-galeria-eventos-ocultos', []).indexOf(id) >= 0 || this.esPorPublicar('evento', id)) return null;
-      var lib = this.precios(id).vista.modo === 'limpio', x = {};   // las copias sin logo, solo si la galería va «sin logo»
+      var P = this.precios(id), pt = P.patrocinio || {}, x = {};
+      // las copias sin logo, solo si la galería va «sin logo»… o si la regla es «Descarga gratis» (24-12-2026, Nelson: que bajen el ORIGINAL)
+      var lib = P.vista.modo === 'limpio' || !!(this.liberado(id) && pt.modo === 'paquete' && pt.descarga);
       Object.keys(E).forEach(function (k) { if (k !== 'limpiasClave' && k !== 'revision') x[k] = E[k]; });
       if (lib) x.limpiasClave = E.limpiasClave;
       x.fotos = E.fotos.map(function (f) { var g = {}; Object.keys(f).forEach(function (k) { if (k !== 'limpia' || lib) g[k] = f[k]; }); return g; });
