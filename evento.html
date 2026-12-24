@@ -227,8 +227,16 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     clearInterval(cargaT); barra.classList.add('listo');
     setTimeout(function () { document.getElementById('carga').hidden = true; document.getElementById('principal').hidden = false; listo(); }, 280);
   }
-  Promise.all([A.cargarEvento(id, deTab), misUno]).then(function (r) { quitarCarga(function () { iniciar(r[1]); }); })
-    .catch(function () { quitarCarga(function () { document.querySelector('main').innerHTML = '<h1>No se pudo abrir el álbum</h1><p class="nota">Revisa tu conexión e inténtalo otra vez.</p>'; }); });
+  // 24-12-2026: si el servidor está ocupado, insiste solo 3 veces más antes de decir que no se pudo
+  function cargarAlbum(n) {
+    return A.cargarEvento(id, deTab).catch(function (e) {
+      if (n >= 3) throw e;
+      cargaMsjs = ['Hay mucha gente a la vez: seguimos intentando…', 'No cierres la página, ya casi…'];
+      return new Promise(function (ok) { setTimeout(ok, 2000 * (n + 1)); }).then(function () { return cargarAlbum(n + 1); });
+    });
+  }
+  Promise.all([cargarAlbum(0), misUno]).then(function (r) { quitarCarga(function () { iniciar(r[1]); }); })
+    .catch(function () { quitarCarga(function () { document.querySelector('main').innerHTML = '<h1>No se pudo abrir el álbum</h1><p class="nota">Puede ser tu conexión o que hay mucha gente a la vez.</p><button class="btn" onclick="location.reload()">Intentar otra vez</button>'; }); });
   function iniciar(MIS) {
   var E = (window.NC_EVENTOS || []).filter(function (e) { return e.id === id; })[0];
   if (E && T.conUniones) E = T.conUniones(E);   // personas unidas en el directorio (el servidor ya las manda unidas)
