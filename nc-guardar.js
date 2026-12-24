@@ -70,8 +70,8 @@
       if (b[p + 1] === 0xE1) {
         if (txt(p + 4, 4) === 'Exif') { var t = p + 10, le = b[t] === 0x49; ifd(t, v.getUint32(t + 4, le), le, fin); }
         else if (txt(p + 4, 28) === 'http://ns.adobe.com/xap/1.0/') {
-          var s = txt(p + 4, fin - p - 4), re = /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?/g, m;
-          while ((m = re.exec(s))) { pon(p + 4 + m.index, xmp); if (m[2]) pon(p + 4 + m.index + m[0].length - 6, zona); }
+          var s = txt(p + 4, fin - p - 4), re = /\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(?:\.\d+)?)?([+-]\d\d:\d\d)?/g, m;
+          while ((m = re.exec(s))) { pon(p + 4 + m.index, m[1] ? xmp : xmp.slice(0, 16)); if (m[2]) pon(p + 4 + m.index + m[0].length - 6, zona); }
         }
       }
       p = fin;

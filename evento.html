@@ -33,6 +33,8 @@
 .cara.elegida{cursor:default}
 /* 15-12-2026 (Nelson): álbum privado = sin menú ni «Todos los eventos»; solo se muestran si el álbum sale en Eventos */
 body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
+/* 24-12-2026 (Nelson): letrero grande en «Descarga gratis · ya editadas» */
+.son-gratis{margin:16px 0;padding:14px 16px;border-radius:14px;background:var(--naranja);color:var(--fondo);font-family:Montserrat,sans-serif;font-weight:700;font-size:clamp(26px,7.6vw,46px);line-height:1.1;text-align:center;text-wrap:balance}
 /* 18-12-2026 (Nelson): regla «Descarga gratis»: ⬇ en cada foto, al otro lado del ❤ */
 .mini .bajar{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:grid;place-items:center}
 .bajar svg{width:22px;height:22px;display:block}
@@ -113,6 +115,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 <main class="wrap" id="principal" hidden>
   <a href="news.html" class="nota solo-publica" style="text-decoration:none">← Todos los eventos</a>
   <div class="portada"><div class="foto" id="portada" role="img"></div><div class="txt"><h1 id="titulo"></h1><p class="sub" id="meta"></p><a href="#tabs" class="ver" id="verFotos">VER LAS FOTOS</a></div></div>
+  <p class="son-gratis" id="sonGratis" hidden>¡Estas fotos son gratis!</p>
   <div class="fila"><button class="btn sec" id="compartir">↗ Compartir este álbum</button></div>
   <div id="modo"></div>
   <div class="aviso" id="avisoSin"><span>📷</span><div><b>Fotos sin editar.</b> Elige con ❤ las que quieras; las tuyas te llegan editadas. <span id="cola"></span></div></div>
@@ -122,7 +125,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   <nav class="albumes" id="albumes" aria-label="Álbumes de este evento" hidden></nav>
   <div class="tabs" role="tablist" id="tabs"></div>
   <section data-p="grupales" hidden>
-    <p class="nota" style="margin-top:0">🎁 Las fotos grupales (con mucha gente) son <b>gratis</b>: elígelas con ❤ y te llegan editadas junto con las tuyas. Toca tu grupo para ver solo sus fotos.</p>
+    <p class="nota" id="notaGrup" style="margin-top:0">🎁 Las fotos grupales (con mucha gente) son <b>gratis</b>: elígelas con ❤ y te llegan editadas junto con las tuyas. Toca tu grupo para ver solo sus fotos.</p>
     <div id="grupos" class="caras"></div>
   </section>
   <div class="promo" id="enGrupo" hidden></div>
@@ -192,7 +195,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 <script src="nc-api.js?v=20261221"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
-<script src="nc-guardar.js?v=20261224"></script>
+<script src="nc-guardar.js?v=20261224b"></script>
 <script>
 (function () {
   var T = window.NC_TIENDA, qs = new URLSearchParams(location.search), A = window.NC_API;
@@ -345,6 +348,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     if (PAQ) av.querySelector('.rec').textContent = REC;
     else if (LIB.patrocinador) av.querySelector('span').textContent = ' de ' + LIB.patrocinador;
     if (DESC) {   // un solo aviso, sin repetir
+      document.getElementById('sonGratis').hidden = !EDI;
       var as = document.getElementById('avisoSin').querySelector('div');
       as.innerHTML = '<b>' + (EDI ? 'Estas fotos ya están editadas.' : 'Estas fotos están sin editar.') + '</b> <span class="rec"></span> <span id="cola"></span>';
       var tx0 = P.patrocinio.texto || (EDI ? T.textoEditadas() : 'Descárgalas gratis con la flecha ⬇. ¿Las quieres editadas? Márcalas con ❤ y cómpralas: cada foto editada cuesta ' + $(EX) + '.');
@@ -456,7 +460,8 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     .concat(DESC ? [] : [['selfie', 'Sube una selfie']])
     .concat(Object.keys(COLORES).length && !COB ? [['color', 'Color de camiseta']] : [])
     .concat(Object.keys(PUNTOS).length > 1 ? [['punto', COB ? 'Parte del evento' : 'Punto del recorrido']] : [])
-    .concat(hayGrupales ? [['grupales', 'Grupales · gratis']] : []);
+    .concat(hayGrupales ? [['grupales', DESC ? 'Grupales' : 'Grupales · gratis']] : []);   // 24-12-2026 (Nelson): con descarga gratis TODAS son gratis: sin etiqueta en las grupales
+  if (DESC) document.getElementById('notaGrup').textContent = 'Fotos con mucha gente. Toca tu grupo para ver solo sus fotos.';
   document.getElementById('tabs').innerHTML = TABS.map(function (t) { return '<button class="tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
   var vista = { tab: 'todas', corredor: null, dorsal: '', color: '', punto: '', grupo: qs.get('g') || null, linkGrupo: qs.get('g') || null }, visibles = [];
   function de(f, cid) { return (f.corredores || []).indexOf(cid) >= 0; }
@@ -486,7 +491,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     var g = document.getElementById('grid'); g.innerHTML = '';
     visibles.forEach(function (f, i) {
       var d = document.createElement('div'); d.className = 'mini' + (MIAS.indexOf(f.nombre) >= 0 ? ' mia' : ''); d.dataset.n = f.nombre; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Ver ' + f.nombre);
-      d.innerHTML = '<img loading="lazy" alt="">' + (MIAS.indexOf(f.nombre) >= 0 ? '<span class="tag-mia">✓ tuya</span>' : RECL.indexOf(f.nombre) >= 0 ? '<span class="tag-mia" style="color:#F99824;background:#3a3128">⏳ reclamada</span>' : esGrupal(f.nombre) ? '<span class="gratis">GRATIS</span>' : '') +
+      d.innerHTML = '<img loading="lazy" alt="">' + (MIAS.indexOf(f.nombre) >= 0 ? '<span class="tag-mia">✓ tuya</span>' : RECL.indexOf(f.nombre) >= 0 ? '<span class="tag-mia" style="color:#F99824;background:#3a3128">⏳ reclamada</span>' : !DESC && esGrupal(f.nombre) ? '<span class="gratis">GRATIS</span>' : '') +
         (RECLAMO ? '' : '<button class="like" aria-label="Me gusta">♡</button>') + (finisher === f.nombre ? '<span class="estrella">⭐ historia</span>' : '') +
         (BAJA ? '<button class="bajar" aria-label="Descargar gratis, sin editar">' + FLECHA + '</button>' : '');
       fotoSegura(d.querySelector('img'), miniDe(f), respaldoDe(f, false)); NCVisor.forma(d, d.querySelector('img'));
@@ -572,7 +577,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     });
     var g = grupoActual(), aviso = document.getElementById('enGrupo');
     aviso.hidden = !(g && vista.tab === 'grupales' && g.id === vista.linkGrupo);
-    if (!aviso.hidden) { aviso.innerHTML = '📂 <div>Estás en el álbum del grupo <b></b>. Son gratis: elígelas con ❤. <a href="evento.html?e=' + encodeURIComponent(E.id) + '">Ver todo el evento</a></div>'; aviso.querySelector('b').textContent = g.nombre; }
+    if (!aviso.hidden) { aviso.innerHTML = '📂 <div>Estás en el álbum del grupo <b></b>. ' + (DESC ? 'Descárgalas con la flecha ⬇.' : 'Son gratis: elígelas con ❤.') + ' <a href="evento.html?e=' + encodeURIComponent(E.id) + '">Ver todo el evento</a></div>'; aviso.querySelector('b').textContent = g.nombre; }
   }
 
   function pintarCaras() {
@@ -796,7 +801,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   }
   function paso1() {
     var n = pagadas().length, g = gratis().length;
-    mostrar('<h3>' + (DESC ? 'Tus fotos para editar o imprimir' : 'Tu pedido') + '</h3><p class="res">' + [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : ''].filter(Boolean).join(' + ') +
+    mostrar('<h3>' + (DESC ? 'Tus fotos para editar o imprimir' : 'Tu pedido') + '</h3><p class="res">' + (EDI ? [plural(sel.length, 'foto', 'fotos')] : [n ? plural(n, 'foto', 'fotos') : '', g ? plural(g, 'grupal gratis', 'grupales gratis') : '']).filter(Boolean).join(' + ') +
       ' · <span id="p1t"></span></p>' + tablaPrecios() +
       (COB ? '' : finisher ? '<p class="nota">⭐ Con la foto ' + finisher + ' te armamos <b>gratis</b> tu imagen de Finisher para historias.</p>' : sel.length ? '<p class="nota">⭐ Tip: abre una de tus fotos y toca «Para mi historia»: te armamos gratis tu imagen de Finisher.</p>' : '') +
       (n && !LIB ? '<div class="promo" style="margin:0 0 10px">⭐ <div><b>¿Sigues a @ncstudio507 en Instagram?</b> Sube la captura de pantalla y ' + promoTexto(n) + '. ' +
