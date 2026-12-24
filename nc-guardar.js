@@ -115,7 +115,7 @@
     if (window.NC_CARGA && window.NC_CARGA.progreso) {
       cerrar();
       var t = /^Guardando/.test(titulo) ? 'Guardando…' : 'Descargando…';
-      return function (n, total) { window.NC_CARGA.progreso(t, n, total); };
+      return function (n, total) { window.NC_CARGA.progreso(t, n, total); var s = document.querySelector('#ncCarga small'); if (s && total > 1 && /Android/i.test(UA) && !enApp) s.insertAdjacentHTML('beforeend', '<br><br>Si tu navegador pregunta por «varios archivos»,<br>toca <strong style="color:#F99824">«Permitir»</strong>.'); };
     }
     var c = caja('<div class="ncg-ico">⬇</div><h3>' + titulo + '</h3><div class="ncg-num" id="ncgN"></div><div class="ncg-barra"><i></i></div><p style="font-size:13px">' + sub + '</p>');
     var barra = c.querySelector('i'), num = c.querySelector('#ncgN');
