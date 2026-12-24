@@ -1,36 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Prueba de descarga · NC Studio</title>
-<!-- 24-12-2026: página de prueba para Nelson (qué forma de descargar deja Instagram). Borrarla cuando él escoja. -->
-<style>body{margin:0;background:#222020;color:#FEFEFE;font:17px/1.45 system-ui,sans-serif;padding:20px;max-width:520px;margin:auto}h1{font-size:24px}
-a.b,button.b{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:16px;border:0;border-radius:14px;background:#F99824;color:#222020;font:700 18px system-ui,sans-serif;text-align:center;text-decoration:none}
-p.n{margin:0 0 20px;color:#cfc6ba;font-size:15px}#est{padding:12px;border-radius:12px;background:#333;font-size:14px;word-break:break-word}</style></head><body>
-<h1>Prueba de descarga</h1>
-<p>Toca los botones uno por uno y fíjate cuál guarda la foto en tu galería sin sacarte de Instagram.</p>
-<button class="b" id="p1">Prueba 1</button><p class="n">La foto se arma en la página, con la fecha de hoy.</p>
-<a class="b" id="p2">Prueba 2</a><p class="n">Descarga directa de la original.</p>
-<a class="b" id="p3">Prueba 3</a><p class="n">Descarga directa, por otro camino.</p>
-<a class="b" href="?solo=1">Prueba 4</a><p class="n">Abre el navegador solo, sin tocar nada más. Mira si sale el aviso de Instagram.</p>
+<!-- 24-12-2026: página de prueba para Nelson: ¿la copia sin fecha sale en HOY al bajarla desde Instagram? Borrarla al terminar. -->
+<style>body{margin:0;background:#222020;color:#FEFEFE;font:17px/1.45 system-ui,sans-serif;padding:20px;max-width:520px;margin:auto}h1{font-size:24px;margin:0 0 8px}
+a.b{display:block;box-sizing:border-box;margin:14px 0;padding:18px;border-radius:14px;background:#F99824;color:#222020;font:700 19px system-ui,sans-serif;text-align:center;text-decoration:none}
+img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#111}#est{padding:12px;border-radius:12px;background:#333;font-size:14px}</style></head><body>
+<h1>Prueba: foto con la fecha de hoy</h1>
+<p>Toca el botón y busca <b>esta foto</b> en tu galería. Tiene que salir en <b>hoy</b>.</p>
+<img alt="La foto de prueba" src="https://lh3.googleusercontent.com/d/1ROHqd1yTKTAeqF-PMbFDOnmSukpy0IC_=w700">
+<a class="b" href="https://lh3.googleusercontent.com/d/1ROHqd1yTKTAeqF-PMbFDOnmSukpy0IC_=d">⬇ Descargar la foto de prueba</a>
 <div id="est"></div>
-<script src="nc-guardar.js?v=20261224f"></script>
-<script>
-(function () {
-  var ID = '1NT2NLnEG7iSrZp7vR1nyqfcGN8fiFBh9', est = document.getElementById('est'), ua = navigator.userAgent;
-  function di(t) { est.textContent = t; }
-  var dentro = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance/i.test(ua);
-  di(dentro ? 'Estás dentro de una app (Instagram, Facebook o TikTok). Bien, aquí es la prueba.' : 'Ahora estás en el navegador normal. La prueba vale solo si abres este link desde Instagram.');
-  document.getElementById('p2').href = 'https://lh3.googleusercontent.com/d/' + ID + '=d';
-  document.getElementById('p3').href = 'https://drive.usercontent.google.com/download?id=' + ID + '&export=download';
-  document.getElementById('p1').onclick = function () {
-    di('Bajando…');
-    fetch('https://lh3.googleusercontent.com/d/' + ID + '=d').then(function (r) { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(function (b) {
-      NCGuardar.ponerHoy(b); var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); a.download = 'NC-prueba-1.jpg';
-      document.body.appendChild(a); a.click(); a.remove(); di('Prueba 1 enviada. Revisa si está en tu galería.');
-    }).catch(function (e) { di('Prueba 1 falló: ' + e.message); });
-  };
-  if (/[?&]solo=1/.test(location.search) && dentro) {
-    var l = location.host + location.pathname;
-    location.href = NCGuardar.ios ? 'x-safari-https://' + l : 'intent://' + l + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
-  }
-})();
-</script></body></html>
+<script>document.getElementById('est').textContent = /Instagram/i.test(navigator.userAgent) ? 'Estás dentro de Instagram. Bien, aquí es la prueba.' : 'No estás dentro de Instagram. Abre este link desde un mensaje de Instagram.';</script></body></html>
