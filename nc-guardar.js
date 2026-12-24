@@ -161,7 +161,7 @@
     var l = new URL(location.href); l.hash = ''; l.searchParams.set('bajar', nombres.join(','));
     var sin = l.href.replace(/^https?:\/\//, ''), esq = l.protocol.replace(':', '');
     var link = ios ? 'x-safari-' + l.href : 'intent://' + sin + '#Intent;scheme=' + esq + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
-    var c = caja('<div class="ncg-ico">📲</div><h3>' + (nombres.length === 1 ? 'Tu foto se descarga' : 'Tus ' + nombres.length + ' fotos se descargan') + ' en tu navegador</h3><p>Se está abriendo solo. Si no se abrió, toca el botón.</p>' +
+    var c = caja('<div class="ncg-ico">📲</div><h3>' + (nombres.length === 1 ? 'Tu foto se descarga' : 'Tus ' + nombres.length + ' fotos se descargan') + ' en tu navegador</h3><p>Si te pregunta, toca <b>«Continuar»</b>. Si no se abrió, toca el botón.</p>' +
       '<a class="ncg-btn" id="ncgNav" style="box-sizing:border-box;text-decoration:none">Abrir y descargar</a><button class="ncg-btn sec" id="ncgAqui">Guardar aquí, sin salir</button><button class="ncg-btn sec" id="ncgX">Cancelar</button>');
     c.querySelector('#ncgNav').href = link;
     c.querySelector('#ncgX').onclick = cerrar;
@@ -169,15 +169,14 @@
     try { location.href = link; } catch (e) {}
     return true;
   }
-  // la página abre con ?bajar=…: un toque y bajan (el celular pide ese toque)
+  // la página abre con ?bajar=…: bajan solas (en iPhone queda el toque de «Guardar en mi galería», que lo pide el celular)
   function llegada(bajar) {
     var l = new URL(location.href), q = l.searchParams.get('bajar'); if (!q || enApp) return;
     l.searchParams.delete('bajar'); try { history.replaceState(history.state, '', l.href); } catch (e) {}   // si comparte el link, va limpio
     var n = q.split(',').filter(Boolean); if (!n.length) return;
-    var c = caja('<div class="ncg-ico">⬇</div><h3>' + (n.length === 1 ? 'Tu foto está lista' : 'Tus ' + n.length + ' fotos están listas') + '</h3><button class="ncg-btn" id="ncgOk">Descargar</button><button class="ncg-btn sec" id="ncgX">Ahora no</button>');
-    c.querySelector('#ncgX').onclick = cerrar;
-    c.querySelector('#ncgOk').onclick = function () { cerrar(); bajar(n); };
+    bajar(n);   // Nelson: sin otro botón, empieza sola
   }
+
   // iPhone: hoja de compartir con TODAS de una vez (Nelson, 25-11-2026). Si el iPhone no aguanta tantas, de 10 en 10.
   function compartir(files, op) {
     var hechas = 0, tam = files.length;
