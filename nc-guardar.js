@@ -11,7 +11,7 @@
    Uso: NCGuardar.fotos([{ nombre, url }], { titulo, clave, listo: function (n) {} })
         NCGuardar.con([{ nombre, … }], function (item) { return Promise<File> }, { titulo, clave })   (el panel)
    24-12-2026 (Nelson): 1) Al abrir una galería dentro de Instagram, Facebook o TikTok sale «Abrir en el navegador». Si se quedan ahí, al descargar: la foto se abre en el navegador del
-   celular y baja ahí (o se guarda dejando el dedo encima). 2) La foto lleva la fecha de HOY, para que salga de primera en la
+   celular y baja ahí. 2) La foto lleva la fecha de HOY, para que salga de primera en la
    galería (antes se iba al día en que se tomó). 3) Una foto pesada ya no se corta a los 90 s si sigue bajando.
    4) Las galerías muy pesadas van por partes, para que el celular no se quede sin memoria.   */
 (function () {
@@ -21,7 +21,7 @@
   var QUIETA = 45000;     // (galerías) trabada = 45 s sin que llegue nada; si sigue bajando, se espera
   var PAUSAS = [2000, 5000, 10000];   // (galerías) 24-12-2026 (Nelson): reintenta 3 veces cada foto antes de avisar que falló
   var PARTE = 250e6;      // 250 MB: hasta ahí se junta en la memoria del celular; el resto va en otra parte
-  var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA), aMano = false;
+  var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA);
   // 24-12-2026: Instagram en Android no guarda lo que arma la página (salía «Listo» y no había nada): ahí siempre se abre el navegador
 
   // de cualquier link de Drive al archivo ORIGINAL
@@ -99,7 +99,7 @@
     '.ncg-barra{height:8px;border-radius:8px;background:#333;overflow:hidden;margin:14px 0 6px}.ncg-barra i{display:block;height:100%;width:0;background:#F99824;transition:width .2s}' +
     '.ncg-num{font-size:22px;font-weight:700;color:#F99824;margin:4px 0}' +
     '.ncg-btn{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#F99824;color:#111;font-weight:700;font-size:16px;cursor:pointer}' +
-    '.ncg-btn.sec{background:transparent;color:#ccc;border:1px solid #444;font-weight:500}.ncg-btn:disabled{opacity:.55}';
+    '.ncg-btn.sec{background:transparent;color:#ccc;border:1px solid #444;font-weight:500}.ncg-btn:disabled{opacity:.55}.ncg-btn[hidden]{display:none}';
   document.head.appendChild(css);
   var fondo = null;
   function caja(html) {
@@ -134,9 +134,9 @@
   function listo(n, total, op) {
     if (op._sigue) { op._sigue(n); return; }   // galería pesada: falta otra parte
     n = op._total || n;
-    if (n > 1 && op._lista && !op._seguro && !aMano && /Android/i.test(UA)) { confirmar(n, total, op); return; }
+    if (n > 1 && op._lista && !op._seguro && /Android/i.test(UA)) { confirmar(n, total, op); return; }
     var c = caja('<div class="ncg-ico">✅</div><h3>' + (n === 1 ? '¡Ya se descargó tu foto!' : '¡Ya se descargaron tus ' + n + ' fotos!') + '</h3><p>' + (n === 1 ? 'Búscala' : 'Búscalas') + (ios ? ' en tu app <b>Fotos</b>' : ' en tu <b>galería</b> (carpeta <b>Descargas</b>)') + (op.hoy ? ', con la <b>fecha de hoy</b>.' : '.') + '</p>' +
-      '<p style="font-size:13px">Guárdalas también en otro lugar (Drive, iCloud o la compu) para no perderlas.</p>' + (op.hoy && !aMano ? '<p style="font-size:13px"><a href="#" id="ncgNo" style="color:#F99824">¿No te aparece' + (n === 1 ? '' : 'n') + '? Guárdala' + (n === 1 ? '' : 's') + ' a mano</a></p>' : '') + '<button class="ncg-btn">Listo</button>');
+      '<p style="font-size:13px">Guárdalas también en otro lugar (Drive, iCloud o la compu) para no perderlas.</p>' + (op._otra ? '<p style="font-size:13px"><a href="#" id="ncgNo" style="color:#F99824">¿No te aparece' + (n === 1 ? '' : 'n') + '? Descárgala' + (n === 1 ? '' : 's') + ' a mano</a></p>' : '') + '<button class="ncg-btn">Listo</button>');
     c.querySelector('button').onclick = cerrar;
     if (c.querySelector('#ncgNo')) c.querySelector('#ncgNo').onclick = function (e) { e.preventDefault(); op._otra(); };
     if (op.listo) try { op.listo(n, total); } catch (e) {}
@@ -153,56 +153,49 @@
       unaPorUna(op._lista, op);
     };
   }
+  // a mano (Nelson): botón «Descargar» y después «Siguiente», que baja la próxima. Cada toque es una sola foto.
   function unaPorUna(lista, op) {
-    var k = 0, n = lista.length, listas = {};
+    var n = lista.length, listas = {};
     function pide(i) { if (i < n && !listas[i]) { listas[i] = bajarUna(lista[i], true); listas[i].catch(function () { delete listas[i]; }); } return listas[i]; }
-    (function ver() {
-      if (k >= n) { listo(n, n, Object.assign({}, op, { _seguro: true })); return; }
-      var c = caja('<h3>Foto ' + (k + 1) + ' de ' + n + '</h3><p>Un toque por foto. Así tu navegador no pide permiso.</p><img alt="" style="display:block;margin:10px auto 0;max-width:100%;max-height:42vh;border-radius:12px">' +
-        '<button class="ncg-btn" id="ncgUna" disabled>Preparando…</button><button class="ncg-btn sec" id="ncgSalta">Esta ya la tengo</button><button class="ncg-btn sec" id="ncgX">Cerrar</button>');
-      var b = c.querySelector('#ncgUna'), i = k, vista = '';
-      function sigue() { if (vista) URL.revokeObjectURL(vista); if (op.clave) marcar(op.clave, [lista[i].nombre], 1e9); delete listas[i]; k++; ver(); }
-      c.querySelector('#ncgX').onclick = cerrar;
-      c.querySelector('#ncgSalta').onclick = sigue;
+    function ver(i, yaToco) {
+      var c = caja('<h3>' + (n > 1 ? 'Foto ' + (i + 1) + ' de ' + n : 'Tu foto') + '</h3><img alt="" style="display:block;margin:10px auto 0;max-width:100%;max-height:46vh;border-radius:12px">' +
+        '<button class="ncg-btn" id="ncgUna" disabled>Preparando…</button><button class="ncg-btn sec" id="ncgOtra" hidden>Descargar otra vez</button><button class="ncg-btn sec" id="ncgX">Cerrar</button>');
+      var b = c.querySelector('#ncgUna'), otra = c.querySelector('#ncgOtra'), vista = '';
+      function suelta() { if (vista) URL.revokeObjectURL(vista); vista = ''; delete listas[i]; }
+      c.querySelector('#ncgX').onclick = function () { suelta(); cerrar(); };
       pide(i).then(function (file) {
-        if (k !== i || !b.isConnected) return;
-        vista = URL.createObjectURL(file); c.querySelector('img').src = vista;
-        b.disabled = false; b.textContent = '⬇ Guardar foto ' + (i + 1) + ' de ' + n;
-        b.onclick = function () { b.disabled = true; soltar(file); b.textContent = '✓ Guardando…'; setTimeout(sigue, 700); };
-        pide(i + 1);
-      }, function () { if (k !== i || !b.isConnected) return; b.disabled = false; b.textContent = 'Reintentar'; b.onclick = ver; });
-    })();
+        if (!b.isConnected) return;
+        vista = URL.createObjectURL(file); c.querySelector('img').src = vista; b.disabled = false; pide(i + 1);
+        function hecha() {
+          if (op.clave) marcar(op.clave, [lista[i].nombre], 1e9);
+          otra.hidden = false; otra.onclick = baja;
+          b.textContent = i + 1 < n ? 'Siguiente ➜ descargar la ' + (i + 2) : '✓ Terminé';
+          b.onclick = function () { suelta(); if (i + 1 < n) ver(i + 1, true); else listo(n, n, Object.assign({}, op, { _seguro: true })); };
+        }
+        function baja() {
+          if (ios && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).then(hecha, function () {});
+          else { soltar(file); hecha(); }
+        }
+        b.textContent = '⬇ Descargar'; b.onclick = baja;
+        if (yaToco && !ios) baja();   // el toque de «Siguiente» ya baja esta (el iPhone pide su propio toque)
+      }, function () { if (!b.isConnected) return; b.disabled = false; b.textContent = 'Reintentar'; b.onclick = function () { ver(i, yaToco); }; });
+    }
+    ver(0);
   }
-
-  // plan B que sirve en cualquier navegador: se ve la foto y se guarda dejando el dedo encima
-  function manual(files, op) {
-    var k = 0, u = '';
-    (function ver() {
-      if (u) URL.revokeObjectURL(u); u = URL.createObjectURL(files[k]);
-      var ult = k === files.length - 1;
-      var c = caja('<h3>' + (files.length > 1 ? 'Foto ' + (k + 1) + ' de ' + files.length : 'Tu foto') + '</h3><p><b>Deja el dedo sobre la foto</b> y toca «Guardar» o «Descargar imagen».</p>' +
-        '<img alt="Tu foto" style="display:block;margin:10px auto 0;max-width:100%;max-height:52vh;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto"><button class="ncg-btn" id="ncgSig">' + (ult ? 'Terminé' : 'Siguiente foto') + '</button><button class="ncg-btn sec" id="ncgX">Cerrar</button>');
-      c.querySelector('img').src = u;
-      c.querySelector('#ncgX').onclick = cerrar;
-      c.querySelector('#ncgSig').onclick = function () { if (!ult) { k++; ver(); return; } if (op._sigue) op._sigue(files.length); else { cerrar(); if (op.listo) try { op.listo(op._total || files.length); } catch (e) {} } };
-    })();
-  }
-
   // Instagram, Facebook, TikTok y la app NC: su navegador no guarda archivos. Se abre esta misma página en el navegador del
-  // celular con las fotos ya escogidas (?bajar=…). Devuelve true si se encargó; «aqui» sigue sin salir (guardar a mano).
+  // celular con las fotos ya escogidas (?bajar=…). Devuelve true si se encargó.
   function comparteFotos() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
   function alNavegador(href) {   // este mismo link, en el navegador del celular
     return ios ? 'x-safari-' + href : 'intent://' + href.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
   }
-  function fuera(nombres, aqui) {
-    if (!enApp || aMano || (ios && comparteFotos())) return false;
+  function fuera(nombres) {
+    if (!enApp || (ios && comparteFotos())) return false;
     var l = new URL(location.href); l.hash = ''; l.searchParams.set('bajar', nombres.join(','));
     var link = alNavegador(l.href);
     var c = caja('<div class="ncg-ico">📲</div><h3>' + (nombres.length === 1 ? 'Tu foto se descarga' : 'Tus ' + nombres.length + ' fotos se descargan') + ' en tu navegador</h3><p>Si te pregunta, toca <b>«Continuar»</b>. Si no se abrió, toca el botón.</p>' +
-      '<a class="ncg-btn" id="ncgNav" style="box-sizing:border-box;text-decoration:none">Abrir y descargar</a><button class="ncg-btn sec" id="ncgAqui">Guardar aquí, sin salir</button><button class="ncg-btn sec" id="ncgX">Cancelar</button>');
+      '<a class="ncg-btn" id="ncgNav" style="box-sizing:border-box;text-decoration:none">Abrir y descargar</a><button class="ncg-btn sec" id="ncgX">Cancelar</button>');
     c.querySelector('#ncgNav').href = link;
     c.querySelector('#ncgX').onclick = cerrar;
-    c.querySelector('#ncgAqui').onclick = function () { aMano = true; cerrar(); aqui(); };
     try { location.href = link; } catch (e) {}
     return true;
   }
@@ -256,7 +249,6 @@
     })();
   }
   function guardar(files, op) {
-    if (aMano) { manual(files, op); return; }
     var puede = ios && navigator.canShare && navigator.canShare({ files: files.slice(0, 1) });
     if (puede) compartir(files, op); else descargar(files, op);
   }
@@ -267,7 +259,7 @@
     if (!lista.length) return;
     var nom = function (x) { return String(x.nombre || x.name || x.id || ''); };
     // ¿ya guardó parte en este celular? → ofrecer solo las que faltan
-    if (op.clave && !op._yaPregunto && !aMano) {
+    if (op.clave && !op._yaPregunto) {
       var s = leerHechas(op.clave), faltan = lista.filter(function (x) { return !s[nom(x)]; });
       if (faltan.length && faltan.length < lista.length) {
         var c0 = caja('<div class="ncg-ico">⬇</div><h3>Ya guardaste ' + (lista.length - faltan.length) + ' de ' + lista.length + '</h3><p>¿Guardo solo las <b>' + faltan.length + '</b> que faltan?</p>' +
@@ -279,7 +271,7 @@
     }
     var files = new Array(lista.length), malas = [], hechas = 0, peso = 0, seguidas = 0;
     // 24-12-2026 (Nelson): en Android y computadora cada foto se guarda apenas baja; si se corta, esas ya quedaron
-    var directo = op.sinTope && !ios && !aMano, turno = Promise.resolve(), pausas = op.sinTope ? PAUSAS : [0];
+    var directo = op.sinTope && !ios, turno = Promise.resolve(), pausas = op.sinTope ? PAUSAS : [0];
     function espera(ms) { return new Promise(function (si) { setTimeout(si, ms); }); }
     function guardaYa(f, k) {
       turno = turno.then(function () { soltar(f); if (op.clave) marcar(op.clave, [nom(lista[k])], 1e9); files[k] = true; paso(++hechas, lista.length); return espera(450); });
@@ -307,7 +299,7 @@
         guardar(buenas, Object.assign({}, op, { _sigue: function () {
           files = null; buenas = null;
           var sigue = function () { con(resto, bajador, Object.assign({}, op, { _yaPregunto: true, _van: van, _total: tot, _sigue: null })); };
-          if (!ios && !aMano) { sigue(); return; }
+          if (!ios) { sigue(); return; }
           var c1 = caja('<div class="ncg-ico">📲</div><h3>¡Van ' + van + ' de ' + tot + '!</h3><p>Son fotos pesadas: van por partes.</p><button class="ncg-btn">Seguir con las demás</button>');
           c1.querySelector('button').onclick = sigue;
         } })); return;
@@ -329,8 +321,8 @@
     lista = (lista || []).filter(function (x) { return x && x.url; });
     op = Object.assign({ hoy: true, sinTope: true }, op); if (!lista.length) return;
     op._lista = lista;
-    op._otra = function () { aMano = true; con(lista, bajarUna, Object.assign({}, op, { _yaPregunto: true, listo: null })); };
-    if (fuera(lista.map(function (x) { return x.nombre; }), function () { fotos(lista, op); })) return;
+    op._otra = function () { unaPorUna(lista, Object.assign({}, op, { listo: null })); };
+    if (fuera(lista.map(function (x) { return x.nombre; }))) return;
     con(lista, bajarUna, op);
   }
   // con los archivos ya bajados: iPhone → hoja de compartir; si no, descarga (con «3 de 10»)
