@@ -10,7 +10,7 @@
    (en ese celular) cuáles ya guardó: si se cortó, la próxima vez ofrece guardar solo las que faltan.
    Uso: NCGuardar.fotos([{ nombre, url }], { titulo, clave, listo: function (n) {} })
         NCGuardar.con([{ nombre, … }], function (item) { return Promise<File> }, { titulo, clave })   (el panel)
-   24-12-2026 (Nelson): 1) Instagram, Facebook, TikTok y la app NC no dejan descargar: la foto se abre en el navegador del
+   24-12-2026 (Nelson): 1) Instagram en Android baja ahí mismo. En Facebook, TikTok, la app NC (y el iPhone que no deje compartir): la foto se abre en el navegador del
    celular y baja ahí (o se guarda dejando el dedo encima). 2) La foto lleva la fecha de HOY, para que salga de primera en la
    galería (antes se iba al día en que se tomó). 3) Una foto pesada ya no se corta a los 90 s si sigue bajando.
    4) Las galerías muy pesadas van por partes, para que el celular no se quede sin memoria.   */
@@ -21,6 +21,8 @@
   var QUIETA = 45000;     // (galerías) trabada = 45 s sin que llegue nada; si sigue bajando, se espera
   var PARTE = 250e6;      // 250 MB: hasta ahí se junta en la memoria del celular; el resto va en otra parte
   var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA), aMano = false;
+  // 24-12-2026: Nelson lo probó en su celular: Instagram en Android SÍ guarda la foto ahí mismo (sin salir ni avisos)
+  var enInsta = !ios && /Instagram/i.test(UA);
 
   // de cualquier link de Drive al archivo ORIGINAL
   function original(u) {
@@ -157,7 +159,7 @@
   // celular con las fotos ya escogidas (?bajar=…). Devuelve true si se encargó; «aqui» sigue sin salir (guardar a mano).
   function comparteFotos() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
   function fuera(nombres, aqui) {
-    if (!enApp || aMano || (ios && comparteFotos())) return false;
+    if (!enApp || enInsta || aMano || (ios && comparteFotos())) return false;
     var l = new URL(location.href); l.hash = ''; l.searchParams.set('bajar', nombres.join(','));
     var sin = l.href.replace(/^https?:\/\//, ''), esq = l.protocol.replace(':', '');
     var link = ios ? 'x-safari-' + l.href : 'intent://' + sin + '#Intent;scheme=' + esq + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
@@ -212,7 +214,7 @@
       if (op.clave) marcar(op.clave, [f.ncNombre || f.name], 1e9);
       paso(i, files.length);
       setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
-      setTimeout(sig, 450);
+      setTimeout(sig, enInsta ? 1200 : 450);   // Instagram: más despacio, para que no se salte ninguna
     })();
   }
   function guardar(files, op) {
