@@ -10,7 +10,7 @@
    (en ese celular) cuáles ya guardó: si se cortó, la próxima vez ofrece guardar solo las que faltan.
    Uso: NCGuardar.fotos([{ nombre, url }], { titulo, clave, listo: function (n) {} })
         NCGuardar.con([{ nombre, … }], function (item) { return Promise<File> }, { titulo, clave })   (el panel)
-   24-12-2026 (Nelson): 1) Instagram en Android baja ahí mismo con el link directo. En Facebook, TikTok, la app NC (y el iPhone que no deje compartir): la foto se abre en el navegador del
+   24-12-2026 (Nelson): 1) Al abrir una galería dentro de Instagram, Facebook o TikTok sale «Abrir en el navegador». Si se quedan ahí, al descargar: la foto se abre en el navegador del
    celular y baja ahí (o se guarda dejando el dedo encima). 2) La foto lleva la fecha de HOY, para que salga de primera en la
    galería (antes se iba al día en que se tomó). 3) Una foto pesada ya no se corta a los 90 s si sigue bajando.
    4) Las galerías muy pesadas van por partes, para que el celular no se quede sin memoria.   */
@@ -22,8 +22,7 @@
   var PAUSAS = [2000, 5000, 10000];   // (galerías) 24-12-2026 (Nelson): reintenta 3 veces cada foto antes de avisar que falló
   var PARTE = 250e6;      // 250 MB: hasta ahí se junta en la memoria del celular; el resto va en otra parte
   var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA), aMano = false;
-  // 24-12-2026: Instagram en Android no guarda lo que arma la página (salía «Listo» y no había nada): ahí va el link directo de Drive
-  var enInsta = !ios && /Instagram/i.test(UA);
+  // 24-12-2026: Instagram en Android no guarda lo que arma la página (salía «Listo» y no había nada): ahí siempre se abre el navegador
 
   // de cualquier link de Drive al archivo ORIGINAL
   function original(u) {
@@ -159,11 +158,13 @@
   // Instagram, Facebook, TikTok y la app NC: su navegador no guarda archivos. Se abre esta misma página en el navegador del
   // celular con las fotos ya escogidas (?bajar=…). Devuelve true si se encargó; «aqui» sigue sin salir (guardar a mano).
   function comparteFotos() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
-  function fuera(nombres, aqui, forzar) {
-    if (!enApp || (enInsta && !forzar) || aMano || (ios && comparteFotos())) return false;
+  function alNavegador(href) {   // este mismo link, en el navegador del celular
+    return ios ? 'x-safari-' + href : 'intent://' + href.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+  }
+  function fuera(nombres, aqui) {
+    if (!enApp || aMano || (ios && comparteFotos())) return false;
     var l = new URL(location.href); l.hash = ''; l.searchParams.set('bajar', nombres.join(','));
-    var sin = l.href.replace(/^https?:\/\//, ''), esq = l.protocol.replace(':', '');
-    var link = ios ? 'x-safari-' + l.href : 'intent://' + sin + '#Intent;scheme=' + esq + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+    var link = alNavegador(l.href);
     var c = caja('<div class="ncg-ico">📲</div><h3>' + (nombres.length === 1 ? 'Tu foto se descarga' : 'Tus ' + nombres.length + ' fotos se descargan') + ' en tu navegador</h3><p>Si te pregunta, toca <b>«Continuar»</b>. Si no se abrió, toca el botón.</p>' +
       '<a class="ncg-btn" id="ncgNav" style="box-sizing:border-box;text-decoration:none">Abrir y descargar</a><button class="ncg-btn sec" id="ncgAqui">Guardar aquí, sin salir</button><button class="ncg-btn sec" id="ncgX">Cancelar</button>');
     c.querySelector('#ncgNav').href = link;
@@ -171,24 +172,6 @@
     c.querySelector('#ncgAqui').onclick = function () { aMano = true; cerrar(); aqui(); };
     try { location.href = link; } catch (e) {}
     return true;
-  }
-  // Instagram en Android: cada original se pide directo a Drive y la guarda el celular, sin salir. La página NO puede saber si
-  // llegó, así que pregunta en vez de decir «Listo»; si no salió, se abre el navegador. (La foto conserva la fecha de la toma.)
-  function directas(lista, op) {
-    var i = 0, n = lista.length, nombres = lista.map(function (x) { return x.nombre; }), paso = progreso('Descargando', 'No cierres esta página.');
-    paso(0, n);
-    (function sig() {
-      if (i >= n) { setTimeout(preguntar, 1500); return; }
-      var a = document.createElement('a'); a.href = original(lista[i++].url); a.referrerPolicy = 'no-referrer';
-      document.body.appendChild(a); a.click(); a.remove(); paso(i, n);
-      setTimeout(sig, 2000);
-    })();
-    function preguntar() {
-      var c = caja('<div class="ncg-ico">📥</div><h3>' + (n === 1 ? '¿Ya te salió la foto?' : '¿Ya te salieron las ' + n + ' fotos?') + '</h3><p>Mira tu <b>galería</b> (carpeta <b>Descargas</b>). Pueden salir en el <b>día en que se tomaron</b>, no en el de hoy.</p>' +
-        '<button class="ncg-btn" id="ncgSi">Sí, ya ' + (n === 1 ? 'la' : 'las') + ' tengo</button><button class="ncg-btn sec" id="ncgNav2">No, abrir en mi navegador</button>');
-      c.querySelector('#ncgSi').onclick = function () { cerrar(); if (op.clave) marcar(op.clave, nombres, 1e9); if (op.listo) try { op.listo(n, n); } catch (e) {} };
-      c.querySelector('#ncgNav2').onclick = function () { fuera(nombres, op._otra, true); };
-    }
   }
   // la página abre con ?bajar=…: bajan solas (en iPhone queda el toque de «Guardar en mi galería», que lo pide el celular)
   function llegada(bajar) {
@@ -313,12 +296,27 @@
     lista = (lista || []).filter(function (x) { return x && x.url; });
     op = Object.assign({ hoy: true, sinTope: true }, op); if (!lista.length) return;
     op._otra = function () { aMano = true; con(lista, bajarUna, Object.assign({}, op, { _yaPregunto: true, listo: null })); };
-    if (fuera(lista.map(function (x) { return x.nombre; }), function () { fotos(lista, op); }, enInsta && !lista.every(function (x) { return /googleusercontent/.test(original(x.url)); }))) return;
-    if (enInsta && !aMano) { directas(lista, op); return; }
+    if (fuera(lista.map(function (x) { return x.nombre; }), function () { fotos(lista, op); })) return;
     con(lista, bajarUna, op);
   }
   // con los archivos ya bajados: iPhone → hoja de compartir; si no, descarga (con «3 de 10»)
   function archivos(files, op) { files = (files || []).filter(Boolean); if (files.length) guardar(files, op || {}); }
+
+  // 24-12-2026 (Nelson): si abren la galería dentro de Instagram (o Facebook, TikTok…), una ventana la pasa al navegador antes de
+  // elegir nada; ahí la descarga funciona normal. La app NC no la muestra. «Seguir aquí» no la repite en esa visita.
+  function invitar() {
+    var app = /Instagram/i.test(UA) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(UA) ? 'Facebook' : /TikTok|musical_ly|Bytedance/i.test(UA) ? 'TikTok' : /Snapchat/i.test(UA) ? 'Snapchat' : '';
+    if (!app || !/\/(evento|sesion|mis-fotos)(\.html)?$/.test(location.pathname)) return;
+    try { if (sessionStorage.getItem('ncSeguirAqui')) return; } catch (e) {}
+    var d = document.createElement('div'); d.className = 'ncg-fondo'; d.id = 'ncgInvita'; d.style.zIndex = 2147483000;
+    d.innerHTML = '<div class="ncg-caja" role="dialog" aria-modal="true"><div class="ncg-ico">📲</div><h3>Abre tus fotos en el navegador</h3><p>' + app + ' no deja guardar fotos. En tu navegador las ves y las descargas sin problema.</p>' +
+      '<a class="ncg-btn" id="ncgAbrir" style="box-sizing:border-box;text-decoration:none">Abrir en el navegador</a><p id="ncgAyuda" style="font-size:13px">Si ' + app + ' te pregunta, toca <b>«Continuar»</b>.</p><button class="ncg-btn sec" id="ncgSeguir">Seguir aquí</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('#ncgAbrir').href = alNavegador(location.href);
+    d.querySelector('#ncgAbrir').onclick = function () { setTimeout(function () { d.querySelector('#ncgAyuda').innerHTML = '¿No se abrió? Toca los <b>tres puntitos</b> de arriba y escoge <b>«Abrir en el navegador»</b>.'; }, 1500); };
+    d.querySelector('#ncgSeguir').onclick = function () { try { sessionStorage.setItem('ncSeguirAqui', '1'); } catch (e) {} d.remove(); };
+  }
+  if (document.body) invitar(); else document.addEventListener('DOMContentLoaded', invitar);
 
   window.NCGuardar = { fotos: fotos, con: con, archivos: archivos, original: original, marcar: marcar, ios: ios, fuera: fuera, llegada: llegada, ponerHoy: ponerHoy };
 })();
