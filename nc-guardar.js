@@ -19,6 +19,7 @@
   var LOTE = 10;          // solo si el iPhone no aguanta todas juntas: entonces de 10 en 10
   var ESPERA = 90000;     // (panel) una foto que tarda más de 90 s se da por trabada (se reintenta al final)
   var QUIETA = 45000;     // (galerías) trabada = 45 s sin que llegue nada; si sigue bajando, se espera
+  var PAUSAS = [2000, 5000, 10000];   // (galerías) 24-12-2026 (Nelson): reintenta 3 veces cada foto antes de avisar que falló
   var PARTE = 250e6;      // 250 MB: hasta ahí se junta en la memoria del celular; el resto va en otra parte
   var UA = navigator.userAgent, enApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA), aMano = false;
   // 24-12-2026: Nelson lo probó en su celular: Instagram en Android SÍ guarda la foto ahí mismo (sin salir ni avisos)
@@ -80,13 +81,13 @@
     }
     return buf;
   }
-  function bajarUna(x) {
+  function bajarUna(x, ultimo) {
     return traer(original(x.url)).then(function (b) {
       var t = tipoDe(x.nombre, b.type), n = conExt(String(x.nombre || 'foto').replace(/[\\/:*?"<>|]+/g, '-'), t);
       if (t !== 'image/jpeg') return new File([b], n, { type: t });
       return b.arrayBuffer().then(function (buf) { try { ponerHoy(buf); } catch (e) {} return new File([buf], n, { type: t }); });
-    }).catch(function (e) {   // 18-12-2026: si el original no abre, se baja la copia (x.respaldo)
-      if (!x.respaldo) throw e;
+    }).catch(function (e) {   // 18-12-2026: si el original no abre, se baja la copia (x.respaldo); solo en el último intento
+      if (!x.respaldo || !ultimo) throw e;
       return bajarUna({ nombre: x.nombre, url: x.respaldo });
     });
   }  function conTiempo(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('trabada')); }, ESPERA); })]); }
@@ -203,17 +204,20 @@
     }
     pintar();
   }
+  function soltar(f) {   // manda UNA foto a la galería (Android) o a Descargas (computadora)
+    var u = URL.createObjectURL(f), a = document.createElement('a');
+    a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  }
   // Android y computadora: una descarga suelta por foto, con «3 de 10»
   function descargar(files, op) {
     var i = 0, paso = progreso('Guardando ' + (files.length === 1 ? 'tu foto' : 'tus ' + files.length + ' fotos'), 'No cierres esta página.');
     paso(0, files.length);
     (function sig() {
       if (i >= files.length) { setTimeout(function () { listo(files.length, files.length, op); }, 400); return; }
-      var f = files[i++], u = URL.createObjectURL(f), a = document.createElement('a');
-      a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      var f = files[i++]; soltar(f);
       if (op.clave) marcar(op.clave, [f.ncNombre || f.name], 1e9);
       paso(i, files.length);
-      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
       setTimeout(sig, enInsta ? 1200 : 450);   // Instagram: más despacio, para que no se salte ninguna
     })();
   }
@@ -239,17 +243,31 @@
         return;
       }
     }
-    var files = new Array(lista.length), malas = [], hechas = 0, peso = 0;
+    var files = new Array(lista.length), malas = [], hechas = 0, peso = 0, seguidas = 0;
+    // 24-12-2026 (Nelson): en Android y computadora cada foto se guarda apenas baja; si se corta, esas ya quedaron
+    var directo = op.sinTope && !ios && !aMano, turno = Promise.resolve(), pausas = op.sinTope ? PAUSAS : [0];
+    function espera(ms) { return new Promise(function (si) { setTimeout(si, ms); }); }
+    function guardaYa(f, k) {
+      turno = turno.then(function () { soltar(f); if (op.clave) marcar(op.clave, [nom(lista[k])], 1e9); files[k] = true; paso(++hechas, lista.length); return espera(enInsta ? 1200 : 450); });
+      return turno;
+    }
     var paso = progreso('Preparando ' + (lista.length === 1 ? 'tu foto' : 'tus ' + lista.length + ' fotos'), 'En calidad completa. No cierres esta página.');
     paso(0, lista.length);
     function una(k, intento) {
-      return (op.sinTope ? bajador(lista[k]) : conTiempo(bajador(lista[k]))).then(function (f) { peso += f.size || 0; try { f.ncNombre = nom(lista[k]); } catch (e) {} files[k] = f; paso(++hechas, lista.length); },
-        function () { return intento < 1 ? una(k, intento + 1) : malas.push(k); });
-    }
-    var cola = lista.map(function (_, k) { return k; });
+      var ultimo = intento >= pausas.length;
+      return (op.sinTope ? bajador(lista[k], ultimo) : conTiempo(bajador(lista[k]))).then(function (f) {
+        seguidas = 0; if (directo) return guardaYa(f, k);
+        peso += f.size || 0; try { f.ncNombre = nom(lista[k]); } catch (e) {} files[k] = f; paso(++hechas, lista.length);
+      }, function () {
+        if (!ultimo) return espera(pausas[intento]).then(function () { return una(k, intento + 1); });
+        malas.push(k); seguidas++;
+        if (op.sinTope && seguidas >= 3) malas = malas.concat(cola.splice(0));   // no hay internet: avisa ya, sin probar una por una las demás
+      });
+    }    var cola = lista.map(function (_, k) { return k; });
     function obrero() { if (!cola.length || (op.sinTope && peso > PARTE)) return Promise.resolve(); return una(cola.shift(), 0).then(obrero); }
     function terminar() {
       var buenas = files.filter(Boolean);
+      if (directo && !malas.length) { listo(lista.length, lista.length, op); return; }
       if (cola.length && buenas.length) {   // galería pesada: se guarda esta parte, se suelta la memoria y sigue con las demás
         var resto = malas.concat(cola).map(function (k) { return lista[k]; }), van = (op._van || 0) + buenas.length, tot = op._total || lista.length;
         guardar(buenas, Object.assign({}, op, { _sigue: function () {
@@ -261,10 +279,10 @@
         } })); return;
       }
       if (!malas.length) { guardar(buenas, op); return; }
-      var c = caja('<div class="ncg-ico">⚠️</div><h3>Se pararon: ' + buenas.length + ' de ' + lista.length + ' listas</h3><p>Faltan <b>' + malas.length + '</b>. Revisa tu internet y sigue: bajo solo las que faltan.</p>' +
-        '<button class="ncg-btn" id="ncgS">Seguir con las ' + malas.length + ' que faltan</button>' + (buenas.length ? '<button class="ncg-btn sec" id="ncgG">Guardar ya las ' + buenas.length + ' listas</button>' : '') + '<button class="ncg-btn sec" id="ncgX">Cancelar</button>');
+      var c = caja('<div class="ncg-ico">⚠️</div><h3>' + (directo ? 'Ya guardé ' + buenas.length + ' de ' + lista.length : 'Se pararon: ' + buenas.length + ' de ' + lista.length + ' listas') + '</h3><p>' + (malas.length === 1 ? 'Falta' : 'Faltan') + ' <b>' + malas.length + '</b>. Revisa tu internet y sigue: bajo solo ' + (malas.length === 1 ? 'la que falta' : 'las que faltan') + '.</p>' +
+        '<button class="ncg-btn" id="ncgS">' + (malas.length === 1 ? 'Bajar la que falta' : 'Bajar las ' + malas.length + ' que faltan') + '</button>' + (buenas.length && !directo ? '<button class="ncg-btn sec" id="ncgG">Guardar ya las ' + buenas.length + ' listas</button>' : '') + '<button class="ncg-btn sec" id="ncgX">Cancelar</button>');
       c.querySelector('#ncgS').onclick = function () {
-        var otra = malas.slice(); malas = []; paso = progreso('Bajando las que faltan', 'No cierres esta página.'); paso(hechas, lista.length);
+        var otra = malas.slice(); malas = []; seguidas = 0; paso = progreso('Bajando las que faltan', 'No cierres esta página.'); paso(hechas, lista.length);
         cola = otra; Promise.all([obrero(), obrero(), obrero()]).then(terminar);
       };
       if (c.querySelector('#ncgG')) c.querySelector('#ncgG').onclick = function () { guardar(buenas, op); };
