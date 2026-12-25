@@ -126,7 +126,7 @@ window.NC_GUIONES = {
       { n: "GANCHO", e: "1 · GANCHO (con intriga)", t: "Hay fotos que se planean por meses… y hay otras que <em>te las regala la Navidad.</em> Por estas, <em>pasamos la Nochebuena editando.</em>" },
       { n: "ESCENA 1", e: "2 · LA MAGIA (como un cuento)", t: "Era 23 de diciembre. Y cuando la magia de la Navidad toca tu puerta… la toca <em>sin que se lo pidas.</em> Y sin que te des cuenta." },
       { n: "ESCENA 2", e: "3 · LA BEBÉ (sonriendo)", t: "Por la mañana llegó una bebé con sus papás… y <em>se robó el corazón de todos.</em>" },
-      { n: "ESCENA 3", e: "4 · LA FAMILIA (alegre)", t: "Y ya de noche llegó una familia entera, toda de rojo… con <em>una risa que se contagiaba.</em>" },
+      { n: "ESCENA 3", e: "4 · LAS PIJAMAS (alegre)", t: "Después se pusieron sus pijamas… y el estudio se convirtió en <em>la sala de su casa.</em>" },
       { n: "ESCENA 4", e: "5 · NO PARAMOS", t: "Ese 23 no paramos en todo el día. Y el 24 seguimos, <em>foto por foto…</em> solo para que hoy tú las pudieras ver." },
       { n: "ESCENA 5", e: "6 · LO QUE ES LA NAVIDAD (despacio, con sentimiento)", t: "¿Y sabes qué me enseñaron estas fotos? Que la Navidad no es el arbolito, ni lo que hay debajo. Es un papá que <em>no puede dejar de mirar a su bebé.</em> Es el abrazo que no te suelta. <em>Es estar con los tuyos.</em>" },
       { n: "ESCENA 6", e: "7 · ABRAZA A LOS TUYOS", t: "Así que hoy abraza fuerte a los que tienes cerca. Y al que está lejos… <em>mándale este video,</em> para que sepa que lo quieres." },
