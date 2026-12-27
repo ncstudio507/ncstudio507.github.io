@@ -147,5 +147,27 @@ window.NC_GUIONES = {
       { n: "7 YERI", e: "12 DE ENERO · TUS PAPÁS (despacio)", t: "Tus papás tienen mil fotos tuyas. Pero dime… <em>¿cuántas tienen ellos dos, juntos?</em> La señora Yeri y el señor Pocho ya tienen las suyas. Este año, <em>regálaselas a los tuyos.</em>" },
       { n: "8 MERY", e: "16 DE ENERO · HOY SE BAILA (con alegría)", t: "Hoy Las Tablas <em>se viste de pollera.</em> Así que goza, baila, y tómale una foto a tu abuela. Y cuando pase la bulla, si te la quieres volver a poner con calma… <em>aquí estamos.</em>" }
     ]
+  },
+  "gracias-2026": {
+    titulo: "Gracias por este <b>2026</b>",
+    nombre: "Gracias 2026",
+    escenas: [
+      { n: "GANCHO", e: "1 · GANCHO (con gracia)", t: "Este año lloramos en una sesión, se nos atascó el carro en la arena y hasta nos dijeron que le hablamos a la gente como perrito. <em>Y aun así, lo repetiría completico.</em> Ven, que te cuento." },
+      { n: "ENERO", e: "2 · ENERO (arrancando)", t: "Resulta que enero arrancó con todo: la primera carrera del año, en Agua Dulce, y Ana Gabriela metida en Stranger Things. <em>¿Y mi cumpleaños?</em> Lo pasé cruzando una finca entera, porque el Sueño de 15 de Dayana era en una cascada." },
+      { n: "LIZ", e: "3 · FEBRERO (orgulloso)", t: "Entonces, en febrero, dijimos: <em>es tiempo de mejorar para ustedes.</em> Y empezamos un curso de un año con Liz Pinto. Con ella aprendimos muchísimo, y ahí llegaron el negro y el naranja, los colores que hoy son nuestra identidad, y una estrategia clara que todavía seguimos afinando." },
+      { n: "CAFÉ", e: "4 · SOFY Y RAFA (suave)", t: "Y mientras tanto, Sofy y Rafa nos demostraban que <em>el amor y el café van de la mano.</em>" },
+      { n: "LA BOTELLA", e: "5 · MARZO Y ABRIL (con risa)", t: "De ahí en adelante, cada mes salió con algo. En marzo terminamos en una cantera, por la graduación de Yinela. En abril, con Julissa, todo iba perfecto… <em>hasta que abrimos la botella.</em>" },
+      { n: "MERLY", e: "6 · MERLY (despacio)", t: "Pero en mayo llegó Merly, <em>y ahí fue que lloramos.</em> Porque su mamá luchó años por seguir aquí, y pudo verla convertida en reina de su pueblo." },
+      { n: "AGUACERO", e: "7 · JUNIO Y JULIO", t: "En junio, el aguacero en Canajagua <em>no nos dejó ni bajar del carro.</em> Y en julio nos fuimos a la Whale Race." },
+      { n: "EL CARRO", e: "8 · EL CARRO (pausa antes de «la chiva»)", t: "¿Y el carro? Eso fue en agosto. Charlie, para ahorrar tiempo, dijo: «¿y si lo metemos por la playa?». Y bueno… <em>la chiva se engató.</em>" },
+      { n: "SOFY XV", e: "9 · SOFY (suave, íntimo)", t: "Pero ese mismo mes, Sofy, la quinceañera, fue <em>la reina de carnaval</em> que tanto soñó con su mamá, que ya no está con nosotros." },
+      { n: "RAPEROS", e: "10 · SEPTIEMBRE (con risa)", t: "En septiembre cumplimos siete años, ¿y qué hicimos? <em>Meternos a raperos.</em>" },
+      { n: "TERREMOTO", e: "11 · OCTUBRE (serio)", t: "Hasta que en octubre vino el terremoto. Y ahí <em>decidimos recoger donaciones</em> para ayudar a los que lo necesitaban, y tú también estuviste." },
+      { n: "PERRITO", e: "12 · EL PERRITO (con gracia)", t: "¿Y lo del perrito? Esa fue Velkis, porque le gritábamos <em>«¡muy bieeen, esooo!»</em>. Después, en noviembre, Vanessa celebró su cumpleaños con tremendo Level Up, Jhessielys se fue al viejo oeste, y cuando vinimos a ver, ya era diciembre, entre graduaciones y Navidad." },
+      { n: "TU MOMENTO", e: "13 · HÁBLALE A ESA PERSONA", t: "Así que si tú sales en uno de estos recuerdos, <em>cuéntame aquí abajo cuál fue tu momento.</em>" },
+      { n: "TODO", e: "14 · TODO A LO QUE NOS INVITASTE", t: "Porque mira todo a lo que nos invitaste: carreras, polleras, quinces, embarazos, baby showers, bautizos, cumpleaños… y hasta <em>dos prebodas</em> que todavía no te puedo enseñar." },
+      { n: "GRACIAS", e: "15 · GRACIAS (despacio)", t: "<em>Gracias, de corazón,</em> por dejarnos estar ahí." },
+      { n: "LA BODA", e: "16 · CIERRE (con picardía)", t: "Ahora solo nos falta la boda. Así que si te casas en el 2027… <em>ya tú sabes.</em>" }
+    ]
   }
 };
