@@ -133,5 +133,19 @@ window.NC_GUIONES = {
       { n: "ESCENA 7", e: "8 · GRACIAS (de corazón)", t: "Y a ti, gracias. Por acompañarnos este 2026. Por cada mensaje, por cada foto, por dejarnos entrar en tus momentos. <em>Gracias a ti… estamos aquí.</em>" },
       { n: "CIERRE", e: "9 · FELIZ NAVIDAD (con alegría)", t: "De parte de Nelson y Charlie: que nunca te falte a quien abrazar. <em>¡Feliz Navidad!</em>" }
     ]
+  },
+  "polleras": {
+    titulo: "Mil <b>Polleras</b>",
+    nombre: "Polleras voz",
+    escenas: [
+      { n: "1 MERY", e: "PARA HOY · MERY", t: "Imagínate esto: pasas horas vistiéndote. La pollera, los tembleques, las prendas, todo en su puesto. Y al final… <em>¿solo te quedan las fotos del celular?</em> A Mery no le pasó. Vino con su pollera, se sintió en confianza… <em>y no paraba de bailar.</em> Nosotros solo la guiamos." },
+      { n: "2 CIERRE", e: "PARA TODOS · CIERRE", t: "Así que si te vas a poner tu pollera en estas Mil Polleras… <em>comenta POLLERA</em> y te mando toda la info." },
+      { n: "3 LILIANA", e: "28 DE DICIEMBRE · LILIANA (con risa)", t: "Le dijimos: míralo con amor. Y no pudo… <em>le ganó la risa.</em> Y nosotros felices, porque eso es lo que buscamos: que te olvides de la cámara… <em>y seas tú.</em>" },
+      { n: "4 ARLINN", e: "1 DE ENERO · ARLINN", t: "¿Tú te pondrías una pollera con detalles negros? Arlinn sí. Y cuando pensábamos que no se podía ver mejor… <em>sacó un abanico naranja.</em> Negro y naranja, los colores de NC Studio. Imagínate nosotros. Ahora te toca a ti: ven con la tuya, <em>como a ti te gusta.</em>" },
+      { n: "5 LILIANA", e: "5 DE ENERO · FALTAN 11 DÍAS", t: "Faltan once días para las Mil Polleras… <em>¿y tú todavía buscando los tembleques?</em> Tranquila. Tú ocúpate de tu pollera, que de las fotos nos encargamos nosotros." },
+      { n: "6 LILIANA", e: "11 DE ENERO · TU ESPOSO (con picardía)", t: "Si tu esposo dice que no le gustan las fotos… <em>enséñale este video.</em> Mira a Tojin y a Liliana: él con su sombrero, ella con su pollera… <em>y los dos muertos de risa.</em> Dile que no duele." },
+      { n: "7 YERI", e: "12 DE ENERO · TUS PAPÁS (despacio)", t: "Tus papás tienen mil fotos tuyas. Pero dime… <em>¿cuántas tienen ellos dos, juntos?</em> La señora Yeri y el señor Pocho ya tienen las suyas. Este año, <em>regálaselas a los tuyos.</em>" },
+      { n: "8 MERY", e: "16 DE ENERO · HOY SE BAILA (con alegría)", t: "Hoy Las Tablas <em>se viste de pollera.</em> Así que goza, baila, y tómale una foto a tu abuela. Y cuando pase la bulla, si te la quieres volver a poner con calma… <em>aquí estamos.</em>" }
+    ]
   }
 };
