@@ -138,14 +138,20 @@ window.NC_GUIONES = {
     titulo: "Mil <b>Polleras</b>",
     nombre: "Polleras voz",
     escenas: [
-      { n: "1 MERY", e: "PARA HOY · MERY", t: "Imagínate esto: pasas horas vistiéndote. La pollera, los tembleques, las prendas, todo en su puesto. Y al final… <em>¿solo te quedan las fotos del celular?</em> A Mery no le pasó. Vino con su pollera, se sintió en confianza… <em>y no paraba de bailar.</em> Nosotros solo la guiamos." },
-      { n: "2 CIERRE", e: "PARA TODOS · CIERRE", t: "Así que si te vas a poner tu pollera en estas Mil Polleras… <em>comenta POLLERA</em> y te mando toda la info." },
-      { n: "3 LILIANA", e: "28 DE DICIEMBRE · LILIANA (con risa)", t: "Le dijimos: míralo con amor. Y no pudo… <em>le ganó la risa.</em> Y nosotros felices, porque eso es lo que buscamos: que te olvides de la cámara… <em>y seas tú.</em>" },
-      { n: "4 ARLINN", e: "1 DE ENERO · ARLINN", t: "¿Tú te pondrías una pollera con detalles negros? Arlinn sí. Y cuando pensábamos que no se podía ver mejor… <em>sacó un abanico naranja.</em> Negro y naranja, los colores de NC Studio. Imagínate nosotros. Ahora te toca a ti: ven con la tuya, <em>como a ti te gusta.</em>" },
-      { n: "5 LILIANA", e: "5 DE ENERO · FALTAN 11 DÍAS", t: "Faltan once días para las Mil Polleras… <em>¿y tú todavía buscando los tembleques?</em> Tranquila. Tú ocúpate de tu pollera, que de las fotos nos encargamos nosotros." },
-      { n: "6 LILIANA", e: "11 DE ENERO · TU ESPOSO (con picardía)", t: "Si tu esposo dice que no le gustan las fotos… <em>enséñale este video.</em> Mira a Tojin y a Liliana: él con su sombrero, ella con su pollera… <em>y los dos muertos de risa.</em> Dile que no duele." },
-      { n: "7 YERI", e: "12 DE ENERO · TUS PAPÁS (despacio)", t: "Tus papás tienen mil fotos tuyas. Pero dime… <em>¿cuántas tienen ellos dos, juntos?</em> La señora Yeri y el señor Pocho ya tienen las suyas. Este año, <em>regálaselas a los tuyos.</em>" },
-      { n: "8 MERY", e: "16 DE ENERO · HOY SE BAILA (con alegría)", t: "Hoy Las Tablas <em>se viste de pollera.</em> Así que goza, baila, y tómale una foto a tu abuela. Y cuando pase la bulla, si te la quieres volver a poner con calma… <em>aquí estamos.</em>" }
+      { n: "MERY 1", e: "HOY · MERY · GANCHO", t: "Si te vas a pasar horas vistiéndote de pollera… <em>que no te queden solo las fotos del celular.</em>" },
+      { n: "MERY 2", e: "HOY · MERY · TODO LO QUE LLEVA (con risa)", t: "Porque mira nada más: las prendas, los tembleques… y después, <em>a ver cómo te montas en el carro.</em>" },
+      { n: "MERY 3", e: "HOY · MERY · TE GUIAMOS", t: "Y si te da pena la cámara, tranquila. Nosotros te decimos <em>dónde va la mano</em> y para dónde mirar." },
+      { n: "COMENTA", e: "HOY Y TODOS LOS REELS · COMENTA POLLERA", t: "Si quieres las tuyas para Mil Polleras, <em>comenta POLLERA</em> y te mando toda la info." },
+      { n: "MERY 4", e: "HOY · MERY · BAILANDO (con alegría)", t: "Mery vino por unas fotos… <em>y no paraba de bailar.</em>" },
+      { n: "MERY 5", e: "HOY · MERY · CIERRE (despacio)", t: "Porque la pollera después se guarda… <em>pero la foto se queda en la sala.</em>" },
+      { n: "LILIANA 1", e: "28 DE DICIEMBRE · LILIANA (con risa)", t: "Le dijimos: míralo con amor. Y no pudo… <em>le ganó la risa.</em> Y nosotros felices, porque eso es lo que buscamos: que te olvides de la cámara… <em>y seas tú.</em>" },
+      { n: "ARLINN", e: "1 DE ENERO · ARLINN", t: "¿Tú te pondrías una pollera con detalles negros? Arlinn sí. Y cuando pensábamos que no se podía ver mejor… <em>sacó un abanico naranja.</em> Negro y naranja, los colores de NC Studio. Imagínate nosotros. Ahora te toca a ti: ven con la tuya, <em>como a ti te gusta.</em>" },
+      { n: "BETZY", e: "3 DE ENERO · BETZY DE GALA", t: "¿Y si ese día llueve? ¿O hace un calor que te corre el maquillaje? Tranquila, que también tenemos estudio. Betzy se hizo sus fotos adentro, con calma… <em>y mira esa pollera morada.</em>" },
+      { n: "LILIANA 2", e: "5 DE ENERO · FALTAN 11 DÍAS", t: "Faltan once días para las Mil Polleras… <em>¿y tú todavía buscando los tembleques?</em> Tranquila. Tú ocúpate de tu pollera, que de las fotos nos encargamos nosotros." },
+      { n: "MARYI", e: "10 DE ENERO · MARYI (suave)", t: "Toda de blanco, y con los tembleques de colores. No le hizo falta más. Eso tiene la pollera: <em>tú te la pones… y ya tienes la foto.</em>" },
+      { n: "LILIANA 3", e: "11 DE ENERO · TU ESPOSO (con picardía)", t: "Si tu esposo dice que no le gustan las fotos… <em>enséñale este video.</em> Mira a Tojin y a Liliana: él con su sombrero, ella con su pollera… <em>y los dos muertos de risa.</em> Dile que no duele." },
+      { n: "YERI", e: "12 DE ENERO · TUS PAPÁS (despacio)", t: "Tus papás tienen mil fotos tuyas. Pero dime… <em>¿cuántas tienen ellos dos, juntos?</em> La señora Yeri y el señor Pocho ya tienen las suyas. Este año, <em>regálaselas a los tuyos.</em>" },
+      { n: "MERY 16", e: "16 DE ENERO · HOY SE BAILA (con alegría)", t: "Hoy Las Tablas <em>se viste de pollera.</em> Así que goza, baila, y tómale una foto a tu abuela. Y cuando pase la bulla, si te la quieres volver a poner con calma… <em>aquí estamos.</em>" }
     ]
   },
   "gracias-2026": {
