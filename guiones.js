@@ -211,5 +211,16 @@ window.NC_GUIONES = {
       { n: "28/29", e: "28 · LAS BODAS (con picardía)", t: "Y ahora solo nos falta una cosa: <em>las bodas.</em>" },
       { n: "29/29", e: "29 · CIERRE (con picardía)", t: "Así que si te casas en el 2027, <em>ya sabes, llámanos.</em>" }
     ]
+  },
+  "gracias-2026-faltan": {
+    titulo: "Gracias 2026 <b>lo que falta</b>",
+    nombre: "Gracias 2026 lo que falta",
+    partes: true,
+    escenas: [
+      { n: "1/4", e: "1 · YASHIRI (con emoción)", t: "Y con Yashiri, nuestra cosplayer oficial, nos metimos en el mundo de <em>Pokémon y Dragon Ball.</em>" },
+      { n: "2/4", e: "2 · BOQUETE (contando el viaje)", t: "Y ese mismo mes nos fuimos <em>hasta Boquete</em> con Beshi, nuestra primera sesión fuera de Los Santos." },
+      { n: "3/4", e: "3 · SUEÑOS DE 15 (bonito)", t: "También cumplimos <em>Sueños de 15:</em> el de María, con sus caballos, y el de Sara, mágico y clásico, a su propio estilo." },
+      { n: "4/4", e: "4 · BEBÉS (con ternura)", t: "Y hasta <em>vimos nacer</em> a nuestros bebés NC, como Amelie y Angelito." }
+    ]
   }
 };
