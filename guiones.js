@@ -175,5 +175,41 @@ window.NC_GUIONES = {
       { n: "GRACIAS", e: "15 · GRACIAS (despacio)", t: "<em>Gracias, de corazón,</em> por dejarnos estar ahí." },
       { n: "LA BODA", e: "16 · CIERRE (con picardía)", t: "Ahora solo nos falta la boda. Así que si te casas en el 2027… <em>ya tú sabes.</em>" }
     ]
+  },
+  "gracias-2026-partes": {
+    titulo: "Gracias 2026 <b>por partes</b>",
+    nombre: "Gracias 2026 por partes",
+    partes: true,
+    escenas: [
+      { n: "1/29", e: "1 · GANCHO (con gracia)", t: "Este año lloramos en una sesión, se nos atascó el carro en la arena y hasta nos dijeron que le hablamos a la gente <em>como perrito.</em>" },
+      { n: "2/29", e: "2 · VEN (cómplice)", t: "Y aun así, <em>lo repetiríamos completito.</em> Ven, que te cuento." },
+      { n: "3/29", e: "3 · ENERO (arrancando)", t: "Resulta que enero arrancó con todo. La primera carrera del año fue en Agua Dulce, y luego de eso Ana Gabriela se metió en <em>Stranger Things.</em>" },
+      { n: "4/29", e: "4 · CASCADA (con risa)", t: "Y mi cumpleaños lo pasamos cruzando una finca entera, porque el Sueño de 15 de Dayana <em>era una cascada.</em>" },
+      { n: "5/29", e: "5 · FEBRERO (decidido)", t: "Entonces, en febrero dijimos: <em>es tiempo de mejorar para ustedes.</em> Y empezamos un curso de todo un año con Liz Pinto." },
+      { n: "6/29", e: "6 · COLORES (orgulloso)", t: "Con ella aprendimos muchas cosas, y de ahí llegaron nuestros colores, <em>el negro y el naranja,</em> que son hoy en día nuestra identidad." },
+      { n: "7/29", e: "7 · ESTRATEGIA (sigue la idea)", t: "Además de <em>una estrategia clara</em> para poder vender, que seguimos afinando." },
+      { n: "8/29", e: "8 · CAFÉ (suave)", t: "Mientras tanto, Sofy y Rafa nos demostraron que <em>el amor y el café van de la mano.</em>" },
+      { n: "9/29", e: "9 · MARZO (con ritmo)", t: "Y de ahí en adelante, el año comenzó a correr. En marzo terminamos en una cantera, por la graduación de <em>Yinela.</em>" },
+      { n: "10/29", e: "10 · LA BOTELLA (con risa)", t: "En abril, con Julissa, todo iba perfecto… <em>hasta que abrimos una botella.</em>" },
+      { n: "11/29", e: "11 · MERLY (despacio)", t: "Y en mayo llegó Merly. <em>Ahí fue que lloramos,</em> porque su mamá luchó muchos años contra el cáncer para poder verla convertida en la reina de su pueblo." },
+      { n: "12/29", e: "12 · AGUACERO (con ritmo)", t: "En junio, el aguacero en Canajagua <em>no nos dejó bajar del carro,</em> y en julio nos fuimos a la Whale Race." },
+      { n: "13/29", e: "13 · EL CARRO (con gracia)", t: "¿Y el carro? Eso fue en agosto. Charlie, para ahorrar tiempo, dijo: <em>«¿y si lo metemos a la playa?».</em>" },
+      { n: "14/29", e: "14 · LA CHIVA (remate)", t: "Bueno… <em>la chiva se engató.</em>" },
+      { n: "15/29", e: "15 · SOFY XV (suave, íntimo)", t: "Pero ese mismo mes, Sofy, la quinceañera, fue <em>la reina de carnaval</em> que su mamá, que ya no está con nosotros, tanto soñó." },
+      { n: "16/29", e: "16 · CORAZÓN (bajito)", t: "Eso me partió el corazón." },
+      { n: "17/29", e: "17 · RAPEROS (con risa)", t: "En septiembre cumplimos siete años, ¿y qué hicimos? <em>Nos metimos a raperos,</em> fuimos al Uverito Challenge y mi ahijada terminó trepada en un palo." },
+      { n: "18/29", e: "18 · NACIÓN DEL FUEGO (dramático)", t: "Hasta que <em>la Nación del Fuego atacó,</em> y con octubre llegó el terremoto." },
+      { n: "19/29", e: "19 · TERREMOTO (serio)", t: "Ahí todo cambió. La verdad que nos pegó muy duro, y <em>decidimos recoger donaciones</em> para ayudar a quienes más lo necesitaban." },
+      { n: "20/29", e: "20 · ESTUVISTE TÚ (de corazón)", t: "Y <em>ahí estuviste tú.</em> Muchas gracias." },
+      { n: "21/29", e: "21 · PERRITO (con gracia)", t: "Y lo del perrito, esa fue Velkis, que le gritábamos: <em>«¡muy bien, eso!».</em> Y ella nos dijo que le hablábamos como perrito a la gente." },
+      { n: "22/29", e: "22 · NOVIEMBRE (con ritmo)", t: "Después, en noviembre, Vanessa celebró su cumpleaños con <em>tremendo Level Up,</em> y Jhessielys se fue al viejo oeste." },
+      { n: "23/29", e: "23 · DICIEMBRE (sigue la idea)", t: "Y cuando vinimos a ver, ya era diciembre, y entre graduaciones y Navidad <em>se nos fue el año.</em>" },
+      { n: "24/29", e: "24 · TU MOMENTO (háblale a esa persona)", t: "Así que si tú sales en uno de estos recuerdos, <em>cuéntame aquí abajo cuál fue tu mejor momento.</em>" },
+      { n: "25/29", e: "25 · TODO (con ritmo)", t: "Porque mira, <em>tú nos invitaste a todo:</em> a carreras, mil polleras, 15 años, embarazos, baby shower, bautizos, cumpleaños…" },
+      { n: "26/29", e: "26 · PREBODAS (secreto)", t: "Y hasta <em>prebodas</em> que aún no te puedo enseñar." },
+      { n: "27/29", e: "27 · GRACIAS (despacio)", t: "Gracias por invitarnos, gracias por hacernos formar parte de tus recuerdos. Eso lo valoramos, uff, <em>muchísimo.</em>" },
+      { n: "28/29", e: "28 · LAS BODAS (con picardía)", t: "Y ahora solo nos falta una cosa: <em>las bodas.</em>" },
+      { n: "29/29", e: "29 · CIERRE (con picardía)", t: "Así que si te casas en el 2027, <em>ya sabes, llámanos.</em>" }
+    ]
   }
 };

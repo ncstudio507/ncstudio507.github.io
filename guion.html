@@ -68,6 +68,15 @@ input[type=range] { flex:1; min-width:0; accent-color:var(--nar); height:28px; }
 .msj { min-height:1.4em; font-weight:700; }
 .msj.ok { color:var(--verde); } .msj.mal { color:var(--rojo); }
 a.guardar { color:var(--nar); font-weight:800; text-align:center; }
+/* por partes (28-12-2026, solo guiones con partes:true): una frase a la vez, sin que corra solo */
+body.partes .guia { top:9%; } body.partes .sa { height:7%; } body.partes .sb { height:10%; }
+body.partes .rollo { transition:transform .25s; }
+body.partes .bloque { min-height:75vh; margin:0; }
+body.partes.grabando .ayuda { display:none; }
+body.partes .filaVel, .soloPartes { display:none; }
+body.partes .soloPartes { display:block; }
+body.partes #sigue { background:var(--nar); color:#1a1209; font-size:18px; padding:18px 8px; }
+body.partes #repite { font-size:16px; }
 @media (prefers-reduced-motion:reduce) { .linea { transition:none; } #rec::before { animation:none; } }
 </style>
 </head>
@@ -101,10 +110,12 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
   <div class="mando">
     <button id="play" aria-label="Grabar y empezar">● GRABAR</button>
     <div class="ajustes">
-      <label class="fila" for="vel"><span>Velocidad</span><input id="vel" type="range" min="20" max="120" step="2" value="52"><b id="velV">52</b></label>
+      <label class="fila filaVel" for="vel"><span>Velocidad</span><input id="vel" type="range" min="20" max="120" step="2" value="52"><b id="velV">52</b></label>
       <label class="fila" for="tam"><span>Letra</span><input id="tam" type="range" min="28" max="64" step="1" value="38"><b id="tamV">38</b></label>
     </div>
     <div class="lado">
+      <button class="chico soloPartes" id="repite" disabled>↺ REPETIR</button>
+      <button class="chico soloPartes" id="sigue" disabled>SIGUIENTE ▶</button>
       <button class="chico" id="terminar" disabled>■ Terminar</button>
       <button class="chico" id="inicio">↺ Inicio</button>
     </div>
@@ -136,6 +147,20 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
       (i < G.escenas.length - 1 ? '<span class="pausa">— pausa —</span>' : '') + '</div>';
   }).join('') + '<p class="fin">¡LISTO! Toca ■ Terminar</p>';
   var bloques = [].slice.call(rollo.querySelectorAll('.bloque'));
+  var PARTES = !!G.partes, GUIA = PARTES ? 0.09 : 0.36, repite = document.getElementById('repite'), sigue = document.getElementById('sigue');
+  if (PARTES) {
+    document.body.classList.add('partes');
+    [].forEach.call(rollo.querySelectorAll('.pausa'), function (p) { p.textContent = '— calla un segundo y toca SIGUIENTE —'; });
+    document.getElementById('ayuda').innerHTML = '<b>Toca ● GRABAR</b> y lee la frase. Calla un segundo, toca <b>SIGUIENTE</b>, respira y lee la otra. ¿Te trabaste? <b>REPETIR</b> y la dices completa. No para de grabar. Al final: <b>■ Terminar</b>.';
+  }
+  function parte() { return Math.max(0, bloques.findIndex(function (b) { return b.classList.contains('activo'); })); }
+  function encajar() { // la frase entera siempre cabe: baja la letra solo en las largas
+    bloques.forEach(function (b) {
+      var t = +tam.value, l = b.querySelector('.linea');
+      do { b.style.setProperty('--tam', t + 'px'); } while (l.offsetTop + l.offsetHeight - b.offsetTop > visor.clientHeight * 0.88 - 8 && --t >= 22);
+    });
+  }
+  function irA(i) { y = i >= bloques.length ? max() : bloques[i].offsetTop - visor.clientHeight * GUIA - 8; pintar(i); }
 
   function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardarLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -146,11 +171,12 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
   var grabador = null, flujo = null, trozos = [], tipo = '', segs = 0, tReloj = null, audioFinal = null;
 
   function max() { return Math.max(0, rollo.scrollHeight - visor.clientHeight * 0.75); }
-  function pintar() {
+  function pintar(fija) {
     y = Math.min(Math.max(0, y), max());
     rollo.style.transform = 'translateY(' + (-y) + 'px)';
-    var g = visor.getBoundingClientRect().top + visor.clientHeight * 0.36, activo = bloques[0];
+    var g = visor.getBoundingClientRect().top + visor.clientHeight * GUIA, activo = bloques[0];
     bloques.forEach(function (b) { if (b.getBoundingClientRect().top <= g + 10) activo = b; });
+    if (PARTES && typeof fija === 'number') activo = bloques[Math.min(fija, bloques.length - 1)]; // la animación aún no llega
     bloques.forEach(function (b) { b.classList.toggle('activo', b === activo); });
     escena.textContent = activo.getAttribute('data-n');
   }
@@ -159,10 +185,10 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
     document.documentElement.style.setProperty('--tam', tam.value + 'px');
     guardarLS('tpVel', vel.value); guardarLS('tpTam', tam.value); pintar();
   }
-  vel.oninput = ajustes; tam.oninput = ajustes;
+  vel.oninput = ajustes; tam.oninput = function () { var i = PARTES ? parte() : 0; ajustes(); if (PARTES) { encajar(); irA(i); } };
 
   function paso(t) {
-    if (!corriendo) return;
+    if (!corriendo || PARTES) return;
     var dt = ultimo ? (t - ultimo) / 1000 : 0; ultimo = t;
     y += vel.value * dt; pintar();
     if (y < max()) requestAnimationFrame(paso); else { corriendo = false; }
@@ -177,13 +203,14 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
     corriendo = true; ultimo = 0; luz(); requestAnimationFrame(paso);
     play.textContent = 'PAUSA'; play.classList.add('pausa-btn'); play.setAttribute('aria-label', 'Pausar');
     if (grabador && grabador.state === 'paused') grabador.resume();
-    recEt.classList.add('si'); relojOn(true); terminar.disabled = false;
+    recEt.classList.add('si'); relojOn(true); terminar.disabled = repite.disabled = sigue.disabled = false;
+    if (PARTES) { var i = parte(); document.body.classList.add('grabando'); encajar(); irA(i); }
   }
   function pausar() {
     corriendo = false; try { lock && lock.release(); } catch (e) {} lock = null;
     play.textContent = '● SEGUIR'; play.classList.remove('pausa-btn'); play.setAttribute('aria-label', 'Seguir grabando');
     if (grabador && grabador.state === 'recording') grabador.pause();
-    relojOn(false);
+    relojOn(false); repite.disabled = sigue.disabled = true;
   }
   function elegirTipo() {
     var t = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -218,12 +245,15 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
     });
   };
   function alerta(t) { document.getElementById('ayuda').innerHTML = '<b style="color:var(--rojo)">' + esc(t) + '</b>'; }
+  sigue.onclick = function () { irA(parte() + 1); };
+  repite.onclick = function () { var b = bloques[parte()].querySelector('.etq'); irA(parte()); if (!/otra vez/.test(b.textContent)) b.textContent += ' · otra vez'; };
   terminar.onclick = function () {
     pausar(); recEt.classList.remove('si'); terminar.disabled = true;
     if (grabador && grabador.state !== 'inactive') grabador.stop();
     if (flujo) flujo.getTracks().forEach(function (t) { t.stop(); });
   };
   function mostrarHoja() {
+    document.body.classList.remove('grabando');
     audioFinal = new Blob(trozos, { type: tipo });
     var url = URL.createObjectURL(audioFinal);
     document.getElementById('oir').src = url;
@@ -256,8 +286,8 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
     };
     fr.readAsDataURL(audioFinal);
   };
-  document.getElementById('otra').onclick = function () { hoja.hidden = true; y = 0; pintar(); grabador = null; };
-  document.getElementById('inicio').onclick = function () { if (!grabador || grabador.state === 'inactive') { y = 0; pintar(); } else { y = 0; pintar(); } };
+  document.getElementById('otra').onclick = function () { hoja.hidden = true; y = 0; pintar(); if (PARTES) irA(0); grabador = null; };
+  document.getElementById('inicio').onclick = function () { if (!grabador || grabador.state === 'inactive') { y = 0; pintar(); } else { y = 0; pintar(); } if (PARTES) irA(0); };
 
   var toque = null;
   visor.addEventListener('pointerdown', function (e) { if (!hoja.hidden) return; toque = { y0: e.clientY, base: y }; });
@@ -267,6 +297,11 @@ a.guardar { color:var(--nar); font-weight:800; text-align:center; }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && corriendo) luz(); });
   window.addEventListener('beforeunload', function (e) { if (trozos.length && hoja.hidden === false && !/✅/.test(msj.textContent)) { e.preventDefault(); e.returnValue = ''; } });
   ajustes();
+  if (PARTES) {
+    var acomodar = function () { var i = parte(); encajar(); irA(i); };
+    encajar(); irA(0); window.addEventListener('resize', acomodar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(acomodar);
+  }
 })();
 </script>
 </body>
