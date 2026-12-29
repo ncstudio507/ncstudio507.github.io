@@ -950,6 +950,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       ["pru", "📷 Fotos de prueba", x.kind !== "evento" && x.estado === "Confirmado"],
       ["fin", "🎁 Fotos finales", x.estado === "Confirmado"],
       ["saldo", "💵 Saldo cobrado", x.estado === "Confirmado" && !x.saldoPagado],
+      ["corr", x.saldoPagado ? "↩️ Volver a abonada / teléfono" : x.estado === "Confirmado" ? "✏️ Corregir abono o teléfono" : "📱 Cambiar teléfono", x.estado !== "No disponible"],
       ["rep", "🧮 Anotar repartición", !!x.saldoPagado && !x.reparto],
       ["gus", "📝 Gustos e ideas", !!x.gid],
       ["extras", "📸 Pago de fotos extra" + (x.extraFotos ? " (" + money(x.extraFotos.monto) + ")" : ""), !!(x.extraFotos && x.extraFotos.estado === "pendiente")],
@@ -974,6 +975,48 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     Array.prototype.forEach.call(app.querySelectorAll(".act"), function (b) { b.onclick = function () { detalle(x, b.getAttribute("data-k")); }; });
     if (cual) componer(x, cual);
   }
+  /* volver de pagada a abonada, poner el abono real y cambiar el teléfono (29-12-2026) */
+  function corregir(x, box) {
+    var N = function (s) { return Number(String(s || "").replace(/[^\d.]/g, "")) || 0; }, D = function (s) { return String(s || "").replace(/\D/g, ""); };
+    var conf = x.estado === "Confirmado", total = N(x.total), abono = N(x.abono), seguro = false;
+    box.innerHTML = '<section><h2>' + (x.saldoPagado ? "Volver a abonada o cambiar el teléfono" : conf ? "Corregir el abono o el teléfono" : "Cambiar el teléfono") + '</h2>' +
+      (x.saldoPagado ? '<label class="ck" for="rcv" style="display:flex;gap:10px;align-items:center"><input id="rcv" type="checkbox" style="width:22px;height:22px;flex:none">Volverla a abonada: el saldo queda pendiente</label>' : "") +
+      '<div class="g2">' + (conf ? '<label for="rca">¿Cuánto abonó de verdad? ($)<input id="rca" type="number" min="0" step="any" inputmode="decimal" value="' + abono + '"' + (x.saldoPagado ? " disabled" : "") + '></label>' : "") +
+      '<label for="rct">Teléfono<input id="rct" type="tel" inputmode="tel" autocomplete="off" value="' + esc(x.phone) + '"></label></div>' +
+      (x.firmado ? '<label class="ck" for="rcf" style="display:flex;gap:10px;align-items:center"><input id="rcf" type="checkbox" style="width:22px;height:22px;flex:none">Que firme otra vez con los datos corregidos</label>' : "") +
+      '<div id="rcs" class="hint" style="line-height:1.6"></div><button class="btn" id="rcok">Guardar</button><p class="err" id="rce"></p><p class="hint">Al cliente no le llega nada.</p></section>';
+    var est = function () { var v = !!($("rcv") && $("rcv").checked), a = $("rca") && !$("rca").disabled ? $("rca").value : ""; return { volver: v, abono: a, cA: a !== "" && Math.abs(Number(a) - abono) > 0.004, cT: D($("rct").value) !== D(x.phone) }; };
+    var pintar = function () {
+      if ($("rcv")) $("rca").disabled = !$("rcv").checked;
+      var s = est(), L = [], a = s.abono === "" ? abono : Number(s.abono);
+      if (s.volver || s.cA) L.push("Total " + money(total) + " · abonó <b>" + money(a) + "</b> · queda debiendo <b>" + money(Math.max(0, total - a)) + "</b>");
+      if (s.volver) L.push("Se quita el cobro del saldo de tus finanzas" + (x.reparto ? " y la repartición que anotaste" : "") + ".");
+      if (s.cT) L.push("El número pasa de " + esc(x.phone || "ninguno") + " a <b>" + esc($("rct").value) + "</b>. Su galería y sus avisos van con el número nuevo.");
+      if (s.cA || s.cT) L.push(x.firmado ? ($("rcf").checked ? "Sale un contrato nuevo para firmar. La copia firmada se guarda." : "El contrato firmado se queda como está, con los datos de antes.") : x.contrato ? "Sale un enlace nuevo del contrato. El anterior deja de servir." : "");
+      $("rcs").innerHTML = L.filter(String).join("<br>"); $("rcok").disabled = !(s.volver || s.cA || s.cT);
+      $("rcok").textContent = seguro ? "Sí, volverla a abonada" : "Guardar";
+    };
+    box.querySelector("section").oninput = function () { seguro = false; $("rce").textContent = ""; pintar(); };
+    pintar();
+    $("rcok").onclick = function () {
+      var s = est(), b = this;
+      if (s.volver && !seguro) { seguro = true; pintar(); $("rce").textContent = "Revisa los montos y toca otra vez para confirmar."; return; }
+      var mal = function (m) { seguro = false; pintar(); $("rce").textContent = m; };
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…'; $("rce").textContent = "";
+      call({ action: "res_corregir", pin: PIN, id: x.id, volver: s.volver, abono: s.volver || s.cA ? s.abono : undefined, tel: s.cT ? $("rct").value : undefined, refirmar: !!($("rcf") && $("rcf").checked) }).then(function (r) {
+        if (!r.ok) { mal(r.title + (r.html ? ". " + r.html : "")); return; }
+        try { localStorage.removeItem("ncCliCache"); } catch (e) {}
+        var ver = function (y) {
+          detalle(y);
+          $("cmp").innerHTML = '<div class="msg" style="text-align:left;line-height:1.6"><b class="pos">✓ ' + esc(r.title) + '</b><br>Abono ' + esc(r.abono) + ' · saldo ' + esc(r.saldo) + '<br>📱 ' + esc(r.phone) +
+            (r.contrato === "nuevo" ? "<br>El enlace del contrato cambió: mándale el nuevo desde «Contrato para firmar»." : r.contrato === "firmado" ? "<br>El contrato firmado sigue con los datos de antes." : "") + (r.notas || []).map(function (n) { return "<br>⚠️ " + esc(n); }).join("") + '</div>';
+          $("cmp").scrollIntoView({ block: "center", behavior: "smooth" });
+        };
+        call({ action: "clientes", pin: PIN }).then(function (r2) { LIST = r2.list || LIST; ver(LIST.filter(function (z) { return z.id === x.id; })[0] || x); }).catch(function () { ver(x); });
+      }).catch(function () { mal("No pudimos conectar. Revisa en la ficha si se guardó antes de repetir."); });
+    };
+    box.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
   function componer(x, k) {
     var box = $("cmp");
     if (k === "gus") { abrirGustos(x.gid); return; }
@@ -988,6 +1031,7 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
       box.scrollIntoView({ block: "start", behavior: "smooth" }); return;
     }
     if (k === "rep") { finanzas(x.id); return; }
+    if (k === "corr") { corregir(x, box); return; }
     if (k === "fecha") {
       box.innerHTML = '<section><h2>Cambiar la fecha</h2><p class="hint">Ahora: <b>' + esc(x.fecha) + '</b>. Puedes elegir cualquier día, antes o después de hoy (aunque ya haya pasado). Se mueve también en tu calendario' + (x.estado === "Confirmado" ? ' y se reagenda la entrega de las fotos' : '') + '. Al cliente no le llega nada.</p>' +
         '<div class="g2"><label for="nfd">Nueva fecha<input id="nfd" type="date" value="' + esc(x.dateIso || "") + '"></label><label for="nfh">Hora <small>(opcional)</small><input id="nfh" type="time" step="900"></label></div>' +
