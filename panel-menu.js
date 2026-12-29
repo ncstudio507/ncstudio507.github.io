@@ -6,6 +6,7 @@
     { k: 'agendar', i: '📅', t: 'Agendar', p: 'agendar.html', g: 'Trabajo' },
     { k: 'compromisos', i: '🗓️', t: 'Compromisos', p: 'agendar.html' },
     { k: 'clientes', i: '👥', t: 'Clientes', p: 'agendar.html' },
+    { k: 'contratos', i: '✍️', t: 'Contratos', p: 'agendar.html' },   // 29-12-2026 (Nelson)
     { k: 'galerias', i: '📸', t: 'Galerías', p: 'galeria-admin.html' },
     { k: 'pedidos', i: '🛒', t: 'Pedidos', p: 'galeria-admin.html' },   // 29-11-2026 (Nelson): de cualquier evento, no solo carreras
     { k: 'enviar', i: '✉️', t: 'Enviar', p: 'agendar.html', g: 'Comunicar' },

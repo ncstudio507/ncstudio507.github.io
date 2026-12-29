@@ -17,6 +17,7 @@ body{margin:0;background:#F2E4D2;font-family:Arial,Helvetica,sans-serif;color:#2
 .sign label{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.5;cursor:pointer}
 .sign input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:#F99824}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:6px;border:0;background:#F99824;color:#222020;font-weight:bold;font-size:16px;cursor:pointer;margin-top:18px}
+a.btn{text-decoration:none}.dl{display:grid;gap:10px;justify-items:start}.dl .btn{width:100%;max-width:420px;box-sizing:border-box;min-height:58px;font-size:18px}.dl a:not(.btn){color:inherit;font-size:14px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .sign label.fld{display:grid;cursor:default}.sign .fld input{width:100%;height:auto;min-height:48px;margin:0;box-sizing:border-box;accent-color:auto}
 .fld{display:grid;gap:6px;margin:0 0 14px;font-size:15px;font-weight:bold;color:#F2E4D2}.fld small{font-weight:400}.fld input{font:16px Arial,Helvetica,sans-serif;padding:11px 12px;border-radius:6px;border:1.5px solid #F2E4D2;background:#FEFEFE;color:#222020}
@@ -42,16 +43,20 @@ body{margin:0;background:#F2E4D2;font-family:Arial,Helvetica,sans-serif;color:#2
   var q = new URLSearchParams(location.search), id = q.get("id"), c = q.get("c");
   var app = document.getElementById("app");
   function msg(title, html, ok) { app.innerHTML = '<div class="msg' + (ok ? ' ok' : '') + '"><h2></h2><div></div></div>'; app.querySelector("h2").textContent = title; app.querySelector("h2").nextSibling.innerHTML = html; window.scrollTo(0, 0); }
+  // 29-12-2026: al firmar (o al volver a abrir un contrato firmado) se descarga el PDF en el celular
+  function dl(r) { var ok = function (u) { return /^https:\/\/drive\.google\.com\//.test(u || ""); }, h = function (u) { return u.replace(/&/g, "&amp;").replace(/"/g, "&quot;"); };
+    if (!ok(r.bajar)) return "";
+    return '<div class="dl"><a class="btn" href="' + h(r.bajar) + '">⬇️ Descargar mi contrato</a>' + (ok(r.pdf) ? '<a href="' + h(r.pdf) + '" target="_blank" rel="noopener">¿No baja? Ábrelo aquí</a>' : '') + '</div>'; }
   function call(body) { return fetch(SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
   if (!id || !c) { msg("Enlace incompleto", "Abre tu contrato desde el botón del correo que te enviamos."); return; }
   call({ action: "contrato", id: id, c: c }).then(function (r) {
     if (!r.ok) { msg(r.title || "No disponible", r.html || ""); return; }
     document.getElementById("css").textContent = r.css || "";
     app.innerHTML = '<div class="paper">' + r.html + '</div>' + (r.firmado
-      ? '<div class="sign"><b style="font-size:18px">✅ Este contrato ya está firmado.</b><div class="note">Te enviamos una copia en PDF a tu correo.</div></div>'
+      ? '<div class="sign"><b style="font-size:18px">✅ Este contrato ya está firmado.</b>' + dl(r) + (r.correo ? '<div class="note">También te enviamos una copia en PDF a tu correo.</div>' : '') + '</div>'
       : '<div class="sign"><label class="fld" for="fir">Nombre completo de quien firma <small>(si es otra persona, por ejemplo mamá o papá, escribe su nombre)</small><input id="fir" autocomplete="name"></label>' +
         '<label class="fld" for="ced">Cédula de quien firma<input id="ced" autocomplete="off" placeholder="Ej.: 7-123-456"></label><label><input type="checkbox" id="acepto"><span>He leído y <b>acepto los términos y condiciones</b> de este contrato. Entiendo que presionar «Enviar confirmación» equivale a mi firma.</span></label>' +
-        '<button class="btn" id="enviar" disabled>Enviar confirmación</button><p class="err" id="ferr"></p><div class="note">Se registrará tu nombre, tu correo, la fecha y la hora de tu aceptación. Recibirás una copia en PDF.</div></div>');
+        '<button class="btn" id="enviar" disabled>Enviar confirmación</button><p class="err" id="ferr"></p><div class="note">Se registrará tu nombre, tu correo, la fecha y la hora de tu aceptación. Al firmar podrás descargar tu copia en PDF.</div></div>');
     var chk = document.getElementById("acepto"), btn = document.getElementById("enviar");
     if (!chk) return;
     var fir = document.getElementById("fir"), ced = document.getElementById("ced");
@@ -65,7 +70,7 @@ body{margin:0;background:#F2E4D2;font-family:Arial,Helvetica,sans-serif;color:#2
       if (r.faltaCedula && ced.value.replace(/[^0-9A-Za-z]/g, "").length < 4) { fe.textContent = "Escribe la cédula de quien firma."; ced.focus(); return; }
       fe.textContent = "";
       btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Firmando…';
-      call({ action: "firmar", id: id, c: c, acepto: true, firmante: fir.value.trim(), cedula: ced.value.trim() }).then(function (x) { if (!x.ok && /cédula/i.test(x.title || "")) { btn.disabled = false; btn.textContent = "Enviar confirmación"; ced.parentNode.style.display = ""; document.getElementById("ferr").textContent = x.html || x.title; return; } msg(x.title || "Listo", x.html || "", x.ok); })
+      call({ action: "firmar", id: id, c: c, acepto: true, firmante: fir.value.trim(), cedula: ced.value.trim() }).then(function (x) { if (!x.ok && /cédula/i.test(x.title || "")) { btn.disabled = false; btn.textContent = "Enviar confirmación"; ced.parentNode.style.display = ""; document.getElementById("ferr").textContent = x.html || x.title; return; } msg(x.title || "Listo", (x.html || "") + dl(x), x.ok); })
         .catch(function () { btn.disabled = false; btn.textContent = "Enviar confirmación"; alert("No pudimos conectar. Revisa tu internet e inténtalo de nuevo."); });
     };
   }).catch(function () { msg("No pudimos cargar tu contrato", "Revisa tu internet y vuelve a abrir el enlace."); });

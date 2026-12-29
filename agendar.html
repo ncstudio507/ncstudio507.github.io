@@ -203,7 +203,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
 <nav class="tabs" id="tabs" hidden><button id="tA" aria-pressed="true">Agendar</button><button id="tK" aria-pressed="false">Compromisos</button><button id="tC" aria-pressed="false">Clientes</button><button id="tF" aria-pressed="false">Finanzas</button><button id="tP" aria-pressed="false">Publicar</button><button id="tE" aria-pressed="false">Enviar</button><a class="tlink" href="galeria-admin.html" title="Carreras y galerías de la Zona VIP">📸 Galerías</a></nav>
 <div class="bar"></div>
 <main id="app"></main>
-<script src="panel-menu.js?v=20261129"></script>
+<script src="panel-menu.js?v=20261229"></script>
 <script>
 (function () {
   var SCRIPT = "https://script.google.com/macros/s/AKfycbzaT3OjIAFX5CET8Opyjnehye_XOfdI_kwA0DxEDusXzCzesOtffZUwsvE2-IbEp4yvIQ/exec";
@@ -216,7 +216,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
   // 02-12-2026 (velocidad): lo que se actualiza por detrás, mientras ya ves lo guardado, no saca la camarita que tapa la pantalla
   function callQuieto(body, quieto) { return quieto && window.NC_CARGA ? NC_CARGA.silencio(function () { return call(body); }) : call(body); }
   var TOQUES = 0; document.addEventListener("pointerdown", function () { TOQUES++; }, true); document.addEventListener("keydown", function () { TOQUES++; }, true);
-  var SOLO_LEEN = /^(fin_list|fin_report|clientes|agenda|cal_manual|avatares|cod_lista|pap_lista|adm_pregunta|codigo|base|int_lista|pub_list|pub_ent|pub_fotos|pub_vista|pub_foto|pub_portadas|gustos_lista|vip_estados|perfil)$/;
+  var SOLO_LEEN = /^(contrato_buscar|contrato_necty|contrato_necty_ver|fin_list|fin_report|clientes|agenda|cal_manual|avatares|cod_lista|pap_lista|adm_pregunta|codigo|base|int_lista|pub_list|pub_ent|pub_fotos|pub_vista|pub_foto|pub_portadas|gustos_lista|vip_estados|perfil)$/;
   function call(body) { if (body && !SOLO_LEEN.test(body.action)) { try { localStorage.removeItem("ncFinCache"); } catch (e) {} } return fetch(SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
   function getPin() { try { return localStorage.getItem("ncPin") || ""; } catch (e) { return ""; } }
   function setPin(v) { try { if (v) localStorage.setItem("ncPin", v); else localStorage.removeItem("ncPin"); } catch (e) {} }
@@ -242,6 +242,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
     NCPanel.al("publicar", function () { PV = null; publicar(); });
     NCPanel.al("enviar", function () { enviar(); });
     NCPanel.al("instagram", function () { instagram(); });
+    NCPanel.al("contratos", function () { contratos(); });
     NCPanel.al("codigos", function () { form(); codigos(); NCPanel.marcar("codigos"); });
     NCPanel.al("papelera", function () { form(); papelera(); NCPanel.marcar("papelera"); });
     NCPanel.al("salir", function () { salir.click(); });
@@ -261,7 +262,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-c
       var hc = (location.hash || "").slice(1);
       if (hc === "clientes-base") { baseCli(); return; }
       if (hc === "clientes-int") { interesados(); return; }
-      var h = window.NCPanel ? NCPanel.pedido() : "", acciones = { compromisos: compromisos, clientes: clientes, finanzas: function () { FE = null; finanzas(); }, publicar: function () { PV = null; publicar(); }, enviar: enviar, instagram: instagram,
+      var h = window.NCPanel ? NCPanel.pedido() : "", acciones = { compromisos: compromisos, clientes: clientes, finanzas: function () { FE = null; finanzas(); }, publicar: function () { PV = null; publicar(); }, enviar: enviar, instagram: instagram, contratos: contratos,
         codigos: function () { form(); codigos(); NCPanel.marcar("codigos"); }, papelera: function () { form(); papelera(); NCPanel.marcar("papelera"); } };
       (acciones[h] || form)();
     }
@@ -3161,6 +3162,169 @@ var EXP_CUMPLE = ["levelup", "estudio", "suenos", "bebe"];
     box.innerHTML = '<div class="msg"><span class="spin"></span>Cargando clientes…</div>';
     call({ action: "clientes", pin: PIN }).then(function (r) { LIST = r.list || []; YAPPY = r.yappy || YAPPY; pinta(); }).catch(function () { box.innerHTML = '<div class="msg">No pudimos conectar.</div>'; });
   }
+  /* ===================== CONTRATOS (29-12-2026, Nelson): teléfono → su reserva → cambiar → enlace para firmar ===================== */
+  var CTEL = "";
+  function ctMarcar() { $("tabs").hidden = false; ["A", "K", "C", "F", "P", "E"].forEach(function (k) { $("t" + k).setAttribute("aria-pressed", "false"); }); if (window.NCPanel) { NCPanel.mostrar(true); NCPanel.marcar("contratos"); } }
+  function contratos() {
+    ctMarcar(); salir.hidden = false;
+    app.innerHTML = '<section><h2>Contratos</h2><p class="hint">Escribe el teléfono de la persona y te traigo su reserva para revisar o cambiar su contrato.</p>' +
+      '<form id="ctf" style="display:grid;gap:12px"><label for="ctt">Teléfono<input id="ctt" type="tel" inputmode="tel" autocomplete="off" placeholder="6123-4567"></label><button class="btn" id="ctb">Buscar su reserva</button></form><p class="err" id="cte" role="alert"></p></section><div id="ctr" style="display:grid;gap:10px"></div>';
+    $("ctt").value = CTEL;
+    $("ctf").onsubmit = function (ev) {
+      ev.preventDefault(); var t = $("ctt").value.trim(), b = $("ctb"); $("cte").textContent = ""; $("ctr").innerHTML = "";
+      if (t.replace(/\D/g, "").length < 7) { $("cte").textContent = "Escribe el número completo."; return; }
+      CTEL = t; b.disabled = true; b.innerHTML = '<span class="spin"></span>Buscando…';
+      call({ action: "contrato_buscar", pin: PIN, tel: t }).then(function (r) {
+        if (r.title === "PIN incorrecto") { setPin(""); pinView("El PIN cambió. Vuelve a entrar."); return; }
+        if (!$("ctb")) return;
+        b.disabled = false; b.textContent = "Buscar su reserva";
+        if (!r.ok) { $("cte").textContent = r.title || "No se pudo buscar."; return; }
+        if (!r.list.length) {
+          $("ctr").innerHTML = '<div class="msg">Ese número no tiene ninguna reserva.<br><button class="btn2" id="ctn" style="margin-top:10px">➕ Hacer un contrato nuevo</button></div>';
+          $("ctn").onclick = function () { NUEVO_CONTRATO = true; formRapido({}); }; return;
+        }
+        if (r.list.length === 1) { contratoEditar(r.list[0]); return; }
+        $("ctr").innerHTML = '<p class="hint">Tiene ' + r.list.length + ' reservas. ¿Cuál es?</p>';
+        r.list.forEach(function (x) { var c = document.createElement("button"); c.className = "cl"; c.innerHTML = ctChip(x) + "<b>" + esc(x.name) + "</b><span>" + esc(x.service) + "</span><span>" + esc(x.fecha) + "</span>"; c.onclick = function () { contratoEditar(x); }; $("ctr").appendChild(c); });
+      }).catch(function () { if (!$("ctb")) return; b.disabled = false; b.textContent = "Buscar su reserva"; $("cte").textContent = "No pudimos conectar. Inténtalo de nuevo."; });
+    };
+  }
+  function ctChip(x) { return x.firmado ? '<span class="chip ok">✓ Firmado' + (x.firmadoEl ? " el " + esc(x.firmadoEl) : "") + '</span>' : '<span class="chip wait">Falta la firma</span>'; }
+  function ctExtras(t) { return t.split("\n").map(function (s) { s = s.trim(); var i = s.lastIndexOf(" = "); return i < 0 ? { name: s, price: "" } : { name: s.slice(0, i).trim(), price: s.slice(i + 3).trim() }; }).filter(function (e) { return e.name; }); }
+  function ctLineas(t) { return t.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
+  function contratoEditar(x, aviso) {
+    ctMarcar(); window.scrollTo(0, 0);
+    var inp = function (id, lb, v, at) { return '<label for="' + id + '">' + lb + '<input id="' + id + '" value="' + esc(v) + '" autocomplete="off" ' + (at || "") + '></label>'; };
+    var area = function (id, lb, v, h) { return '<label for="' + id + '">' + lb + '<textarea id="' + id + '" style="min-height:' + h + 'px">' + esc(v) + '</textarea></label>'; };
+    app.innerHTML = '<button class="back" id="ctk">‹ Buscar otro teléfono</button>' +
+      '<section>' + ctChip(x) + '<h2>Contrato de ' + esc(x.name) + '</h2><p class="hint">' + esc(x.id + " · " + x.service + " · " + x.fecha + " · 📱 " + x.phone) + '</p>' +
+      (x.firmado && x.pdf ? '<a class="btn2" href="' + esc(x.pdf) + '" target="_blank" rel="noopener" style="text-decoration:none">Ver el contrato firmado ↗</a>' : "") +
+      (x.anteriores || []).filter(function (a) { return a.pdf; }).map(function (a) { return '<a class="hint" href="' + esc(a.pdf) + '" target="_blank" rel="noopener">Versión firmada anterior' + (a.fecha ? " (" + esc(a.fecha) + ")" : "") + ' ↗</a>'; }).join("") +
+      '<div id="ctl"></div></section>' +
+      '<section><h2>🤖 Explícale a Necty</h2><label for="cn_txt">¿Qué quieres en este contrato? <small>(escríbelo o díctalo como te salga)</small><textarea id="cn_txt" style="min-height:120px" maxlength="3000" placeholder="Ej.: súmale maquillaje por $30, la sesión es en El Arenal a las 4 de la tarde y el saldo lo paga en dos partes"></textarea></label>' +
+      '<button class="btn" id="cn_go">Que Necty lo arregle</button><div id="cn_res" role="status"></div><p class="hint">Necty llena los campos de abajo. Tú los revisas y guardas.</p></section>' +
+      '<section><h2>Quién firma</h2><div class="g2">' + inp("c_name", "Nombre del cliente", x.name) + inp("c_email", "Correo", x.email, 'type="email"') + '</div><div class="g2">' +
+      inp("c_firmante", "Firma otra persona <small>(ej. mamá o papá)</small>", x.firmante) + inp("c_cedula", "Cédula de quien firma <small>(si falta, se le pide al firmar)</small>", x.cedula) + '</div></section>' +
+      '<section><h2>Servicio</h2>' + inp("c_service", "Paquete o servicio", x.service) + '<div class="g2">' + inp("c_fecha", "Fecha", x.dateIso, 'type="date"') + inp("c_hora", "Hora", x.hora, 'type="time"') + '</div>' + inp("c_place", "Lugar", x.place) +
+      '<div class="g2">' + inp("c_horas", "Duración en horas", x.durationMin ? Math.round(x.durationMin / 60 * 100) / 100 : "", 'type="number" min="0" max="24" step="any" inputmode="decimal"') + inp("c_photos", "Fotos editadas", x.photos) + '</div>' +
+      area("c_includes", "Qué incluye <small>(una cosa por línea)</small>", x.includes.join("\n"), 170) +
+      area("c_extras", "Extras <small>(uno por línea: Maquillaje = $30)</small>", x.extras.map(function (e) { return e.name + (e.price ? " = " + e.price : ""); }).join("\n"), 90) + '</section>' +
+      '<section><h2>Precio</h2><div class="g2">' + inp("c_total", "Total ($)", x.total, 'type="number" min="0" step="any" inputmode="decimal"' + (x.pagado ? " disabled" : "")) + inp("c_abono", "Abono ($)", x.abono, 'type="number" min="0" step="any" inputmode="decimal"' + (x.abonado || x.pagado ? " disabled" : "")) + '</div>' +
+      '<p class="hint" id="c_saldo"></p><p class="hint">' + (x.pagado ? "Ya está pagado completo: el precio no se cambia aquí." : x.abonado ? "El abono ya se recibió, por eso no se cambia. " : "⚠️ Todavía no tiene el abono marcado, y el contrato dice que ya abonó. ") + (x.pagado ? "" : "Si agregas un extra, cambia también el total.") + '</p></section>' +
+      '<section><h2>Acuerdos especiales</h2>' + area("c_acuerdos", "Algo que solo aplica a este cliente <small>(opcional; sale como una cláusula más)</small>", x.acuerdos, 90) + '</section>' +
+      '<section><h2>Cláusulas</h2><p class="hint">Tócalas solo si quieres cambiar el texto de siempre. Si dejas una vacía, no sale en el contrato.</p>' + x.clausulas.map(function (q) {
+        return '<details class="igdesp"><summary><span class="t">' + esc(q.t) + '</span><small id="cs_' + q.k + '"></small></summary><div class="b">' + area("cl_" + q.k, "Texto <small>(• al inicio = lista)</small>", q.x, 150) + '<button class="btn2" type="button" data-cb="' + q.k + '">Volver al texto de siempre</button></div></details>'; }).join("") + '</section>' +
+      '<section><div id="c_av"></div><button class="btn" id="ctg"></button><p class="err" id="ctx" role="alert"></p><p class="hint">Al cliente no le llega nada hasta que tú le mandes el enlace.</p></section>';
+    $("ctk").onclick = contratos;
+    var TX = ["name", "email", "firmante", "cedula", "service", "place", "photos", "hora", "fecha", "acuerdos"], seguro = false;
+    function valor(k) { return $("c_" + k).value.trim(); }
+    var antes = {}; TX.concat(["horas", "includes", "extras", "total", "abono"]).forEach(function (k) { antes[k] = valor(k); });
+    var CLA = {}; x.clausulas.forEach(function (q) { CLA[q.k] = q; });
+    function cla(k) { return $("cl_" + k).value.trim(); }
+    var claAntes = {}; Object.keys(CLA).forEach(function (k) { claAntes[k] = cla(k); });
+    function cambios() {
+      var c = {}, m = function (k) { return valor(k) !== antes[k]; };
+      Object.keys(CLA).forEach(function (k) { if (cla(k) !== claAntes[k]) { c.clausulas = c.clausulas || {}; c.clausulas[k] = cla(k) === CLA[k].base.trim() ? null : cla(k); } });
+      TX.forEach(function (k) { if (m(k)) c[k] = valor(k); });
+      if (m("horas")) c.durationMin = Math.round(num(valor("horas")) * 60);
+      if (m("includes")) c.includes = ctLineas(valor("includes"));
+      if (m("extras")) c.extras = ctExtras(valor("extras"));
+      if (m("total")) c.total = num(valor("total"));
+      if (m("abono")) c.abono = num(valor("abono"));
+      return c;
+    }
+    function pintar() {
+      var ch = cambios(), cc = ch.clausulas || {}, ojo = [];
+      Object.keys(CLA).forEach(function (k) { $("cs_" + k).textContent = !cla(k) ? "no va" : k in cc ? "cambiada" : CLA[k].propia ? "a tu manera" : ""; });
+      if (("total" in ch || "abono" in ch) && CLA.saldo.propia && !("saldo" in cc)) ojo.push("Cambiaste el precio: revisa también la cláusula «Pago del saldo».");
+      if ("place" in ch && CLA.locacion.propia && !("locacion" in cc)) ojo.push("Cambiaste el lugar: revisa también la cláusula «Locación».");
+      var hay = Object.keys(cambios()).length > 0, b = $("ctg");
+      $("c_saldo").innerHTML = "Saldo: <b>" + money(num(valor("total")) - num(valor("abono"))) + "</b>";
+      b.hidden = !hay && (x.firmado || !!x.link);
+      b.textContent = !hay ? "Generar el enlace para firmar" : x.firmado ? (seguro ? "Sí, cambiarlo y pedir la firma otra vez" : "Guardar los cambios") : "Guardar y generar el enlace";
+      $("c_av").innerHTML = !hay ? "" : x.firmado ? '<p class="err"><b>Este contrato ya está firmado.</b> Si lo cambias, tiene que firmarlo otra vez. La copia firmada de ahora se guarda.</p>' : x.link ? '<p class="hint">Al guardar sale un enlace nuevo y el anterior deja de servir.</p>' : "";
+      if (ojo.length) $("c_av").innerHTML += '<p class="err">' + ojo.map(esc).join("<br>") + '</p>';
+      if ($("ctl")) $("ctl").hidden = hay;   // con cambios sin guardar no se manda el enlace viejo
+    }
+    app.oninput = function (ev) {
+      if (!$("ctg")) { app.oninput = null; return; }
+      if (!/^(c|cl)_/.test(ev.target.id || "")) return;
+      ev.target.style.boxShadow = "";
+      if (ev.target.id === "c_total" && !x.abonado && !x.pagado) $("c_abono").value = Math.round(num(valor("total")) * 50) / 100;
+      seguro = false; pintar();
+    };
+    if (x.link) ctEnlace(x, aviso);
+    pintar();
+    Array.prototype.forEach.call(app.querySelectorAll("[data-cb]"), function (b) { b.onclick = function () { var k = b.getAttribute("data-cb"); $("cl_" + k).value = CLA[k].base; seguro = false; pintar(); }; });
+    /* Explícale a Necty: manda lo que escribiste y lo que hay en los campos; vuelve una propuesta y se llenan */
+    function poner(id, v) { var e = $(id); if (!e || e.disabled) return; v = String(v == null ? "" : v); if (e.value.trim() === v.trim()) return; e.value = v; e.style.boxShadow = "0 0 0 3px var(--accent)"; var d = e.closest("details"); if (d) d.open = true; }
+    function aplicar(c) {
+      ["name", "email", "firmante", "cedula", "service", "place", "photos", "hora", "fecha", "acuerdos"].forEach(function (k) { if (typeof c[k] === "string") poner("c_" + k, c[k]); });
+      if (c.horas != null) poner("c_horas", c.horas);
+      if (Array.isArray(c.includes)) poner("c_includes", c.includes.join("\n"));
+      if (Array.isArray(c.extras)) poner("c_extras", c.extras.map(function (e) { return e.name + (e.price ? " = " + e.price : ""); }).join("\n"));
+      if (c.total != null) { poner("c_total", c.total); if (c.abono == null && !x.abonado && !x.pagado) poner("c_abono", Math.round(num(valor("total")) * 50) / 100); }
+      if (c.abono != null) poner("c_abono", c.abono);
+      Object.keys(c.clausulas || {}).forEach(function (k) { if (CLA[k]) poner("cl_" + k, c.clausulas[k]); });
+      seguro = false; pintar();
+    }
+    $("cn_go").onclick = function () {
+      var caja = $("cn_txt"), b = this, res = $("cn_res"), t = caja.value.trim(); if (!t) { res.innerHTML = '<p class="err">Escríbele qué quieres en el contrato.</p>'; caja.focus(); return; }
+      var cl = {}; Object.keys(CLA).forEach(function (k) { cl[k] = cla(k); });
+      // la cédula, el correo y el teléfono no se le mandan: solo si ya están
+      var actual = { tipo: x.kind === "evento" ? "evento" : "sesión", abonado: x.abonado, pagado: x.pagado, tieneCedula: !!valor("cedula"), tieneCorreo: !!valor("email"), name: valor("name"), firmante: valor("firmante"), service: valor("service"), fecha: valor("fecha"), hora: valor("hora"), place: valor("place"), horas: num(valor("horas")), photos: valor("photos"),
+        includes: ctLineas(valor("includes")), extras: ctExtras(valor("extras")), total: num(valor("total")), abono: num(valor("abono")), acuerdos: valor("acuerdos"), clausulas: cl };
+      var fin = function (h) { if (caja !== $("cn_txt")) return; b.disabled = false; b.textContent = "Que Necty lo arregle"; res.innerHTML = h; }, mal = function (m) { fin('<p class="err">' + esc(m) + '</p>'); }, desde = Date.now(), fallos = 0;
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Necty lo está leyendo…'; res.innerHTML = "";
+      call({ action: "contrato_necty", pin: PIN, id: x.id, texto: t, actual: actual }).then(function (r) {
+        if (!r.ok) { mal(r.title || "No se pudo mandar."); return; }
+        (function ver() {
+          if (caja !== $("cn_txt")) return;   // te fuiste a otra pantalla
+          callQuieto({ action: "contrato_necty_ver", pin: PIN, pedido: r.pedido }, true).then(function (v) {
+            if (caja !== $("cn_txt")) return; fallos = 0;
+            if (!v.ok) { mal(v.title || "Se venció. Mándalo otra vez."); return; }
+            if (!v.listo) {
+              var s = (Date.now() - desde) / 1000;
+              if (s > 100 && !v.pc) { mal("Tu PC no contesta: puede estar apagada. Préndela y prueba otra vez, o cambia los campos a mano."); return; }
+              if (s > 300) { mal("Necty se tardó demasiado. Prueba otra vez o cambia los campos a mano."); return; }
+              setTimeout(ver, 3000); return;
+            }
+            var p = v.propuesta || {}; if (p.error) { mal(p.error); return; }
+            aplicar(p.cambios || {});
+            var hizo = (p.resumen || []).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
+            fin('<div class="card2">' + (hizo ? '<b class="pos">✓ Necty cambió esto:</b><ul style="margin:0;padding-left:20px;line-height:1.6">' + hizo + '</ul><span class="hint">Quedó marcado en naranja. Todavía no está guardado: revísalo y toca el botón de guardar al final.</span>' : "") +
+              (p.duda ? '<b>🤔 Necty pregunta:</b><span>' + esc(p.duda) + '</span><span class="hint">Contéstale en el cuadro y tócalo otra vez.</span>' : "") + (!hizo && !p.duda ? "Necty no encontró nada que cambiar." : "") +
+              (Object.keys(cambios()).length ? '<button class="btn2" id="cn_ir" type="button">Ir a guardar ↓</button>' : "") + '</div>');
+            if (!p.duda) caja.value = "";
+            if ($("cn_ir")) $("cn_ir").onclick = function () { $("ctg").scrollIntoView({ block: "center", behavior: "smooth" }); };
+          }).catch(function () { if (++fallos < 5) setTimeout(ver, 4000); else mal("No pudimos conectar. Revisa tu internet."); });
+        })();
+      }).catch(function () { mal("No pudimos conectar. Revisa tu internet."); });
+    };
+    $("ctg").onclick = function () {
+      var c = cambios(), b = this, hay = Object.keys(c).length > 0; $("ctx").textContent = "";
+      if (hay && x.firmado && !seguro) { seguro = true; pintar(); return; }
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…';
+      call({ action: "contrato_guardar", pin: PIN, id: x.id, cambios: c, refirmar: !!(x.firmado && seguro) }).then(function (r) {
+        if (r.title === "PIN incorrecto") { setPin(""); pinView("El PIN cambió. Vuelve a entrar."); return; }
+        if (r.ok) LIST = null;
+        if (!$("ctg")) return;
+        b.disabled = false; seguro = false; pintar();
+        if (!r.ok) { $("ctx").textContent = (r.title || "No se pudo guardar") + (r.html ? ". " + r.html : ""); return; }
+        contratoEditar(r.reserva, r.cambio ? "Cambios guardados. Este es su enlace nuevo:" : "Enlace listo:");
+      }).catch(function () { if (!$("ctg")) return; b.disabled = false; pintar(); $("ctx").textContent = "No pudimos conectar. Busca el teléfono otra vez para ver si se guardó."; });
+    };
+  }
+  function ctEnlace(x, aviso) {
+    $("ctl").innerHTML = (aviso ? '<div class="card2"><b class="pos">✓ ' + esc(aviso) + '</b>' : '<details class="igdesp"><summary><span class="t">🔗 Su enlace para firmar</span></summary><div class="b">') + '<input id="ctu" readonly aria-label="Enlace para firmar"><div class="row"><button class="btn2" id="ctc">Copiar enlace</button><a class="btn2" id="cto" target="_blank" rel="noopener" style="text-decoration:none">Ver el contrato ↗</a></div>' +
+      '<label for="ctm">Mensaje para WhatsApp<textarea id="ctm" style="min-height:170px"></textarea></label><a class="wa" id="ctw" target="_blank" rel="noopener">Enviar por WhatsApp a ' + esc(first(x.name)) + '</a></div>' + (aviso ? "" : "</details>");
+    $("ctu").value = x.link; $("cto").href = x.link;
+    $("ctm").value = "¡Hola, " + first(x.name) + "! ✍️ Te comparto tu contrato de *" + x.service + "* (" + x.fecha + ").\n\nLéelo y fírmalo aquí: marca «Acepto» y presiona «Enviar confirmación» 👇\n" + x.link + "\n\nApenas firmes, ahí mismo lo puedes descargar en tu celular. ¡Cualquier duda, quedamos a la orden! — Nelson y Charlie · NC Studio";
+    var up = function () { $("ctw").href = "https://wa.me/" + wnum(x.phone) + "?text=" + encodeURIComponent($("ctm").value); }; $("ctm").oninput = up; up();
+    $("ctc").onclick = function () { var b = this, ok = function () { b.textContent = "✓ Copiado"; }, plan = function () { $("ctu").select(); try { if (document.execCommand("copy")) ok(); } catch (e) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(x.link).then(ok, plan); else plan(); };
+  }
+
   var NUEVO_CONTRATO = false;
   function contratoDe(x, auto) {
     tab("E"); EV2 = "contrato";
