@@ -222,5 +222,67 @@ window.NC_GUIONES = {
       { n: "3/4", e: "3 · SUEÑOS DE 15 (bonito)", t: "También cumplimos <em>Sueños de 15:</em> el de María, con sus caballos, y el de Sara, mágico y clásico, a su propio estilo." },
       { n: "4/4", e: "4 · BEBÉS (con ternura)", t: "Y hasta <em>vimos nacer</em> a nuestros bebés NC, como Amelie y Angelito." }
     ]
+  },
+  "polleras-1": {
+    titulo: "Polleras · <b>tanda 1</b>",
+    nombre: "Polleras tanda 1",
+    partes: true,
+    escenas: [
+      { n: "1/14", e: "DIABLO · 1 de 4 (con risa)", t: "Resulta que terminamos la sesión, y el Diablo Tun Tun solo quería una cosa: <em>su cajita feliz.</em>" },
+      { n: "2/14", e: "DIABLO · 2 de 4 (como chisme)", t: "Pidió, guardó su factura y se puso a esperar… <em>igualito que tú y que yo.</em>" },
+      { n: "3/14", e: "DIABLO · 3 de 4 (cálido)", t: "Porque con nosotros el traje se respeta, <em>pero uno también se ríe.</em>" },
+      { n: "4/14", e: "DIABLO · 4 de 4 (pregunta)", t: "¿Y tú? ¿Dónde has terminado comiendo <em>vestida de pollera?</em>" },
+      { n: "5/14", e: "EMILY · 1 de 4 (suave)", t: "Esta pollera no salió de una tienda. <em>La hizo su mamá,</em> puntada a puntada." },
+      { n: "6/14", e: "EMILY · 2 de 4 (con orgullo)", t: "Por eso, cuando Emily se la puso, no solo se veía linda. <em>Se le notaba el orgullo.</em>" },
+      { n: "7/14", e: "EMILY · 3 de 4 (despacio)", t: "¿Y sabes dónde terminó la foto que más le gustó? En un cuadro… <em>para su mamá.</em>" },
+      { n: "8/14", e: "EMILY · 4 de 4 (pregunta)", t: "¿Y la tuya? <em>¿Quién la hizo?</em>" },
+      { n: "9/14", e: "YERI Y POCHO · 1 de 3 (suave)", t: "Hay amores que no dicen mucho… <em>pero se les nota.</em>" },
+      { n: "10/14", e: "YERI Y POCHO · 2 de 3 (con cariño)", t: "Mira a la señora Yeri y al señor Pocho: ella con su pollera, él con su sombrero… <em>y esa mirada, que no se ensaya.</em>" },
+      { n: "11/14", e: "YERI Y POCHO · 3 de 3 (invitando)", t: "Así que este año no vengas sola. <em>Trae a esa persona</em> que siempre te acompaña." },
+      { n: "12/14", e: "MERLY · SU MAMÁ · 1 de 3 (bajito)", t: "Fíjate en su mamá. La estaba viendo vestida de pollera… <em>y se le salieron las lágrimas.</em>" },
+      { n: "13/14", e: "MERLY · SU MAMÁ · 2 de 3 (con cariño)", t: "Es que ese día, Merly era <em>la reina de su pueblo.</em>" },
+      { n: "14/14", e: "MERLY · SU MAMÁ · 3 de 3 (a una mamá)", t: "Y tu niña también va a crecer, más rápido de lo que tú crees. Así que <em>guárdale este día.</em>" }
+    ]
+  },
+  "polleras-2": {
+    titulo: "Polleras · <b>tanda 2</b>",
+    nombre: "Polleras tanda 2",
+    partes: true,
+    escenas: [
+      { n: "1/15", e: "PEDASÍ · 1 de 4 (con orgullo)", t: "Esto no es un disfraz. <em>Esto es lo que somos.</em>" },
+      { n: "2/15", e: "PEDASÍ · 2 de 4 (con ritmo)", t: "Es la familia, es la música, y es lo que los grandes <em>les enseñan a los chicos.</em>" },
+      { n: "3/15", e: "PEDASÍ · 3 de 4 (contando)", t: "Por eso agarramos el estudio completo… <em>y nos lo llevamos hasta Pedasí.</em>" },
+      { n: "4/15", e: "PEDASÍ · 4 de 4 (pregunta)", t: "Y ahora nos toca Las Tablas. ¿Y tú? <em>¿Con quién vas?</em>" },
+      { n: "5/15", e: "MERLY · HACE 3 AÑOS · 1 de 4 (bajito)", t: "Hace tres años, la mamá de Merly no sabía <em>si iba a poder ver este momento.</em>" },
+      { n: "6/15", e: "MERLY · HACE 3 AÑOS · 2 de 4 (despacio)", t: "Y ese día la vio así: con su pollera, <em>como la reina de su pueblo.</em>" },
+      { n: "7/15", e: "MERLY · HACE 3 AÑOS · 3 de 4 (sincero)", t: "Nosotros creíamos que eran solo unas fotos. <em>Y era mucho más que eso.</em>" },
+      { n: "8/15", e: "MERLY · HACE 3 AÑOS · 4 de 4 (a ella)", t: "Por eso te lo digo: <em>no lo dejes para después.</em>" },
+      { n: "9/15", e: "YERI Y POCHO · ANTES · 1 de 4 (contando)", t: "Antes, para enamorar a alguien, <em>había que tener paciencia.</em>" },
+      { n: "10/15", e: "YERI Y POCHO · ANTES · 2 de 4 (con picardía)", t: "Era una mirada detrás del abanico, un «¿la acompaño?», un baile… <em>y ya.</em>" },
+      { n: "11/15", e: "YERI Y POCHO · ANTES · 3 de 4 (con cariño)", t: "Y mira a la señora Yeri y al señor Pocho. Eso no se posa. <em>Eso se nota.</em>" },
+      { n: "12/15", e: "YERI Y POCHO · ANTES · 4 de 4 (pregunta)", t: "¿Y a ti? <em>¿Quién te acompaña este año?</em>" },
+      { n: "13/15", e: "EMILY · PUNTADA · 1 de 3 (suave)", t: "Una mamá cosió esta pollera puntada a puntada… <em>y su hija se la puso con orgullo.</em>" },
+      { n: "14/15", e: "EMILY · PUNTADA · 2 de 3 (despacio)", t: "Porque hay cosas que no se compran. Y una pollera hecha por tu mamá <em>es una de esas.</em>" },
+      { n: "15/15", e: "EMILY · PUNTADA · 3 de 3 (pregunta)", t: "Y a ti, ¿quién te enseñó <em>a querer la pollera?</em>" }
+    ]
+  },
+  "polleras-3": {
+    titulo: "Polleras · <b>tanda 3</b>",
+    nombre: "Polleras tanda 3",
+    partes: true,
+    escenas: [
+      { n: "1/12", e: "TAMBORITO · 1 de 4 (con risa)", t: "Esta sesión empezó con Taylor Swift… <em>y mira cómo terminó.</em>" },
+      { n: "2/12", e: "TAMBORITO · 2 de 4 (como chisme)", t: "Llegó la siguiente familia, nos enteramos de que Jhesielis cantaba tamborito, <em>y obvio: la pusimos a cantar.</em>" },
+      { n: "3/12", e: "TAMBORITO · 3 de 4 (con risa)", t: "¿Y el tambor? <em>El tambor era una silla.</em>" },
+      { n: "4/12", e: "TAMBORITO · 4 de 4 (pregunta)", t: "¿Y tú? <em>¿Ya estás lista?</em>" },
+      { n: "5/12", e: "MERLY · CHIQUITA · 1 de 4 (con ternura)", t: "Mírala: chiquita… <em>pero con pollera de reina.</em>" },
+      { n: "6/12", e: "MERLY · CHIQUITA · 2 de 4 (alegre)", t: "Y nada de ponerla tiesa. <em>Aquí la dejamos jugar,</em> reírse y bailar." },
+      { n: "7/12", e: "MERLY · CHIQUITA · 3 de 4 (cálido)", t: "Porque cuando se olvidan de la cámara, <em>ahí es que sale la foto.</em>" },
+      { n: "8/12", e: "MERLY · CHIQUITA · 4 de 4 (pregunta)", t: "¿Y tu niña? <em>¿De qué va vestida este sábado?</em>" },
+      { n: "9/12", e: "ARLINN · MAÑANA · 1 de 4 (con emoción)", t: "Mañana es el día. Ya tienes la pollera, ya tienes las prendas… <em>¿y quién te toma las fotos?</em>" },
+      { n: "10/12", e: "ARLINN · MAÑANA · 2 de 4 (con risa)", t: "Porque le dices a tu prima: «Tómame una». <em>Y salió movida.</em>" },
+      { n: "11/12", e: "ARLINN · MAÑANA · 3 de 4 (seguro)", t: "Mejor con nosotros, que ahí mismo <em>vas viendo cómo quedas.</em>" },
+      { n: "12/12", e: "ARLINN · MAÑANA · 4 de 4 (tranquilo)", t: "Y si mañana no te da tiempo, tranquila: <em>la sesión puede ser después.</em>" }
+    ]
   }
 };
