@@ -2,6 +2,18 @@
 // Los agrega Claude Code cuando un guion queda aprobado (regla de Nelson, 24-11-2026).
 // Dicción (29-12-2026, todos los guiones nuevos de Nelson; él LEE la frase): partes: true, diccion: { palabras: ["pa·la·bra"] }, a = actuación, <em> = fuerza, ↗ ↘ = sube o baja la voz, | = toma aire.
 window.NC_GUIONES = {
+  "cerebro-faltan": {
+    titulo: "Cerebro <b>· lo que falta</b>",
+    nombre: "Cerebro lo que falta",
+    partes: true,
+    diccion: { palabras: ["mán·da·se·lo", "in·te·re·so", "vi · ai · pi", "al · je·fe"] },
+    escenas: [
+      { n: "1/4", e: "1 · ACELERADO", a: "Orgulloso al principio. Después, cada «o» suena más desesperada.", t: "Estoy editando fotos | como una <em>máquina</em>,↗ | y me peleo con alguien | <em>que quiero</em>,↗ | o me hablan,↗ | o me <em>intereso</em> en otra cosa…↗" },
+      { n: "2/4", e: "2 · EL GUARDIA, FELIZ", a: "Cada cosa sube más. Al final, tres letras claritas: vi, ai, pi.", t: "¿Llega una pelea,↗ | un mensaje,↗ | una idea <em>nueva</em>?↗ | ¡Pase | <em>VIP</em>!↗" },
+      { n: "3/4", e: "3 · LA REVELACIÓN", a: "Serio y suave. Calla un segundo después de «atención».", t: "Pero si tienes | <em>déficit de atención</em>…↘ | <em>al</em> jefe le cuesta más | que le hagan caso.↘" },
+      { n: "4/4", e: "4 · CON UNA SONRISA", a: "Despacio en la primera palabra: mán-da-se-lo.", t: "<em>Mándaselo</em> | a esa persona↗ | que empieza <em>todo</em>↗ | y no termina <em>nada</em>.↘" }
+    ]
+  },
   "cerebro": {
     titulo: "Un cerebro <b>como el mío</b>",
     nombre: "Cerebro voz",
