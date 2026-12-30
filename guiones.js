@@ -2,6 +2,33 @@
 // Los agrega Claude Code cuando un guion queda aprobado (regla de Nelson, 24-11-2026).
 // Dicción (29-12-2026, todos los guiones nuevos de Nelson; él LEE la frase): partes: true, diccion: { palabras: ["pa·la·bra"] }, a = actuación, <em> = fuerza, ↗ ↘ = sube o baja la voz, | = toma aire.
 window.NC_GUIONES = {
+  "cerebro": {
+    titulo: "Un cerebro <b>como el mío</b>",
+    nombre: "Cerebro voz",
+    partes: true,
+    diccion: { palabras: ["neu·ro·cien·cia", "sa·lien·cia", "e·je·cu·ti·va", "dé·fi·cit", "ter·mi·nar·las", "cas·ti·gues"] },
+    escenas: [
+      { n: "1/19", e: "1 · CON INTRIGA", a: "Más bajito, cerca del celular, como un secreto.", t: "Hay algo que <em>no soporto</em>↗ | de tener un cerebro | como el <em>mío</em>.↘" },
+      { n: "2/19", e: "2 · CANSADO DE TI MISMO", a: "Empieza con energía. En «pero» baja y suspira.", t: "Puedo hacer <em>mil cosas</em> | al mismo tiempo…↗ | pero me <em>cuesta</em> terminarlas,↘ | porque se me va la onda.↘" },
+      { n: "3/19", e: "3 · ACELERADO", a: "Orgulloso al principio. Cada «o» suena más desesperada.", t: "Estoy editando fotos | como una <em>máquina</em>,↗ | y me peleo con alguien que quiero,↗ | o me hablan,↗ | o me intereso en otra cosa…↗" },
+      { n: "4/19", e: "4 · SECO", a: "Espera un segundo. Dilo serio, sin gritar.", t: "y <em>se acabó</em> el día.↘" },
+      { n: "5/19", e: "5 · EL CEREBRO, EMOCIONADO", a: "Voz de niño curioso, ojos bien abiertos.", t: "Y mi cerebro:↘ | «Ajá,↗ ¿y esto <em>qué es</em>?↗ | ¡Vamos para <em>allá</em>!».↗" },
+      { n: "6/19", e: "6 · CON CONFIANZA", a: "Media sonrisa, de «espérate, que te lo explico».", t: "Suena <em>exagerado</em>,↗ | pero la neurociencia | lo <em>explica</em>.↘" },
+      { n: "7/19", e: "7 · EXPLICANDO", a: "Despacio, como si se lo contaras a un niño.", t: "Tu cerebro tiene un <em>guardia</em> | en la puerta:↗ | la red de saliencia.↘ | Él decide | qué es lo <em>urgente</em>.↘" },
+      { n: "8/19", e: "8 · EL GUARDIA, BRAVO", a: "La pregunta, normal. La respuesta, con voz gruesa y mandona.", t: "¿Llega la edición | de las fotos?↗ | ¡A la <em>fila</em>!↘" },
+      { n: "9/19", e: "9 · EL GUARDIA, FELIZ", a: "Cada cosa sube más. En «pase VIP» abre los brazos.", t: "¿Llega una pelea,↗ | un mensaje,↗ | una idea nueva?↗ | ¡Pase <em>VIP</em>!↗" },
+      { n: "10/19", e: "10 · PRESENTANDO AL JEFE", a: "Tranquilo, como el que ya sabe lo que viene.", t: "Ahí le toca al <em>jefe</em>,↗ | la red ejecutiva,↘ | decir:" },
+      { n: "11/19", e: "11 · EL JEFE, REGAÑANDO", a: "Voz de jefe cansado. Marca bien «primero».", t: "«Muy bonito todo,↗ | pero <em>primero</em> | terminamos las fotos».↘" },
+      { n: "12/19", e: "12 · LA REVELACIÓN", a: "Serio y suave. Calla un segundo después de «atención».", t: "Pero si tienes | <em>déficit de atención</em>…↘ | al jefe le cuesta más | que le <em>hagan caso</em>.↘" },
+      { n: "13/19", e: "13 · CON PICARDÍA", a: "Como contando un bochinche.", t: "Entonces se mete otra,↗ | la red por <em>defecto</em>,↘ | a echar <em>cuento</em>:↗" },
+      { n: "14/19", e: "14 · PELEANDO SOLO", a: "Actúalo: duda, arrepiéntete y al final ríndete.", t: "«¿Por qué me dijo eso?↗ | ¿Le <em>escribo</em>?↗ | No,↘ mejor no.↘ | Bueno…↗ <em>sí</em>».↘" },
+      { n: "15/19", e: "15 · DERROTADO", a: "Suspira antes de empezar. El final, con pena graciosa.", t: "Cuando vienes a ver,↗ | pasaron <em>veinte minutos</em>.↘ | Y la foto ahí,↗ | con un solo ojo editado.↘" },
+      { n: "16/19", e: "16 · COMPRENSIVO", a: "Baja la velocidad. Ahora le hablas a esa persona.", t: "Por eso, a veces | no es que te <em>falte</em> atención.↘" },
+      { n: "17/19", e: "17 · COMPRENSIVO", a: "Empieza ligero y termina con peso en «traerla de vuelta».", t: "Es que se te va | con todo el que toca la <em>puerta</em>,↗ | y cuesta un mundo | traerla de <em>vuelta</em>.↘" },
+      { n: "18/19", e: "18 · CON CARIÑO", a: "Lento y suave. Respira de verdad donde dice.", t: "Así que <em>no te castigues</em>.↘ | Respira,↘ | y termina | <em>una sola</em> cosa.↘" },
+      { n: "19/19", e: "19 · CON UNA SONRISA", a: "Señala al celular, cómplice, como a un pana.", t: "Mándaselo a esa persona↗ | que empieza <em>todo</em>↗ | y no termina <em>nada</em>.↘" }
+    ]
+  },
   "practica": {
     titulo: "Práctica de <b>dicción</b>",
     nombre: "Practica diccion",
