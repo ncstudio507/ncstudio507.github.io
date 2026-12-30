@@ -77,6 +77,19 @@ body.partes .filaVel, .soloPartes { display:none; }
 body.partes .soloPartes { display:block; }
 body.partes #sigue { background:var(--nar); color:#1a1209; font-size:18px; padding:18px 8px; }
 body.partes #repite { font-size:16px; }
+/* diccion (29-12-2026, solo guiones con diccion): calentamiento, un aire por linea y las palabras que se pierden por silabas */
+.lento { color:var(--nar); } .lento i { font-style:normal; opacity:.55; margin:0 .04em; }
+.aire { display:block; height:.42em; }
+.claves { display:none; margin:.5em 0 0; font-family:var(--display); font-size:calc(var(--tam)*1.45); line-height:1.1; color:var(--nar); }
+.claves span { display:block; } .claves small { display:block; font:600 17px/1.4 var(--text); color:var(--fg); margin-bottom:.8em; }
+.bloque.dilo .linea, .bloque.dilo .pausa { display:none; } .bloque.dilo .claves { display:block; }
+body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { grid-column:1 / -1; } body.grabando #calentar { display:none; }
+#calienta { justify-content:flex-start; overflow:auto; background:var(--bg); }
+#calienta .paso { font-family:var(--display); font-size:20px; letter-spacing:.08em; color:var(--dim); }
+#calienta .que { font-size:21px; font-weight:600; }
+#calienta .grandota { font-weight:800; font-size:clamp(34px,11.5vw,60px); line-height:1.15; text-align:center; margin:auto 0; overflow-wrap:anywhere; }
+#calienta .grandota i { font-style:normal; color:var(--nar); margin:0 .06em; }
+#calienta .seg { color:var(--nar); font-family:var(--display); font-size:92px; line-height:1; text-align:center; margin:auto 0; font-variant-numeric:tabular-nums; }
 @media (prefers-reduced-motion:reduce) { .linea { transition:none; } #rec::before { animation:none; } }
 </style>
 </head>
@@ -91,6 +104,15 @@ body.partes #repite { font-size:16px; }
     <div class="rollo" id="rollo"></div>
     <div class="sa"></div><div class="sb"></div><div class="guia"></div>
     <div id="cuenta" hidden>3</div>
+
+    <div class="hoja" id="calienta" hidden>
+      <span class="paso" id="calPaso"></span>
+      <h2 id="calTit"></h2>
+      <p class="que" id="calQue"></p>
+      <div id="calCentro" style="flex:1;display:flex;flex-direction:column;min-height:90px"></div>
+      <button class="grande" id="calSigue">SIGUIENTE ▶</button>
+      <button class="grande sec" id="calSalta">Saltar e ir al guion</button>
+    </div>
 
     <div class="hoja" id="hoja" hidden>
       <h2>¿Cómo quedó?</h2>
@@ -118,6 +140,7 @@ body.partes #repite { font-size:16px; }
       <button class="chico soloPartes" id="sigue" disabled>SIGUIENTE ▶</button>
       <button class="chico" id="terminar" disabled>■ Terminar</button>
       <button class="chico" id="inicio">↺ Inicio</button>
+      <button class="chico" id="calentar" hidden>🗣 Calentar la lengua (1 minuto)</button>
     </div>
   </div>
   <p class="ayuda" id="ayuda"><b>Toca ● GRABAR:</b> la página te pide el micrófono (dile «Permitir»), cuenta 3-2-1 y empieza a grabar mientras el guion corre. PAUSA detiene las dos cosas. Al final toca <b>■ Terminar</b>, escúchala y envíamela.</p>
@@ -138,21 +161,30 @@ body.partes #repite { font-size:16px; }
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // el guion viene de guiones.js (lo escribe Claude Code): solo se permite <em> y <b>
-  function marcado(s) { return esc(s).replace(/&lt;(\/?)(em|b)&gt;/g, '<$1$2>'); }
+  // en guiones con diccion: [[gra·dua·ción]] = palabra que se dice por sílabas; | = toma aire
+  function silabas(s) { return s.replace(/·/g, '<i>·</i>'); }
+  function marcado(s) {
+    return esc(s).replace(/&lt;(\/?)(em|b)&gt;/g, '<$1$2>')
+      .replace(/\[\[(.+?)\]\]/g, function (_, p) { return '<span class="lento">' + silabas(p) + '</span>'; })
+      .replace(/\s*\|\s*/g, '<span class="aire"></span>');
+  }
   if (!G) { rollo.innerHTML = '<p class="linea" style="color:var(--fg)">No encontré ese guion.</p>'; return; }
   document.getElementById('titulo').innerHTML = marcado(G.titulo);
   document.title = 'Guion · ' + G.nombre;
   rollo.innerHTML = G.escenas.map(function (s, i) {
     return '<div class="bloque" data-n="' + esc(s.n) + '"><div class="etq">' + esc(s.e) + '</div><p class="linea">' + marcado(s.t) + '</p>' +
+      (G.diccion && s.c ? '<div class="claves"><small>Dila con tus palabras, como si me la contaras.</small>' + s.c.split('·').map(function (x) { return '<span>' + esc(x.trim()) + '</span>'; }).join('') + '</div>' : '') +
       (i < G.escenas.length - 1 ? '<span class="pausa">— pausa —</span>' : '') + '</div>';
   }).join('') + '<p class="fin">¡LISTO! Toca ■ Terminar</p>';
   var bloques = [].slice.call(rollo.querySelectorAll('.bloque'));
   var PARTES = !!G.partes, GUIA = PARTES ? 0.09 : 0.36, repite = document.getElementById('repite'), sigue = document.getElementById('sigue');
   if (PARTES) {
     document.body.classList.add('partes');
-    [].forEach.call(rollo.querySelectorAll('.pausa'), function (p) { p.textContent = '— calla un segundo y toca SIGUIENTE —'; });
+    [].forEach.call(rollo.querySelectorAll('.pausa'), function (p) { p.textContent = G.diccion ? '— léela callado y toca YA LA SÉ —' : '— calla un segundo y toca SIGUIENTE —'; });
     document.getElementById('ayuda').innerHTML = '<b>Toca ● GRABAR</b> y lee la frase. Calla un segundo, toca <b>SIGUIENTE</b>, respira y lee la otra. ¿Te trabaste? <b>REPETIR</b> y la dices completa. No para de grabar. Al final: <b>■ Terminar</b>.';
   }
+  // dicción: primero la frase, después solo sus palabras clave
+  function falta(b) { return !!b.querySelector('.claves') && !b.classList.contains('dilo'); }
   function parte() { return Math.max(0, bloques.findIndex(function (b) { return b.classList.contains('activo'); })); }
   function encajar() { // la frase entera siempre cabe: baja la letra solo en las largas
     bloques.forEach(function (b) {
@@ -179,6 +211,7 @@ body.partes #repite { font-size:16px; }
     if (PARTES && typeof fija === 'number') activo = bloques[Math.min(fija, bloques.length - 1)]; // la animación aún no llega
     bloques.forEach(function (b) { b.classList.toggle('activo', b === activo); });
     escena.textContent = activo.getAttribute('data-n');
+    if (PARTES) sigue.textContent = falta(activo) ? 'YA LA SÉ ▶' : 'SIGUIENTE ▶';
   }
   function ajustes() {
     document.getElementById('velV').textContent = vel.value; document.getElementById('tamV').textContent = tam.value;
@@ -229,6 +262,7 @@ body.partes #repite { font-size:16px; }
   }
   play.onclick = function () {
     if (contando) return;
+    cerrarCal();
     if (corriendo) { pausar(); return; }
     if (grabador && grabador.state === 'paused') { correr(); return; }
     contando = true;
@@ -245,8 +279,12 @@ body.partes #repite { font-size:16px; }
     });
   };
   function alerta(t) { document.getElementById('ayuda').innerHTML = '<b style="color:var(--rojo)">' + esc(t) + '</b>'; }
-  sigue.onclick = function () { irA(parte() + 1); };
-  repite.onclick = function () { var b = bloques[parte()].querySelector('.etq'); irA(parte()); if (!/otra vez/.test(b.textContent)) b.textContent += ' · otra vez'; };
+  sigue.onclick = function () {
+    var i = parte(), b = bloques[i];
+    if (falta(b)) { b.classList.add('dilo'); irA(i); return; }
+    b.classList.remove('dilo'); irA(i + 1);
+  };
+  repite.onclick = function () { bloques[parte()].classList.remove('dilo'); var b = bloques[parte()].querySelector('.etq'); irA(parte()); if (!/otra vez/.test(b.textContent)) b.textContent += ' · otra vez'; };
   terminar.onclick = function () {
     pausar(); recEt.classList.remove('si'); terminar.disabled = true;
     if (grabador && grabador.state !== 'inactive') grabador.stop();
@@ -289,8 +327,43 @@ body.partes #repite { font-size:16px; }
   document.getElementById('otra').onclick = function () { hoja.hidden = true; y = 0; pintar(); if (PARTES) irA(0); grabador = null; };
   document.getElementById('inicio').onclick = function () { if (!grabador || grabador.state === 'inactive') { y = 0; pintar(); } else { y = 0; pintar(); } if (PARTES) irA(0); };
 
+  // calentamiento antes de grabar
+  var cal = document.getElementById('calienta'), calT = null, calI = 0, calPasos = [];
+  function cerrarCal() {
+    clearInterval(calT); if (cal.hidden) return;
+    cal.hidden = true; document.body.classList.remove('calentando'); window.dispatchEvent(new Event('resize')); pintar();
+  }
+  function abrirCal() { calI = 0; cal.hidden = false; document.body.classList.add('calentando'); calPinta(); }
+  function calPinta() {
+    clearInterval(calT);
+    if (calI >= calPasos.length) { cerrarCal(); return; }
+    var p = calPasos[calI], c = document.getElementById('calCentro');
+    document.getElementById('calPaso').textContent = (calI + 1) + ' de ' + calPasos.length;
+    document.getElementById('calTit').textContent = p.t;
+    document.getElementById('calQue').textContent = p.q;
+    document.getElementById('calSigue').textContent = calI === calPasos.length - 1 ? 'LISTO, AL GUION ▶' : 'SIGUIENTE ▶';
+    if (p.p) { c.innerHTML = '<div class="grandota">' + silabas(esc(p.p)) + '</div>'; return; }
+    var s = p.s; c.innerHTML = '<div class="seg">' + s + '</div>';
+    calT = setInterval(function () { s--; if (s >= 0) c.firstChild.textContent = s; else { calI++; calPinta(); } }, 1000);
+  }
+  if (G.diccion) {
+    calPasos = [
+      { t: 'Aire', q: 'Toma aire por la nariz y bótalo despacito haciendo «sssss». Dos veces.', s: 12 },
+      { t: 'Labios', q: 'Haz «brrrr» como un carro, y después una sonrisa grande y un beso. Repite.', s: 10 },
+      { t: 'Lengua', q: 'Pásala por fuera de los dientes, dando la vuelta. Después: «ta da la ra», despacio y clarito.', s: 12 }
+    ].concat((G.diccion.palabras || []).map(function (w) {
+      return { t: 'Dila dos veces', q: 'Primero por pedacitos, abriendo la boca de más. Después corrida, normal.', p: w };
+    }));
+    var btnCal = document.getElementById('calentar'); btnCal.hidden = false;
+    btnCal.onclick = function () { abrirCal(); };
+    document.getElementById('calSigue').onclick = function () { calI++; calPinta(); };
+    document.getElementById('calSalta').onclick = cerrarCal;
+    document.getElementById('ayuda').innerHTML = '<b>No la leas, cuéntala.</b> Toca ● GRABAR y lee la frase callado. Toca <b>YA LA SÉ</b>: se esconde y quedan unas palabras. Dila como hablas siempre y toca <b>SIGUIENTE</b>. ¿Se te fue? <b>REPETIR</b>. Los silencios los corto yo.';
+    abrirCal();
+  }
+
   var toque = null;
-  visor.addEventListener('pointerdown', function (e) { if (!hoja.hidden) return; toque = { y0: e.clientY, base: y }; });
+  visor.addEventListener('pointerdown', function (e) { if (!hoja.hidden || !cal.hidden) return; toque = { y0: e.clientY, base: y }; });
   visor.addEventListener('pointermove', function (e) { if (!toque) return; y = toque.base - (e.clientY - toque.y0); pintar(); });
   window.addEventListener('pointerup', function () { toque = null; });
   visor.addEventListener('wheel', function (e) { y += e.deltaY; pintar(); }, { passive: true });

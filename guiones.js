@@ -1,6 +1,23 @@
 // Guiones para leer en guion.html?g=<clave>. Cada escena: n = nombre corto (arriba), e = etiqueta, t = texto (<em> = énfasis en naranja).
 // Los agrega Claude Code cuando un guion queda aprobado (regla de Nelson, 24-11-2026).
+// Dicción (29-12-2026, todos los guiones nuevos de Nelson): partes: true, diccion: { palabras: [...] }, [[pa·la·bra]] = por sílabas, | = toma aire. c: "dos · o tres · claves" = lo que queda al esconder la frase.
 window.NC_GUIONES = {
+  "practica": {
+    titulo: "Práctica de <b>dicción</b>",
+    nombre: "Practica diccion",
+    partes: true,
+    diccion: { palabras: ["gra·dua·ción", "pre·bo·das", "a·ba·ni·co", "a·tas·có", "di·je·ron", "Ca·na·ja·gua"] },
+    escenas: [
+      { n: "1/8", c: "Graduación · Dos prebodas", e: "1 · DESPACIO", t: "Hoy tengo una [[gra·dua·ción]] | y mañana, dos [[pre·bo·das]]." },
+      { n: "2/8", c: "Las Tablas · Todos los sábados", e: "2 · LAS ESES", t: "En [[Las Ta·blas]] | todos los sábados | hay fotos." },
+      { n: "3/8", c: "Abanico naranja · Se robó la sesión", e: "3 · LA B Y LA N", t: "Sacó un [[a·ba·ni·co]] naranja | y se robó la sesión." },
+      { n: "4/8", c: "El carro · Nadie se asustó", e: "4 · LA S EN EL MEDIO", t: "El carro se nos [[a·tas·có]] | y nadie se asustó." },
+      { n: "5/8", c: "No se podía · Lo hicimos", e: "5 · LA J", t: "Nos [[di·je·ron]] que no se podía… | y lo hicimos." },
+      { n: "6/8", c: "Canajagua · Aguacero", e: "6 · EL FINAL DE LA PALABRA", t: "Subimos a [[Ca·na·ja·gua]] | y nos cayó un aguacero." },
+      { n: "7/8", c: "Mi estudio · Mi nombre", e: "7 · TU MARCA, CLARITA", t: "Esto es [[e·ne · ce · es·tu·dio]]. | Y yo soy Nelson." },
+      { n: "8/8", c: "Graduación · Prebodas · Abanico", e: "8 · TODO JUNTO, NORMAL", t: "Una graduación en Las Tablas, | dos prebodas en Canajagua | y un abanico naranja." }
+    ]
+  },
   "dos-pilares": {
     titulo: "Mis dos <b>pilares</b>",
     nombre: "Dos pilares voz",
