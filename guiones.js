@@ -1,21 +1,21 @@
 // Guiones para leer en guion.html?g=<clave>. Cada escena: n = nombre corto (arriba), e = etiqueta, t = texto (<em> = énfasis en naranja).
 // Los agrega Claude Code cuando un guion queda aprobado (regla de Nelson, 24-11-2026).
-// Dicción (29-12-2026, todos los guiones nuevos de Nelson): partes: true, diccion: { palabras: [...] }, [[pa·la·bra]] = por sílabas, | = toma aire. c: "dos · o tres · claves" = lo que queda al esconder la frase.
+// Dicción (29-12-2026, todos los guiones nuevos de Nelson; él LEE la frase): partes: true, diccion: { palabras: ["pa·la·bra"] }, a = actuación, <em> = fuerza, ↗ ↘ = sube o baja la voz, | = toma aire.
 window.NC_GUIONES = {
   "practica": {
     titulo: "Práctica de <b>dicción</b>",
     nombre: "Practica diccion",
     partes: true,
-    diccion: { palabras: ["gra·dua·ción", "pre·bo·das", "a·ba·ni·co", "a·tas·có", "di·je·ron", "Ca·na·ja·gua"] },
+    diccion: { palabras: ["gra·dua·ción", "pre·bo·das", "a·ba·ni·co", "Ca·na·ja·gua", "e·ne · ce · es·tu·dio"] },
     escenas: [
-      { n: "1/8", c: "Graduación · Dos prebodas", e: "1 · DESPACIO", t: "Hoy tengo una [[gra·dua·ción]] | y mañana, dos [[pre·bo·das]]." },
-      { n: "2/8", c: "Las Tablas · Todos los sábados", e: "2 · LAS ESES", t: "En [[Las Ta·blas]] | todos los sábados | hay fotos." },
-      { n: "3/8", c: "Abanico naranja · Se robó la sesión", e: "3 · LA B Y LA N", t: "Sacó un [[a·ba·ni·co]] naranja | y se robó la sesión." },
-      { n: "4/8", c: "El carro · Nadie se asustó", e: "4 · LA S EN EL MEDIO", t: "El carro se nos [[a·tas·có]] | y nadie se asustó." },
-      { n: "5/8", c: "No se podía · Lo hicimos", e: "5 · LA J", t: "Nos [[di·je·ron]] que no se podía… | y lo hicimos." },
-      { n: "6/8", c: "Canajagua · Aguacero", e: "6 · EL FINAL DE LA PALABRA", t: "Subimos a [[Ca·na·ja·gua]] | y nos cayó un aguacero." },
-      { n: "7/8", c: "Mi estudio · Mi nombre", e: "7 · TU MARCA, CLARITA", t: "Esto es [[e·ne · ce · es·tu·dio]]. | Y yo soy Nelson." },
-      { n: "8/8", c: "Graduación · Prebodas · Abanico", e: "8 · TODO JUNTO, NORMAL", t: "Una graduación en Las Tablas, | dos prebodas en Canajagua | y un abanico naranja." }
+      { n: "1/8", e: "1 · TRANQUILO", a: "Como si le contaras tu día a un amigo. Termina cada palabra.", t: "Hoy tengo una <em>graduación</em>↗ | y mañana,↗ | dos <em>prebodas</em>.↘" },
+      { n: "2/8", e: "2 · CON ORGULLO", a: "Pecho arriba y sonrisa. Que se oigan las eses del final.", t: "En <em>Las Tablas</em>↗ | todos los sábados | hay fotos.↘" },
+      { n: "3/8", e: "3 · CON PICARDÍA", a: "Media sonrisa, como contando un chisme. Haz esperar el final.", t: "Sacó un <em>abanico</em> naranja…↗ | y se robó la sesión.↘" },
+      { n: "4/8", e: "4 · DE RISA", a: "Empieza serio y ríete en «aguacero».", t: "Subimos a <em>Canajagua</em>…↗ | y nos cayó | tremendo <em>aguacero</em>.↘" },
+      { n: "5/8", e: "5 · TU GANCHO: CON INTRIGA", a: "Más bajito, cerca del celular, como un secreto.", t: "Hay algo que <em>no soporto</em>↗ | de tener un cerebro | como el <em>mío</em>.↘" },
+      { n: "6/8", e: "6 · CANSADO DE TI MISMO", a: "La primera parte con energía. En «pero» baja y suspira.", t: "Puedo hacer <em>mil cosas</em> | al mismo tiempo…↗ | pero me <em>cuesta</em> terminarlas,↘ | porque se me va la onda.↘" },
+      { n: "7/8", e: "7 · EL CEREBRO, EMOCIONADO", a: "Voz de niño curioso, ojos bien abiertos.", t: "Y mi cerebro:↘ | «Ajá,↗ ¿y esto <em>qué es</em>?↗ | ¡Vamos para <em>allá</em>!»↗" },
+      { n: "8/8", e: "8 · CON CARIÑO", a: "Lento y suave. Mira al celular como a esa persona.", t: "Así que <em>no te castigues</em>.↘ | Respira…↘ | y termina | <em>una sola</em> cosa.↘" }
     ]
   },
   "dos-pilares": {

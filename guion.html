@@ -80,9 +80,10 @@ body.partes #repite { font-size:16px; }
 /* diccion (29-12-2026, solo guiones con diccion): calentamiento, un aire por linea y las palabras que se pierden por silabas */
 .lento { color:var(--nar); } .lento i { font-style:normal; opacity:.55; margin:0 .04em; }
 .aire { display:block; height:.42em; }
-.claves { display:none; margin:.5em 0 0; font-family:var(--display); font-size:calc(var(--tam)*1.45); line-height:1.1; color:var(--nar); }
-.claves span { display:block; } .claves small { display:block; font:600 17px/1.4 var(--text); color:var(--fg); margin-bottom:.8em; }
-.bloque.dilo .linea, .bloque.dilo .pausa { display:none; } .bloque.dilo .claves { display:block; }
+.actua { margin:0 0 .7em; font-size:18px; line-height:1.35; font-weight:600; color:var(--fg); border-left:4px solid var(--nar); padding-left:10px; }
+.tramo { display:block; transition:opacity .25s; } .voz { color:var(--nar); font-weight:800; margin-left:.08em; }
+.bloque.marca .tramo { opacity:.35; } .bloque.marca .tramo.va { opacity:1; }
+body.diccion.partes .filaVel { display:flex; }
 body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { grid-column:1 / -1; } body.grabando #calentar { display:none; }
 #calienta { justify-content:flex-start; overflow:auto; background:var(--bg); }
 #calienta .paso { font-family:var(--display); font-size:20px; letter-spacing:.08em; color:var(--dim); }
@@ -168,23 +169,38 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
       .replace(/\[\[(.+?)\]\]/g, function (_, p) { return '<span class="lento">' + silabas(p) + '</span>'; })
       .replace(/\s*\|\s*/g, '<span class="aire"></span>');
   }
+  // dicción: cada aire es un tramo; ↗ y ↘ dicen si la voz sube o baja
+  function tramos(t) {
+    if (!G.diccion) return t;
+    return t.split('<span class="aire"></span>').map(function (x) { return '<span class="tramo">' + x.replace(/[↗↘]/g, '&#8288;<span class="voz">$&</span>') + '</span>'; }).join('<span class="aire"></span>');
+  }
   if (!G) { rollo.innerHTML = '<p class="linea" style="color:var(--fg)">No encontré ese guion.</p>'; return; }
   document.getElementById('titulo').innerHTML = marcado(G.titulo);
   document.title = 'Guion · ' + G.nombre;
   rollo.innerHTML = G.escenas.map(function (s, i) {
-    return '<div class="bloque" data-n="' + esc(s.n) + '"><div class="etq">' + esc(s.e) + '</div><p class="linea">' + marcado(s.t) + '</p>' +
-      (G.diccion && s.c ? '<div class="claves"><small>Dila con tus palabras, como si me la contaras.</small>' + s.c.split('·').map(function (x) { return '<span>' + esc(x.trim()) + '</span>'; }).join('') + '</div>' : '') +
+    return '<div class="bloque" data-n="' + esc(s.n) + '"><div class="etq">' + esc(s.e) + '</div>' + (s.a ? '<p class="actua">' + esc(s.a) + '</p>' : '') + '<p class="linea">' + tramos(marcado(s.t)) + '</p>' +
       (i < G.escenas.length - 1 ? '<span class="pausa">— pausa —</span>' : '') + '</div>';
   }).join('') + '<p class="fin">¡LISTO! Toca ■ Terminar</p>';
   var bloques = [].slice.call(rollo.querySelectorAll('.bloque'));
   var PARTES = !!G.partes, GUIA = PARTES ? 0.09 : 0.36, repite = document.getElementById('repite'), sigue = document.getElementById('sigue');
   if (PARTES) {
     document.body.classList.add('partes');
-    [].forEach.call(rollo.querySelectorAll('.pausa'), function (p) { p.textContent = G.diccion ? '— léela callado y toca YA LA SÉ —' : '— calla un segundo y toca SIGUIENTE —'; });
+    [].forEach.call(rollo.querySelectorAll('.pausa'), function (p) { p.textContent = '— calla un segundo y toca SIGUIENTE —'; });
     document.getElementById('ayuda').innerHTML = '<b>Toca ● GRABAR</b> y lee la frase. Calla un segundo, toca <b>SIGUIENTE</b>, respira y lee la otra. ¿Te trabaste? <b>REPETIR</b> y la dices completa. No para de grabar. Al final: <b>■ Terminar</b>.';
   }
-  // dicción: primero la frase, después solo sus palabras clave
-  function falta(b) { return !!b.querySelector('.claves') && !b.classList.contains('dilo'); }
+  // dicción: se ilumina un tramo a la vez, al ritmo elegido, para no correr
+  var tRitmo = null;
+  function ritmo(i) {
+    clearTimeout(tRitmo); bloques.forEach(function (b) { b.classList.remove('marca'); });
+    if (!G.diccion || !corriendo || !bloques[i]) return;
+    var ts = [].slice.call(bloques[i].querySelectorAll('.tramo')), k = -1;
+    (function otro() {
+      k++; ts.forEach(function (t, n) { t.classList.toggle('va', n === k); });
+      if (k >= ts.length) { bloques[i].classList.remove('marca'); return; }
+      bloques[i].classList.add('marca');
+      tRitmo = setTimeout(otro, 350 + 1000 * ts[k].textContent.length / vel.value);
+    })();
+  }
   function parte() { return Math.max(0, bloques.findIndex(function (b) { return b.classList.contains('activo'); })); }
   function encajar() { // la frase entera siempre cabe: baja la letra solo en las largas
     bloques.forEach(function (b) {
@@ -196,7 +212,9 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
 
   function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardarLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  if (leerLS('tpVel')) vel.value = leerLS('tpVel');
+  var kVel = G.diccion ? 'tpRitmo' : 'tpVel';
+  if (G.diccion) { document.body.classList.add('diccion'); vel.min = 10; vel.max = 22; vel.step = 1; vel.value = 16; document.querySelector('.filaVel span').textContent = 'Ritmo'; }
+  if (leerLS(kVel)) vel.value = leerLS(kVel);
   if (leerLS('tpTam')) tam.value = leerLS('tpTam');
 
   var y = 0, corriendo = false, ultimo = 0, lock = null, contando = false;
@@ -211,12 +229,11 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
     if (PARTES && typeof fija === 'number') activo = bloques[Math.min(fija, bloques.length - 1)]; // la animación aún no llega
     bloques.forEach(function (b) { b.classList.toggle('activo', b === activo); });
     escena.textContent = activo.getAttribute('data-n');
-    if (PARTES) sigue.textContent = falta(activo) ? 'YA LA SÉ ▶' : 'SIGUIENTE ▶';
   }
   function ajustes() {
     document.getElementById('velV').textContent = vel.value; document.getElementById('tamV').textContent = tam.value;
     document.documentElement.style.setProperty('--tam', tam.value + 'px');
-    guardarLS('tpVel', vel.value); guardarLS('tpTam', tam.value); pintar();
+    guardarLS(kVel, vel.value); guardarLS('tpTam', tam.value); pintar();
   }
   vel.oninput = ajustes; tam.oninput = function () { var i = PARTES ? parte() : 0; ajustes(); if (PARTES) { encajar(); irA(i); } };
 
@@ -237,10 +254,10 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
     play.textContent = 'PAUSA'; play.classList.add('pausa-btn'); play.setAttribute('aria-label', 'Pausar');
     if (grabador && grabador.state === 'paused') grabador.resume();
     recEt.classList.add('si'); relojOn(true); terminar.disabled = repite.disabled = sigue.disabled = false;
-    if (PARTES) { var i = parte(); document.body.classList.add('grabando'); encajar(); irA(i); }
+    if (PARTES) { var i = parte(); document.body.classList.add('grabando'); encajar(); irA(i); ritmo(i); }
   }
   function pausar() {
-    corriendo = false; try { lock && lock.release(); } catch (e) {} lock = null;
+    corriendo = false; ritmo(-1); try { lock && lock.release(); } catch (e) {} lock = null;
     play.textContent = '● SEGUIR'; play.classList.remove('pausa-btn'); play.setAttribute('aria-label', 'Seguir grabando');
     if (grabador && grabador.state === 'recording') grabador.pause();
     relojOn(false); repite.disabled = sigue.disabled = true;
@@ -279,12 +296,8 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
     });
   };
   function alerta(t) { document.getElementById('ayuda').innerHTML = '<b style="color:var(--rojo)">' + esc(t) + '</b>'; }
-  sigue.onclick = function () {
-    var i = parte(), b = bloques[i];
-    if (falta(b)) { b.classList.add('dilo'); irA(i); return; }
-    b.classList.remove('dilo'); irA(i + 1);
-  };
-  repite.onclick = function () { bloques[parte()].classList.remove('dilo'); var b = bloques[parte()].querySelector('.etq'); irA(parte()); if (!/otra vez/.test(b.textContent)) b.textContent += ' · otra vez'; };
+  sigue.onclick = function () { var i = parte() + 1; irA(i); ritmo(i); };
+  repite.onclick = function () { var b = bloques[parte()].querySelector('.etq'); irA(parte()); ritmo(parte()); if (!/otra vez/.test(b.textContent)) b.textContent += ' · otra vez'; };
   terminar.onclick = function () {
     pausar(); recEt.classList.remove('si'); terminar.disabled = true;
     if (grabador && grabador.state !== 'inactive') grabador.stop();
@@ -358,7 +371,7 @@ body.calentando .mando, body.calentando .ayuda { display:none; } #calentar { gri
     btnCal.onclick = function () { abrirCal(); };
     document.getElementById('calSigue').onclick = function () { calI++; calPinta(); };
     document.getElementById('calSalta').onclick = cerrarCal;
-    document.getElementById('ayuda').innerHTML = '<b>No la leas, cuéntala.</b> Toca ● GRABAR y lee la frase callado. Toca <b>YA LA SÉ</b>: se esconde y quedan unas palabras. Dila como hablas siempre y toca <b>SIGUIENTE</b>. ¿Se te fue? <b>REPETIR</b>. Los silencios los corto yo.';
+    document.getElementById('ayuda').innerHTML = 'Mira la <b>actuación</b>, toca ● GRABAR y lee siguiendo la luz. <b style="color:var(--nar)">Naranja</b>: dale fuerza. <b>↗</b> sube la voz, <b>↘</b> bájala. En cada <b>espacio</b>, toma aire. ¿Va muy rápido o lento? Mueve <b>Ritmo</b>.';
     abrirCal();
   }
 
