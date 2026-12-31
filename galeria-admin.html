@@ -114,7 +114,7 @@ textarea{width:100%;min-height:110px;padding:10px}
 <script src="panel-menu.js?v=20261229"></script>
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script><script src="sesiones/indice.js"><\/script>');</script>
-<script src="tienda.js?v=20261221e"></script>
+<script src="tienda.js?v=20261230"></script>
 <script src="galeria-visor.js?v=20261206"></script><script src="nc-api.js?v=20261221"></script>
 <script>
 // en la página real: entra con el MISMO PIN de agendar.html (se recuerda en este celular)
@@ -160,7 +160,7 @@ function panel() {
     var fotos = l.reduce(function (a, p) { return a + p.fotos.length; }, 0);
     var sinMatch = T.yappys().filter(function (y) { return !y.ticket; }).length;
     var avisos = T.avisos().filter(function (a) { return !a.borrado; }).slice(-12).reverse(), pend = T.sinAbrir(), msjs = T.mensajesCliente().slice(-6).reverse();    var porEv = EV.filter(function (e) { return e.fotos.length; }).map(function (e) {
-      var pe = l.filter(function (p) { return p.evento === e.id; });
+      var pe = l.filter(function (p) { return !!T.fotosEn(p, e.id); });
       return '<tr><td>' + esc(e.nombre) + '</td><td>' + pe.length + ' pedidos</td><td>' + $(pe.reduce(function (a, p) { return a + Number(p.monto); }, 0)) + '</td></tr>';
     }).join('');
     document.querySelector('[data-p=resumen]').innerHTML =
@@ -581,7 +581,7 @@ function panel() {
     var todos = T.cola(), evs = [];
     todos.forEach(function (p) { var e = evs.filter(function (z) { return z.id === p.evento; })[0]; if (!e) evs.push(e = { id: p.evento, nombre: p.eventoNombre, tipo: T.tipoPedido(p), n: 0 }); e.n++; });
     if (fCola.ev && !evs.some(function (e) { return e.id === fCola.ev; })) fCola.ev = '';
-    var l = todos.filter(function (p) { return (!fCola.tipo || T.tipoPedido(p) === fCola.tipo) && (!fCola.ev || p.evento === fCola.ev); });
+    var l = todos.filter(function (p) { return (!fCola.tipo || T.tipoPedido(p) === fCola.tipo) && (!fCola.ev || T.fotosEn(p, fCola.ev)); });
     var man = manuales('eventos').filter(function (p) { return !fCola.tipo || p.tipo === fCola.tipo; }).sort(function (a, b) { return String(a.entrega || '9').localeCompare(String(b.entrega || '9')) || String(a.creado).localeCompare(String(b.creado)); });
     box.innerHTML = '<p class="nota" style="margin-top:0">Coberturas y carreras, en orden de turno (el turno se da cuando llega el pago). El corredor o invitado ve «Tu turno: 15 · NC va por el 6».</p>' +
       '<div class="fila">' + [['', 'Todos'], ['cobertura', '🎓 Coberturas'], ['carrera', '🏃 Carreras']].map(function (c) { return '<button class="chip' + (fCola.tipo === c[0] ? ' on' : '') + '" data-ctipo="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
@@ -1048,7 +1048,7 @@ function panel() {
   }
   var fPed = { ev: '', estado: '' };
   function pedidosLista(box) {   // 📋 «Todos los pedidos» (03-12: dentro de «Pedidos y ediciones»)
-    var l = T.pedidos().filter(function (p) { return !p.borrado && (!fPed.ev || p.evento === fPed.ev) && (!fPed.estado || p.estado === fPed.estado); }).reverse();
+    var l = T.pedidos().filter(function (p) { return !p.borrado && (!fPed.ev || T.fotosEn(p, fPed.ev)) && (!fPed.estado || p.estado === fPed.estado); }).reverse();
     l.forEach(function (p) { cargarPersonas(ev(p.evento), pintarPed); });
     box.innerHTML = '<div class="fila"><select class="sel" id="fEv" style="max-width:280px">' + opcionesEventos(true) + '</select>' +
       '<select class="sel" id="fEs" style="max-width:200px"><option value="">Todos los estados</option>' + Object.keys(ESTADOS).map(function (k) { return '<option value="' + k + '">' + ESTADOS[k] + '</option>'; }).join('') + '</select></div>' +
@@ -1091,8 +1091,8 @@ function panel() {
     var box = document.querySelector('[data-p=lightroom]');
     var conPedidos = EV.filter(function (e) { return e.fotos.length; });
     if (!lrEv && conPedidos.length) lrEv = conPedidos[0].id;
-    var l = T.pedidos().filter(function (p) { return p.evento === lrEv && T.pagado(p) && p.turno && !p.borrado && (lrTodas || p.estado !== 'entregado'); });
-    var nombres = []; l.forEach(function (p) { p.fotos.forEach(function (f) { if (nombres.indexOf(f) < 0) nombres.push(f); }); });
+    var l = T.pedidos().filter(function (p) { return T.fotosEn(p, lrEv) && T.pagado(p) && p.turno && !p.borrado && (lrTodas || p.estado !== 'entregado'); });
+    var nombres = []; l.forEach(function (p) { T.fotosEn(p, lrEv).forEach(function (f) { if (nombres.indexOf(f) < 0) nombres.push(f); }); });
     nombres.sort();
     box.innerHTML = '<div class="fila"><select class="sel" id="lrEv" style="max-width:320px">' + opcionesEventos(false) + '</select>' +
       '<label class="nota" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lrT"' + (lrTodas ? ' checked' : '') + '> incluir entregados</label></div>' +
@@ -1139,7 +1139,7 @@ function panel() {
           (p.correo ? '<a class="mini-btn" href="mailto:' + esc(p.correo) + '?subject=' + encodeURIComponent('Tus fotos de ' + p.eventoNombre + ' están listas') + '&body=' + encodeURIComponent(m) + '">Correo</a>' : '') + '</div></div>';
       }).join('');
       res.querySelectorAll('[data-ent]').forEach(function (b) {
-        b.onclick = function () { var x = r[b.dataset.ent]; T.entregar(x.pedido.ticket, x.link, x.archivos); b.textContent = '✓ Entregado'; b.disabled = true; };
+        b.onclick = function () { var x = r[b.dataset.ent]; T.entregar(x.pedido.ticket, x.link, (x.previos || []).concat(x.archivos)); b.textContent = '✓ Entregado'; b.disabled = true; };
       });
     };
   }

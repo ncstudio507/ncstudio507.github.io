@@ -35,6 +35,8 @@
 body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 /* 24-12-2026 (Nelson): «⬇ Descargar mis ❤» de primero y lo de pedir o imprimir aparte */
 .carro.baja .in{display:grid;grid-template-columns:3fr 2fr;gap:8px 10px}.carro.baja .total{font-size:17px}.carro.baja .btn{margin:0;padding:0 8px}.carro.baja #verSel{justify-self:end;min-height:38px;padding:0 14px}.carro.baja #seguir{background:transparent;color:var(--blanco);border:1.5px solid var(--naranja)}
+/* 30-12-2026 (Nelson): un solo pedido (Centro Integral de Azuero): el botón que sigue, ancho y solo */
+.carro.uno .in{display:grid;grid-template-columns:1fr auto;gap:8px 10px}.carro.uno .total{font-size:18px}.carro.uno #seguir{grid-column:1/-1;margin:0;min-height:50px;font-size:17px}.carro.uno #verSel{min-height:38px;padding:0 14px}
 /* 24-12-2026 (Nelson): letrero grande en «Descarga gratis · ya editadas» */
 .son-gratis{margin:16px 0;padding:14px 16px;border-radius:14px;background:var(--naranja);color:var(--fondo);font-family:Montserrat,sans-serif;font-weight:700;font-size:clamp(26px,7.6vw,46px);line-height:1.1;text-align:center;text-wrap:balance}
 /* 18-12-2026 (Nelson): regla «Descarga gratis»: ⬇ en cada foto, al otro lado del ❤ */
@@ -193,7 +195,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
 
 <script src="nc-config.js"></script>
 <script>if (!(window.NC_CONFIG || {}).url) document.write('<script src="datos-prueba.js"><\/script>');</script>
-<script src="tienda.js?v=20261221e"></script>
+<script src="tienda.js?v=20261230"></script>
 <script src="nc-api.js?v=20261221"></script>
 <script src="nc-impresas.js?v=20261221"></script>
 <script src="galeria-visor.js?v=20261206"></script>
@@ -291,7 +293,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     if (navigator.share) { navigator.share({ title: E.nombre + ' · NC Studio', text: '📸 Busca tus fotos de ' + E.nombre, url: url }).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { b.textContent = '✓ Link copiado'; setTimeout(function () { b.textContent = '↗ Compartir este álbum'; }, 1800); });
   };
-  var vp = T.vaPor(E.id);
+  var vp = T.vaPor(T.unPedido(E.id) ? P.juntar[0].id : E.id);
   document.getElementById('cola').textContent = vp ? 'NC va por el turno ' + vp + '.' : '';
   document.getElementById('promoNC').innerHTML = '⭐ <div>¿Sigues a <b>@ncstudio507</b> en Instagram? Sube la captura al pagar y te sale <b>1 foto a ' + $(P.captura[0]) + '</b> o <b>todas las que quieras por ' + $(P.captura[1]) + '</b>. <a href="https://www.instagram.com/ncstudio507/" target="_blank" rel="noopener">Seguir</a></div>';
 
@@ -311,7 +313,10 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   var EDI = DESC && !!P.patrocinio.editadas;
   // 21-12-2026 (Nelson): «Fotos incluidas» (N por persona): además de pedir sus N editadas con ❤, bajan hasta N SIN editar al momento.
   // El servidor las cuenta por celular (bajarIncluidasPublico).
-  var INCB = PAQ && !DESC && GR > 0, BAJA = DESC || INCB;
+  // 30-12-2026 (Nelson, solo Centro Integral de Azuero, que va en conjunto): UN SOLO pedido con los ❤ de todas las pestañas, sin
+  // botones de descargar y las impresas una sola vez al final. La lista de galerías está en tienda.js → UN_PEDIDO.
+  var UNO = PAQ && !DESC && T.unPedido(E.id);
+  var INCB = PAQ && !DESC && GR > 0 && !UNO, BAJA = DESC || INCB;
   var FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   // 21-12-2026 (Nelson): f puede ser una foto o varias (las de un rostro, «⬇ Descargar todas»)
   function bajarFoto(f) { NCGuardar.fotos([].concat(f).map(function (x) { return { nombre: x.nombre, url: x.completa || srcDe(x), respaldo: srcDe(x) }; }), { titulo: E.nombre + ' · NC Studio', clave: 'evento:' + E.id }); }
@@ -389,8 +394,30 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   // la imagen de Finisher es solo para carreras (Nelson, 18-12-2026): en coberturas no se ofrece
   if (!COB) try { finisher = localStorage.getItem(CF) || ''; } catch (e) {}
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(sel)); localStorage.setItem(CF, finisher); } catch (e) {} }
-  function elegida(n) { return sel.indexOf(n) >= 0; }
+  // las otras pestañas del mismo pedido: sus ❤ viven en este celular y sus fotos se traen por detrás
+  if (ELEGIR || RECLAMO) UNO = false;
+  var OTROS = !UNO ? [] : P.juntar.filter(function (x) { return x.id !== E.id; }).map(function (x) {
+    var o = { id: x.id, nombre: x.nombre, sel: [], fotos: {}, lista: [], ok: false };
+    try { o.sel = JSON.parse(localStorage.getItem('nc-sel-' + x.id) || '[]'); } catch (e) {}
+    return o;
+  });
+  function guardarOtro(o) { try { localStorage.setItem('nc-sel-' + o.id, JSON.stringify(o.sel)); } catch (e) {} }
+  function traerOtros() {
+    return Promise.all(OTROS.map(function (o) {
+      return o.ok ? null : A.precargarEvento(o.id).then(function (ev) {
+        if (!ev || !ev.fotos) throw 0;
+        ev.fotos.forEach(function (f) { f.limpia = String(f.limpia || '').split('#o=')[0]; o.fotos[f.nombre] = f; });
+        o.lista = ev.fotos; o.ok = true; o.sel = o.sel.filter(function (n) { return o.fotos[n]; }); guardarOtro(o);
+      });
+    }));
+  }
+  function otroDe(n) { return porNombre[n] ? null : OTROS.filter(function (o) { return o.sel.indexOf(n) >= 0 || o.fotos[n]; })[0] || null; }
+  function todas() { return OTROS.reduce(function (l, o) { return l.concat(o.sel); }, sel.slice()); }
+  function fotoDe(n) { var o = otroDe(n); return porNombre[n] || (o && o.fotos[n]); }
+  function elegida(n) { var o = OTROS.length ? otroDe(n) : null; return (o ? o.sel : sel).indexOf(n) >= 0; }
   function alternar(n) {
+    var ot = OTROS.length ? otroDe(n) : null;
+    if (ot) { var k = ot.sel.indexOf(n); if (k >= 0) ot.sel.splice(k, 1); else ot.sel.push(n); guardarOtro(ot); pintarCarro(); marcarGrid(); return; }
     if (elegida(n)) { sel.splice(sel.indexOf(n), 1); if (finisher === n) finisher = ''; }
     else { if (ELEGIR && sel.length >= ELEGIR.porElegir) { aviso('Tu paquete es de ' + ELEGIR.porElegir + ' fotos. Quita una para elegir otra.'); return; } sel.push(n); }
     guardar(); pintarCarro(); marcarGrid(); pintarComp();
@@ -423,13 +450,13 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   var captura = null, capFile = null;
   var porNombre = {}; E.fotos.forEach(function (f) { porNombre[f.nombre] = f; });
   function esGrupal(n) { var f = porNombre[n]; return !!f && T.esGrupal(E.id, n, !!f.grupal); }
-  function pagadas() { return sel.filter(function (n) { return !esGrupal(n); }); }
-  function gratis() { return sel.filter(esGrupal); }
+  function pagadas() { return todas().filter(function (n) { return !esGrupal(n); }); }
+  function gratis() { return todas().filter(esGrupal); }
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
   function precio(n, sigue) { return T.calcular(E.id, n, sigue, !!LIB, 0); }
   function pintarCarro() {
     var n = pagadas().length, g = gratis().length, c = document.getElementById('carro');
-    c.hidden = !sel.length && !ELEGIR;
+    c.hidden = !todas().length && !ELEGIR;
     if (RECLAMO) { c.hidden = true; document.body.style.paddingBottom = ''; return; }
     if (ELEGIR) {
       document.getElementById('total').textContent = sel.length + ' de ' + ELEGIR.porElegir;
@@ -441,6 +468,13 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     if (BAJA) {   // 24-12-2026 (Nelson): primero descargar todos los ❤; imprimir (o pedirlas editadas) es otro botón, opcional
       c.classList.add('baja'); bs.hidden = false; bs.textContent = '⬇ Descargar mis ❤ (' + sel.length + ')';
       document.getElementById('seguir').textContent = EDI ? '🖨 Imprimir' : 'Pedir editadas';
+    }
+    if (UNO) {   // un solo pedido: cuántas lleva de cada pestaña y un solo botón que dice qué sigue
+      var t0 = todas().length, sig = faltaPestana();
+      document.getElementById('total').textContent = t0 <= GR ? 'Llevas ' + t0 + ' de ' + GR : GR + ' incluidas + ' + (t0 - GR) + ' extra';
+      document.getElementById('det').textContent = P.juntar.map(function (x) { var o = OTROS.filter(function (y) { return y.id === x.id; })[0]; return x.nombre + ' ' + (o ? o.sel : sel).length; }).join(' · ') + (t0 > GR ? ' · extra ' + $(precio(t0, false)) : '');
+      document.getElementById('seguir').textContent = sig ? 'Seguir con ' + sig.nombre + ' →' : 'Pedir mis fotos';
+      c.classList.add('uno'); document.body.style.paddingBottom = t0 ? c.offsetHeight + 10 + 'px' : ''; return;
     }
     if (EDI) {   // 21-12-2026: ya editadas: no se paga nada por bajarlas
       document.getElementById('total').textContent = 'Gratis';
@@ -457,6 +491,24 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     document.getElementById('det').textContent = partes.join(' + ') + (extra ? ' · ' + extra : '') + (finisher ? ' · ⭐ historia' : '');
     document.body.style.paddingBottom = sel.length ? alto() : '';
   }
+
+  // la pestaña que falta: aquí ya marcó y en la otra todavía nada
+  function faltaPestana() { return sel.length ? OTROS.filter(function (o) { return !o.sel.length; })[0] || null : null; }
+  function irPestana(id) { var q2 = new URLSearchParams(location.search); q2.set('e', id); location.href = 'evento.html?' + q2.toString() + '#albumes'; }
+  function pedirUno() {
+    var sig = faltaPestana(); if (sig) { irPestana(sig.id); return; }
+    var b = document.getElementById('seguir'); b.disabled = true;
+    traerOtros().then(function () {
+      b.disabled = false; pintarCarro();
+      var n = todas().length; if (!n) return;
+      if (n >= GR) { pasoImp(); return; }
+      mostrar('<h3>Llevas ' + n + ' de tus ' + GR + ' fotos</h3><p class="nota" style="margin-top:0">Te ' + (GR - n === 1 ? 'queda 1 incluida' : 'quedan ' + (GR - n) + ' incluidas') + ' en tu paquete.</p>' +
+        '<div class="fila"><button class="btn" id="uSeguir">Escoger más</button><button class="btn sec" id="uPedir">Pedir solo estas</button></div>');
+      document.getElementById('uSeguir').onclick = function () { modal.hidden = true; };
+      document.getElementById('uPedir').onclick = pasoImp;
+    }, function () { b.disabled = false; alert('Sin conexión: inténtalo otra vez.'); });
+  }
+  if (UNO) traerOtros().then(pintarCarro, function () {});
 
   // ---------- pestañas y filtros ----------
   var COLORES = {}, PUNTOS = {};
@@ -487,7 +539,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   function dorsalCoincide(c, q) { return !!c.dorsal && /^\d+$/.test(q) && Number(c.dorsal) === Number(q); }
   function filtrar() {
     var ids = vista.tab === 'dorsal' && vista.dorsal ? E.corredores.filter(function (c) { return dorsalCoincide(c, vista.dorsal); }).map(function (c) { return c.id; }) : [];
-    return E.fotos.filter(function (f) {
+    return (vista.tab === 'mias' ? OTROS.reduce(function (l, o) { return l.concat(o.lista); }, E.fotos) : E.fotos).filter(function (f) {
       if (oculta(f)) return false;
       if (vista.tab === 'grupales' && vista.grupo === '_sueltas') return esGrupal(f.nombre) && !albumDe(f.nombre);
       if (vista.tab === 'grupales' && vista.grupo) { var a = albumDe(f.nombre); return !!a && a.id === vista.grupo; }
@@ -533,7 +585,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
   function linkBase() { return 'evento.html?e=' + encodeURIComponent(E.id); }
   function pintarComp() {
     var fila = document.getElementById('filaComp'), b = document.getElementById('compVista'), c = null, que = null;
-    if (vista.tab === 'mias' && sel.length) que = { t: '↗ Compartir mis ❤ (' + sel.length + ')', url: linkBase() + '#ver=' + encodeURIComponent(sel.join(',')), x: '❤ Mis fotos favoritas de ' + E.nombre };
+    if (vista.tab === 'mias' && UNO) que = null; else if (vista.tab === 'mias' && sel.length) que = { t: '↗ Compartir mis ❤ (' + sel.length + ')', url: linkBase() + '#ver=' + encodeURIComponent(sel.join(',')), x: '❤ Mis fotos favoritas de ' + E.nombre };
     else if (vista.tab === 'caras' && vista.corredor && (c = E.corredores.filter(function (k) { return k.id === vista.corredor; })[0])) {
       var quien = c.dorsal ? 'del #' + c.dorsal : COB ? 'de esta persona' : 'de este corredor';
       que = { t: '↗ Compartir las fotos ' + quien, url: linkBase() + '#corredor=' + encodeURIComponent(c.id), x: '📸 Mira las fotos ' + quien + ' en ' + E.nombre };
@@ -789,9 +841,9 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     document.getElementById('dSeguir').onclick = function () { modal.hidden = true; };
   }
   modal.onclick = function (ev) { if (ev.target === modal) modal.hidden = true; };
-  document.getElementById('verSel').onclick = function () { irTab('mias'); window.scrollTo(0, 0); };
+  document.getElementById('verSel').onclick = function () { irTab('mias'); window.scrollTo(0, 0); if (UNO) document.getElementById('tabs').scrollIntoView({ block: 'start' }); };
   document.getElementById('bajarSel').onclick = function () { pedirBajar(sel.map(function (n) { return porNombre[n]; }).filter(Boolean)); };
-  document.getElementById('seguir').onclick = function () { if (ELEGIR) confirmarPreventa(); else if (EDI) pasoImp(); else paso1(); };
+  document.getElementById('seguir').onclick = function () { if (ELEGIR) confirmarPreventa(); else if (EDI) pasoImp(); else if (UNO) pedirUno(); else paso1(); };
 
   function confirmarPreventa() {
     if (sel.length !== ELEGIR.porElegir) { aviso('Elige exactamente ' + ELEGIR.porElegir + ' fotos.'); return; }
@@ -858,12 +910,12 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     d.innerHTML = '🖨 <div><b>Ya tienes pagada ' + T.textoIncluidas(PRE).replace(/ impresa /g, ' foto impresa ').replace(/ impresas /g, ' fotos impresas ') + '.</b> Marca con ❤ la foto que quieres imprimir, toca «' + (EDI ? 'Imprimir' : DESC ? 'Pedir editadas' : 'Continuar') + '» y elígela en el tamaño que compraste.</div>';
   }
   function pasoImp() {
-    var mias = sel.map(function (n) { return porNombre[n]; }).filter(Boolean).map(function (f) { return { nombre: f.nombre, src: miniDe(f) }; });
+    var mias = todas().map(fotoDe).filter(Boolean).map(function (f) { return { nombre: f.nombre, src: miniDe(f) }; });
     modal.hidden = false;
     NCImpresas.paso(caja, { fotos: mias, inc: incTotal(), actual: IMPS, obligatoria: EDI,
       // 21-12-2026: con fotos ya editadas el pedido es solo de impresas: sin ninguna no hay nada que pedir
       listo: function (l) { IMPS = l; if (EDI && !l.length) { alert('Elige al menos una foto para imprimir.'); return; } paso2(); },
-      volver: function (l) { IMPS = l; if (EDI) modal.hidden = true; else paso1(); } });
+      volver: function (l) { IMPS = l; if (EDI || UNO) modal.hidden = true; else paso1(); } });
   }
   function paso2() {
     var t = Math.round((total() + costoImp()) * 100) / 100;
@@ -956,14 +1008,14 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
     var mejor = Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a]; })[0];
     return E.corredores.filter(function (x) { return x.id === mejor; })[0] || null;
   }
-  function fin() { sel = []; IMPS = []; captura = null; capFile = null; finisher = ''; guardar(); modal.hidden = true; pintarCarro(); irTab('todas'); }
+  function fin() { sel = []; OTROS.forEach(function (o) { o.sel = []; guardarOtro(o); }); IMPS = []; captura = null; capFile = null; finisher = ''; guardar(); modal.hidden = true; pintarCarro(); irTab('todas'); }
   // el pedido se guarda al momento (así queda el contacto) pero NO entra a la fila hasta que llega el Yappy.
   // El servidor recalcula el precio, las grupales y las gratis de patrocinio: lo de esta página es solo para mostrar.
   function confirmar(datos) {
     var b = document.getElementById('p2ok'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
     var subir = capFile && !LIB ? A.subirFoto('captura', capFile, { tel: datos.tel }).catch(function () { return null; }) : Promise.resolve(null);
     subir.then(function (c) {
-      return A.gal('pedidoCarrera', [E.id, { nombre: datos.nombre, tel: datos.tel, correo: datos.correo, dorsal: datos.dorsal, fotos: sel.slice(),
+      return A.gal('pedidoCarrera', [E.id, { nombre: datos.nombre, tel: datos.tel, correo: datos.correo, dorsal: datos.dorsal, fotos: todas(),
         captura: LIB ? null : captura, capturaArchivo: c && c.archivo, finisher: finisher || null, regalo: !!datos.regalo, codigo: datos.codigo || '', impresas: IMPS }]);
     }).then(function (r) {
       if (!r || !r.ok) { var e = document.getElementById('fErr'); if (e) e.textContent = (r && r.title) || 'No se pudo guardar.'; if (b) { b.disabled = false; b.textContent = 'Intentar otra vez'; } return; }

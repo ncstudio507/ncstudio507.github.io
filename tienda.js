@@ -91,6 +91,16 @@
       if (ids.length) m[c] = ids.slice(0, this.MAX_PATRO);
       guardarK('nc-galeria-patrocinadores', m); return m;
     },
+    // 30-12-2026 (Nelson): «que sea un solo pedido… solo esta galería que es en conjunto». En estos grupos (por su primer álbum) las
+    // fotos de todas las pestañas van en UN pedido, a nombre del primer álbum: un turno, un cobro y las impresas una sola vez.
+    // p.porAlbum = { idAlbum: [fotos] }. Las editadas llegan por carpeta (una por álbum): se guardan en p.parciales hasta que estén todas.
+    UN_PEDIDO: ['pregraduacion-centro-integral-de-azuero'],
+    unPedido: function (id) { return this._grupoIds(id).length > 1 && this.UN_PEDIDO.indexOf(this._cabeza(id)) >= 0; },
+    // las fotos de ese pedido que son de ese álbum (null = el pedido no toca ese álbum)
+    fotosEn: function (p, id) { if (p.porAlbum) return p.porAlbum[id] || null; return p.evento === id ? p.fotos || [] : null; },
+    // 30-12-2026 (Nelson): «¿no puedo subir los pedidos en una sola carpeta?». En esas galerías, las editadas de todas las pestañas
+    // sirven desde cualquiera de sus carpetas «Editadas» (los nombres de las fotos no se repiten): una sola carpeta o las dos.
+    fotosCarpeta: function (p, id) { return this.unPedido(id) ? (this._grupoIds(id).indexOf(p.evento) >= 0 ? p.fotos || [] : null) : this.fotosEn(p, id); },
     _grupoIds: function (id) { var j = (leerK('nc-galeria-precios', {})[id] || {}).juntar; return Array.isArray(j) && j.length > 1 ? j.map(function (x) { return String(x.id); }) : [id]; },
     // 20-12-2026 (Nelson): álbumes juntos en pestañas (ej. Pregraduación y Graduación del CADI). Cada uno guarda la misma
     // lista [{ id, nombre }] y la galería pública pinta una pestaña por álbum, cada una con su directorio y su regla.
@@ -366,9 +376,9 @@
     // («IMG_2833111», «IMG_2851ss», «…-2», «… (2)», «-Edit»): cada archivo editado va a la foto del álbum cuyo nombre
     // calza al principio (gana la más larga; igual exacto primero). Devuelve { NOMBRE-SIN-EXTENSIÓN: [archivos] }.
     repartirEditadas: function (eventoId, nombres) {
-      var E = this.evento(eventoId), cand = {};
-      ((E && E.fotos) || []).forEach(function (f) { cand[sinExt(f.nombre)] = 1; });
-      leer().forEach(function (p) { if (p.evento === eventoId) (p.fotos || []).forEach(function (f) { cand[sinExt(f)] = 1; }); });
+      var yo = this, cand = {};
+      (this.unPedido(eventoId) ? this._grupoIds(eventoId) : [eventoId]).forEach(function (k) { var E = yo.evento(k); ((E && E.fotos) || []).forEach(function (f) { cand[sinExt(f.nombre)] = 1; }); });
+      leer().forEach(function (p) { (yo.fotosCarpeta(p, eventoId) || []).forEach(function (f) { cand[sinExt(f)] = 1; }); });
       var lista = Object.keys(cand).filter(Boolean).sort(function (a, b) { return b.length - a.length; }), M = {};
       nombres.forEach(function (n) {
         n = String(n || '').trim(); if (!n) return;
@@ -380,19 +390,22 @@
       return M;
     },
     cruzar: function (eventoId, nombres, link) {
-      var M = this.repartirEditadas(eventoId, nombres);
-      return leer().filter(function (p) { return p.evento === eventoId && ACTIVOS[p.estado] && p.turno && !p.borrado; }).map(function (p) {
-        var faltan = p.fotos.filter(function (f) { return !M[sinExt(f)]; }), archivos = [];
-        p.fotos.forEach(function (f) { (M[sinExt(f)] || []).forEach(function (e) { archivos.push({ original: f, editada: e }); }); });
-        return { pedido: p, faltan: faltan, completo: faltan.length === 0 && p.fotos.length > 0, link: link, archivos: archivos };
+      var yo = this, M = this.repartirEditadas(eventoId, nombres);
+      return leer().filter(function (p) { return yo.fotosCarpeta(p, eventoId) && ACTIVOS[p.estado] && p.turno && !p.borrado; }).map(function (p) {
+        // un solo pedido de varios álbumes: lo que ya llegó de la otra carpeta cuenta
+        var aqui = yo.fotosCarpeta(p, eventoId), previos = p.porAlbum ? (p.parciales || []).filter(function (e) { return !M[sinExt(e.original)]; }) : [], hay = {};
+        previos.forEach(function (e) { hay[e.original] = 1; });
+        var faltan = p.fotos.filter(function (f) { return !M[sinExt(f)] && !hay[f]; }), archivos = [];
+        aqui.forEach(function (f) { (M[sinExt(f)] || []).forEach(function (e) { archivos.push({ original: f, editada: e }); }); });
+        return { pedido: p, faltan: faltan, completo: faltan.length === 0 && p.fotos.length > 0, link: link, archivos: archivos, previos: previos };
       });
     },
     // copias que llegaron DESPUÉS de entregar (Lightroom las exporta a ratos): se suman a su Zona VIP sin volver a mandar el mensaje
     copiasNuevas: function (eventoId, nombres) {
-      var M = this.repartirEditadas(eventoId, nombres);
-      return leer().filter(function (p) { return p.evento === eventoId && p.estado === 'entregado' && !p.expirado && !p.borrado; }).map(function (p) {
+      var yo = this, M = this.repartirEditadas(eventoId, nombres);
+      return leer().filter(function (p) { return yo.fotosCarpeta(p, eventoId) && p.estado === 'entregado' && !p.expirado && !p.borrado; }).map(function (p) {
         var ya = {}, nuevos = []; (p.editadas || []).forEach(function (e) { ya[e.editada] = 1; });
-        p.fotos.forEach(function (f) { (M[sinExt(f)] || []).forEach(function (e) { if (!ya[e]) nuevos.push({ original: f, editada: e }); }); });
+        yo.fotosCarpeta(p, eventoId).forEach(function (f) { (M[sinExt(f)] || []).forEach(function (e) { if (!ya[e]) nuevos.push({ original: f, editada: e }); }); });
         return { pedido: p, nuevos: nuevos };
       }).filter(function (x) { return x.nuevos.length; });
     },
@@ -465,7 +478,7 @@
     usosFotos: function (id, clase) {
       var r = {}, suma = function (n) { r[n] = (r[n] || 0) + 1; };
       if (clase) { var L = this.listasSesion(id); Object.keys(L).forEach(function (k) { (L[k].fotos || []).forEach(suma); }); }
-      else leer().forEach(function (p) { if (p.evento === id && !p.borrado && p.pagado) (p.fotos || []).forEach(suma); });
+      else { var yo = this; leer().forEach(function (p) { if (!p.borrado && p.pagado) (yo.fotosEn(p, id) || []).forEach(suma); }); }
       return r;
     },
     quitarFoto: function (id, nombre, clase, devolver) {
@@ -1001,12 +1014,17 @@
       return r;
     },
     pedidoCarrera: function (eventoId, d) {
-      var E = this.evento(eventoId); if (!E) return { ok: false, title: 'No encontramos ese álbum' };
-      var yo = this, porNombre = {}; E.fotos.forEach(function (f) { porNombre[f.nombre] = f; });
+      var yo = this, UNO = this.unPedido(eventoId), E = this.evento(UNO ? this._cabeza(eventoId) : eventoId); if (!E) return { ok: false, title: 'No encontramos ese álbum' };
+      var porNombre = {}, deAlbum = {}; E.fotos.forEach(function (f) { porNombre[f.nombre] = f; deAlbum[f.nombre] = E.id; });
+      // 30-12-2026: un solo pedido con las fotos de todas las pestañas (solo las galerías de UN_PEDIDO)
+      if (UNO) this._grupoIds(eventoId).forEach(function (k) {
+        if (k === E.id || leerK('nc-galeria-eventos-ocultos', []).indexOf(k) >= 0 || yo.esPorPublicar('evento', k)) return;
+        var X = yo.evento(k); if (X) X.fotos.forEach(function (f) { if (!porNombre[f.nombre]) { porNombre[f.nombre] = f; deAlbum[f.nombre] = k; } });
+      });
       var fotos = (d.fotos || []).filter(function (n, i, a) { return porNombre[n] && a.indexOf(n) === i; });
       if (!fotos.length) return { ok: false, title: 'Elige al menos una foto' };
       var tel = soloDigitos(d.tel); if (tel.length < 7 || !String(d.nombre || '').trim()) return { ok: false, title: 'Faltan tu nombre o tu celular' };
-      var gratis = fotos.filter(function (n) { return yo.esGrupal(E.id, n, !!porNombre[n].grupal); }), pag = fotos.filter(function (n) { return gratis.indexOf(n) < 0; });
+      var gratis = fotos.filter(function (n) { return yo.esGrupal(deAlbum[n], n, !!porNombre[n].grupal); }), pag = fotos.filter(function (n) { return gratis.indexOf(n) < 0; });
       var lib = this.liberado(E.id), P = this.precios(E.id), yaUso = lib ? this.gratisUsadas(E.id, tel) : 0;
       var cap = lib ? null : (d.captura || null);
       // 21-12-2026 (Nelson): regla «Descarga gratis · ya editadas»: las fotos se bajan gratis y ya editadas; el pedido es SOLO
@@ -1025,7 +1043,7 @@
       // a qué corredor pertenece: el dorsal que escribió, o la cara que más sale en sus fotos
       var c = null, dor = String(d.dorsal || '').replace(/\D/g, '');
       if (dor) c = E.corredores.filter(function (x) { return x.dorsal && +x.dorsal === +dor; })[0] || null;
-      if (!c) { var cu = {}; pag.forEach(function (n) { (porNombre[n].corredores || []).forEach(function (x) { cu[x] = (cu[x] || 0) + 1; }); }); var m = Object.keys(cu).sort(function (a, b) { return cu[b] - cu[a]; })[0]; c = E.corredores.filter(function (x) { return x.id === m; })[0] || null; }
+      if (!c) { var cu = {}; pag.forEach(function (n) { if (deAlbum[n] === E.id) (porNombre[n].corredores || []).forEach(function (x) { cu[x] = (cu[x] || 0) + 1; }); }); var m = Object.keys(cu).sort(function (a, b) { return cu[b] - cu[a]; })[0]; c = E.corredores.filter(function (x) { return x.id === m; })[0] || null; }
       // el regalo se marca usado ANTES de crear el pedido (si el pedido entra gratis, el aviso ya sale con él)
       var ticketNuevo = 'C-' + String(leer().length + 1).padStart(4, '0');
       if (regalo.length) { var okR = false; try { okR = vip().usarRegalo(tel, ticketNuevo); } catch (e) {} if (!okR) { regalo = []; monto = this.calcular(E.id, pag.length, !!cap, !!lib, yaUso); } }
@@ -1041,7 +1059,8 @@
       imp.forEach(function (i) { var k = Math.min(i.cant, incQ[i.producto] || 0); if (k) impInc[i.producto] = k; });
       if (EDI) monto = 0;
       var montoFotos = monto; monto = Math.round((monto + montoImp) * 100) / 100;
-      var p = this.crear({ evento: E.id, eventoNombre: E.nombre, evTipo: E.tipo || 'carrera', nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
+      var porAlbum = null; if (UNO) { porAlbum = {}; fotos.forEach(function (n) { (porAlbum[deAlbum[n]] = porAlbum[deAlbum[n]] || []).push(n); }); }
+      var p = this.crear({ evento: E.id, eventoNombre: UNO ? E.nombre.replace(/^pre.?graduaci[oó]n/i, 'Graduación') : E.nombre, porAlbum: porAlbum || undefined, evTipo: E.tipo || 'carrera', nombre: String(d.nombre).trim().slice(0, 80), tel: tel, correo: String(d.correo || '').trim().slice(0, 120),
         dorsal: dor || (c && c.dorsal) || '', fotos: fotos, gratis: gratis, regaloFotos: regalo, monto: monto, captura: cap, capturaArchivo: d.capturaArchivo || null,
         finisher: fotos.indexOf(d.finisher) >= 0 ? d.finisher : null, patrocinio: lib && !cort ? (lib.patrocinador || 'sí') : null, cortesia: cort ? cort.codigo : null,
         gratisPatrocinio: lib && !cort ? Math.min(pag.length, Math.max(0, P.patrocinio.gratis - yaUso)) : 0, yaUsoGratis: cort ? 0 : yaUso, corredor: c ? c.id : null, cara: c ? c.cara : null,
