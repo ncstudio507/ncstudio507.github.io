@@ -932,7 +932,7 @@ body:not(.publica) .solo-publica,body.publica .solo-privada{display:none}
       (t && !captura && !LIB ? '<p class="nota" id="fRecCap" style="margin:0 0 10px">⭐ Recuerda: con la captura de que sigues a NC ' + promoTexto(pagadas().length) + '. <a href="#" id="volverCap">Subir captura</a></p>' : '') +
       '<p class="nota" id="fErr" style="color:#ffb4a8"></p>' +
       '<div class="fila"><button class="btn sec" id="p2b">Atrás</button><button class="btn" id="p2ok">' + (t ? 'Pagar ' + $(t) + ' con Yappy' : BOTON0) + '</button></div>');
-    document.getElementById('p2b').onclick = EDI ? pasoImp : paso1;
+    document.getElementById('p2b').onclick = EDI || UNO ? pasoImp : paso1;
     // 21-12-2026: si ya dejó sus datos para descargar, van puestos
     var yo0 = DESC ? leerLS(CDESC, null) : null;
     if (yo0 && yo0.tel) { document.getElementById('fNom').value = yo0.nombre || ''; document.getElementById('fTel').value = yo0.tel; document.getElementById('fMail').value = yo0.correo || ''; }
